@@ -90,6 +90,17 @@ pnpm db:migrate   # prisma migrate dev && prisma generate
 pnpm dev          # http://localhost:3000
 ```
 
+> ⚠️ **`next start` 与本项目不兼容**：`next.config.ts` 使用 `output: "standalone"`，
+> 实测 `pnpm start` 会打 `⚠ "next start" does not work with "output: "standalone" configuration`。
+> 生产/类生产环境请用 standalone 产物：
+>
+> ```bash
+> pnpm build
+> node .next/standalone/server.js      # 端口用 PORT 覆盖，默认 3000
+> ```
+>
+> standalone 目录下 Next 会自动复制 `.env`；也可用进程环境变量覆盖（进程环境优先）。
+
 健康检查：
 
 ```bash
@@ -158,7 +169,18 @@ rm ~/.personal-os-data/personal-os.db*
 pnpm db:deploy
 ```
 
-之后访问 `/setup` 即可重新创建唯一所有者。
+之后重新创建唯一所有者。**Phase 0 阶段 `/setup` 页面尚未提供（属 T06）**，
+请直接调接口：
+
+```bash
+curl -X POST http://localhost:3000/api/auth/setup \
+  -H 'content-type: application/json' \
+  -H 'Origin: http://localhost:3000' \
+  -d '{"email":"owner@example.com","password":"a-very-long-password-1"}'
+```
+
+> `Origin` 头必填：所有非 GET 请求都做同源校验（与 `APP_URL` 比对），缺失会被 403 拒绝。
+> 初始化成功后响应会带 `Set-Cookie: pos_session=...`，用 `-c cookies.txt` 保存即可继续调其它接口。
 
 ## 7. 版本升级策略
 
