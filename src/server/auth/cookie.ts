@@ -14,9 +14,24 @@ export type SessionCookieOptions = {
   expires: Date;
 };
 
-/** `APP_URL` 以 `https://` 开头时强制 Secure。 */
-export function isSecureCookie(): boolean {
-  return serverEnv.APP_URL.startsWith("https://");
+/** 判定 Secure 所需的最小环境信息（参数化以便单测）。 */
+export type SecureCookieEnv = {
+  NODE_ENV: string;
+  APP_URL: string;
+};
+
+/**
+ * 是否需要 `Secure` 属性。
+ *
+ * 两个条件取或：
+ * 1. `NODE_ENV === "production"` —— 生产环境**无条件**加 Secure。
+ *    只看 `APP_URL` 会在"生产忘了改 APP_URL（默认 http://localhost:3000）"时
+ *    静默下发不带 Secure 的 Cookie。localhost 属浏览器可信来源，本机 `next start`
+ *    仍能正常存取。
+ * 2. `APP_URL` 以 `https://` 开头 —— 非 production 但已启用 HTTPS 的场景。
+ */
+export function isSecureCookie(env: SecureCookieEnv = serverEnv): boolean {
+  return env.NODE_ENV === "production" || env.APP_URL.startsWith("https://");
 }
 
 /** 构造 Cookie 选项（纯函数，便于测试）。 */

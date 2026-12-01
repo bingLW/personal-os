@@ -1,23 +1,65 @@
 import "server-only";
 import { z } from "zod";
 
-const serverEnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  APP_URL: z.url().default("http://localhost:3000"),
-  DATABASE_URL: z.string().min(1),
-  AUTH_SECRET: z.string().min(32, "AUTH_SECRET 必须至少 32 个字符"),
-  SETUP_TOKEN: z.string().min(16).optional(),
-  STORAGE_DIR: z.string().default("./storage/uploads"),
-  BACKUP_DIR: z.string().default("./storage/backups"),
-  DEFAULT_TIMEZONE: z.string().default("Asia/Shanghai"),
-  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
-  AI_ENABLED: z.enum(["true", "false"]).default("false"),
-});
+/** 允许在 production 下使用 `http://` 的主机（本机 `next start` / 容器内探活）。 */
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+/**
+ * 生产环境 `APP_URL` 的定向校验：必须是 `https://`，但**放行** localhost/127.0.0.1。
+ *
+ * 不能写成"production 一律要求 https"：Next 在 `next start` / standalone 下会把
+ * `NODE_ENV` 自动置为 `production`，本机 `http://localhost:3000` 会直接起不来。
+ *
+ * @returns 错误文案；合法时返回 `null`。
+ */
+export function productionAppUrlError(nodeEnv: string, appUrl: string): string | null {
+  if (nodeEnv !== "production") {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(appUrl);
+  } catch {
+    // URL 格式本身由 `z.url()` 负责，这里不重复报错
+    return null;
+  }
+
+  if (url.protocol === "https:") {
+    return null;
+  }
+  if (LOCAL_HOSTNAMES.has(url.hostname)) {
+    return null;
+  }
+
+  return "生产环境 APP_URL 必须使用 https://（仅 localhost/127.0.0.1 允许 http）";
+}
+
+const serverEnvSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    APP_URL: z.url().default("http://localhost:3000"),
+    DATABASE_URL: z.string().min(1),
+    AUTH_SECRET: z.string().min(32, "AUTH_SECRET 必须至少 32 个字符"),
+    SETUP_TOKEN: z.string().min(16).optional(),
+    STORAGE_DIR: z.string().default("./storage/uploads"),
+    BACKUP_DIR: z.string().default("./storage/backups"),
+    DEFAULT_TIMEZONE: z.string().default("Asia/Shanghai"),
+    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    AI_ENABLED: z.enum(["true", "false"]).default("false"),
+  })
+  .superRefine((value, ctx) => {
+    const message = productionAppUrlError(value.NODE_ENV, value.APP_URL);
+    if (message !== null) {
+      ctx.addIssue({ code: "custom", path: ["APP_URL"], message });
+    }
+  });
 
 /**
  * 服务端环境变量唯一读取入口。
  *
- * fail-fast：校验失败直接抛错，进程退出。绝不"配置不对但继续跑"。
+ * fail-fast：校验失败直接抛错。真正的"进程退出"由 `src/instrumentation.ts` 保证
+ * （Next 按需加载模块，仅靠这里抛错不足以在启动期终止进程）。
  * 注意 `SETUP_TOKEN` 留空字符串时会被视为"未设置"（见下方预处理）。
  */
 function parseServerEnv() {
