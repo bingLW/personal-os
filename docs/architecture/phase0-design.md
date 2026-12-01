@@ -1667,7 +1667,7 @@ volumes:
    - 必须挂到 **APFS 本地磁盘**目录，不要挂到 SMB/NFS/iCloud Drive/外置 HFS+ 盘
    - 绑定挂载经过 gRPC-FUSE / virtiofs 转发，SQLite 的 `fcntl` 锁在某些版本上不完整，可能出现 `SQLITE_BUSY` 或 WAL 恢复问题；表现为偶发 `database is locked`
    - 出现该现象时的处置：换命名卷；或把 `journal_mode` 降级为 `DELETE`（牺牲并发，单用户可接受）
-3. **不要把 `data/` 放进 iCloud/Obsidian 同步目录**——同步服务会在 SQLite 写入过程中复制文件，造成损坏。本仓库路径已在 Obsidian 库内，因此**数据库文件必须落在 `storage/` 且被 `.gitignore` 忽略**，并建议开发时把 `DATABASE_URL` 指向仓库外的路径（如 `~/personal-os-data/dev.db`）也可以，二选一，T02 决定并写进 README。
+3. **不要把 `data/` 放进 iCloud/Obsidian 同步目录**——同步服务会在 SQLite 写入过程中复制文件，造成损坏。**仓库已迁至 `/Users/bing/personal-os`，不在同步目录内**（早期版本曾位于 Obsidian 库，已迁出）。即便如此，仍推荐开发时把 `DATABASE_URL` 指向仓库外的绝对路径（如 `~/.personal-os-data/personal-os.db`），避免仓库被整体复制/备份时损坏数据库；已定案并写进 README §2.3。
 
 ### 7.5 "容器重建后数据仍在"的验证脚本
 
@@ -2102,7 +2102,7 @@ graph TD
 | 1 | **认证方案** | Auth.js / better-auth / 自管 session | **自管 session + `@node-rs/argon2`**（理由见 §1.4） | 决定 §4 与 §5 全部实现方式。若用户要求用 better-auth，T04/T05 需重写（约 +1 天） |
 | 2 | **UI 组件库** | 无 / MUI / shadcn(Radix) / Ant Design | **Phase 0 不引入**，Phase 1 再评估 Radix | 影响 T07 工作量；不引入则 Phase 1 表单控件需自建 |
 | 3 | **`SETUP_TOKEN` 是否强制** | 可选 / 生产必填 | **可选**，README 标注"公网部署强烈建议设置" | 强制会让 `docker compose up` 多一步，降低首次体验 |
-| 4 | **数据库文件位置** | 仓库内 `storage/` / 仓库外 `~/personal-os-data/` | **仓库内 `storage/`**（已在 Obsidian 库内，但与 iCloud/Obsidian 同步共存有风险，README 需警示；`.gitignore` 必须覆盖） | 若用户希望彻底避开同步风险，改用仓库外路径，T02 改一行 |
+| 4 | **数据库文件位置** | 仓库内 `storage/` / 仓库外 `~/personal-os-data/` | **仓库外 `~/.personal-os-data/personal-os.db`（已定案）**。仓库已迁至 `/Users/bing/personal-os`，不在同步目录内；仍推荐仓库外路径，避免仓库被整体复制/备份时损坏 SQLite。`.gitignore` 仍覆盖 `storage/`、`*.db*` 作为兜底 | 已落地：`.env` 用绝对路径，`.env.example` 与 README §2.3 说明两种做法 |
 | 5 | **`code` 字段是否唯一** | `Project.code` 唯一 / 不唯一 | **唯一**（`@unique`，允许 NULL） | 若用户会有重复项目代号，需去掉 |
 | 6 | **是否保留 `MeetingNote`/`Deliverable`/`ChangeRecord` 表** | Phase 0 建 / Phase 1 建 | **Phase 1 建**（PRD 标为 P1，Phase 0 建了也没有代码用） | 少 3 张表、少一次迁移 |
 | 7 | **是否现在就加 CI** | 现在 / Phase 3 | **Phase 3 再加**（理由见 §8.4） | 不影响功能，只影响自动化程度 |

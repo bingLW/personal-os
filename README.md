@@ -52,9 +52,14 @@ cp .env.example .env
 
 ### 2.3 ⚠️ 数据库文件位置（重要）
 
-**本仓库位于 Obsidian 库内**（路径含中文与空格）。如果把 SQLite 文件放在仓库的 `storage/` 下，
-而用户开启了 Obsidian Sync / iCloud Drive / Dropbox 同步，同步服务会在 SQLite 写入过程中复制
-`.db` 与 `-wal` 文件，**造成数据库损坏**（表现为 `database disk image is malformed` 或写入后回滚）。
+本仓库位于 **`/Users/bing/personal-os`**，已经**不在** Obsidian / iCloud / Dropbox 等云同步目录内
+（早期版本曾放在 Obsidian 库里，因同步服务会持续触碰 SQLite 与 `node_modules` 而迁出）。
+
+即便如此，**仍推荐把 SQLite 文件放在仓库之外的独立目录**，理由：
+
+1. 仓库可能被整体复制/备份/压缩（`git clone`、Time Machine、云盘整目录同步），
+   而 SQLite 在写入过程中被复制会**造成数据库损坏**（表现为 `database disk image is malformed`）。
+2. 数据库不属于源码，放在仓库外可以让 `git status` 永远干净，也避免误提交。
 
 **推荐做法（本机默认）**：
 
@@ -68,7 +73,7 @@ mkdir -p ~/.personal-os-data
 
 即数据库落在用户主目录下的独立目录，**不在任何同步目录内**。
 
-**备选做法**：如果你确认同步服务已排除本仓库目录，可以用仓库内相对路径：
+**备选做法**：如果你的仓库目录确认**不在**任何云同步目录内，也可以用仓库内相对路径：
 
 ```env
 DATABASE_URL="file:./storage/personal-os.db"
