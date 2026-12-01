@@ -98,6 +98,17 @@ curl -s localhost:3000/api/health
 
 ## 3. 质量门禁
 
+> **前置条件（全新 clone 必读）**：`src/generated/prisma/` 是 `prisma generate` 的产物且**不入库**，
+> 而 `typecheck` / `build` / `test` 都依赖它。全新克隆后请先执行一次：
+>
+> ```bash
+> pnpm db:generate     # 或 pnpm db:migrate（会顺带 generate）
+> ```
+>
+> 否则会看到 `Cannot find module '@/generated/prisma/client'` 一类报错。
+> 之所以不放进 `postinstall`：Dockerfile 的 `deps` 阶段只拷贝 `package.json` + lockfile，
+> 没有 `prisma/` 目录，`postinstall` 会在那里失败。
+
 | 命令 | 作用 |
 |---|---|
 | `pnpm lint` | ESLint（flat config，含 next core-web-vitals + typescript + prettier 兼容） |
