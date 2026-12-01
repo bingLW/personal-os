@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { AppError, isAppError } from "@/lib/errors/app-error";
@@ -175,9 +175,37 @@ describe("redact() 脱敏", () => {
     expect(redact(null)).toBeNull();
   });
 
-  it("logger.error 不把 stack 带进生产日志字段（测试环境允许）", () => {
-    // 只验证不抛错且能记录 AppError；输出内容由 redact 单测覆盖
-    expect(() => logger.error("失败", new AppError("INTERNAL", "x"), { code: "INTERNAL" })).not.toThrow();
+  it("logger.error 输出不含 stack，且敏感字段已脱敏", () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      logger.error("登录失败", new AppError("INTERNAL", "数据库连接超时"), {
+        code: "INTERNAL",
+        password: "hunter2",
+        token: "secret-token-value",
+      });
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      const line = String(spy.mock.calls[0]?.[0] ?? "");
+      const payload = JSON.parse(line) as Record<string, unknown>;
+
+      expect(payload["level"]).toBe("error");
+      expect(payload["msg"]).toBe("登录失败");
+      expect(payload["code"]).toBe("INTERNAL");
+      expect(payload["errorMessage"]).toBe("数据库连接超时");
+
+      // 测试环境（非 development）绝不记录 stack
+      expect(payload).not.toHaveProperty("stack");
+      expect(line).not.toContain("at ");
+      expect(line).not.toContain("node_modules");
+
+      // 敏感字段必须被替换，原文不得出现在日志行里
+      expect(payload["password"]).toBe("[REDACTED]");
+      expect(payload["token"]).toBe("[REDACTED]");
+      expect(line).not.toContain("hunter2");
+      expect(line).not.toContain("secret-token-value");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

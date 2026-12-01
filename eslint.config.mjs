@@ -15,8 +15,8 @@ export default defineConfig([
     },
   },
   {
-    // 运维/CLI 脚本面向终端输出，允许 console
-    files: ["scripts/**/*.ts"],
+    // 运维/CLI 脚本面向终端输出；测试需要 spy console 来断言日志内容
+    files: ["scripts/**/*.ts", "tests/**/*.ts"],
     rules: {
       "no-console": "off",
     },
