@@ -11,9 +11,10 @@ generator client {
   runtime                = "nodejs"
   moduleFormat           = "esm"
   generatedFileExtension = "ts"
-  // 若 scripts/*.ts（tsx 运行）报 "Cannot find module './internal/class.js'"，
-  // 将下面一行改为 "ts" 并重跑 pnpm build / pnpm test 确认无副作用。
-  importFileExtension    = "js"
+  // 实测（phase0-design.md §1.3 风险 11）：生成代码用 ".js" 扩展名引用同目录的
+  // ".ts" 文件，Turbopack（next build）无法解析 `./internal/prismaNamespace.js`，
+  // 因此改为 "ts"。改后 pnpm build / pnpm test / pnpm test:integration 均已复验。
+  importFileExtension    = "ts"
 }
 
 datasource db {
