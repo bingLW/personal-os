@@ -126,8 +126,8 @@ export const logger = {
       if (error instanceof Error) {
         merged["errorName"] = error.name;
         merged["errorMessage"] = error.message;
-        // 生产环境永不记录 stack；开发/测试环境保留，便于定位。
-        if (serverEnv.NODE_ENV !== "production" && error.stack !== undefined) {
+        // 生产/测试环境永不记录 stack；仅开发环境保留，便于定位。
+        if (serverEnv.NODE_ENV === "development" && error.stack !== undefined) {
           merged["stack"] = error.stack;
         }
       } else {

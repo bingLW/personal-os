@@ -1,18 +1,26 @@
-import { Algorithm, hash, verify } from "@node-rs/argon2";
+import { hash, verify } from "@node-rs/argon2";
+import type { Algorithm, Options } from "@node-rs/argon2";
 import { AppError } from "@/lib/errors/app-error";
+
+/**
+ * `@node-rs/argon2` 的 `Algorithm` 是 **ambient const enum**，在
+ * `verbatimModuleSyntax` 下无法直接引用成员（TS2748），因此用其数值字面量 2。
+ * 语义等价于 `Algorithm.Argon2id`，由下方单测（PHC 串含 `$argon2id$`）兜底验证。
+ */
+const ARGON2ID = 2 as Algorithm;
 
 /**
  * Argon2id 参数（OWASP 推荐的最低档，移动/小 VPS 可接受）。
  * 参数**不得**改动，改动即破坏既有哈希的兼容性（PHC 串自带参数，校验仍可用，
  * 但新哈希的成本会与设计文档不一致）。
  */
-export const ARGON2_OPTIONS = {
-  algorithm: Algorithm.Argon2id,
+export const ARGON2_OPTIONS: Options = {
+  algorithm: ARGON2ID,
   memoryCost: 19456, // 19 MiB
   timeCost: 2,
   parallelism: 1,
   outputLen: 32,
-} as const;
+};
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
