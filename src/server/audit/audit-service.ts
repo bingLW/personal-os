@@ -1,0 +1,61 @@
+import "server-only";
+import { logger } from "@/lib/logger";
+import { prisma } from "@/server/db/client";
+
+/** 认证类审计动作（phase0-design.md §11.10）。Phase 1 的业务状态变更沿用同一 service。 */
+export const AUDIT_ACTIONS = [
+  "OWNER_CREATED",
+  "LOGIN_SUCCEEDED",
+  "LOGIN_FAILED",
+  "PASSWORD_CHANGED",
+  "LOGOUT",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export const AUDIT_ACTORS = ["OWNER", "SYSTEM", "AI_PROPOSAL"] as const;
+export type AuditActor = (typeof AUDIT_ACTORS)[number];
+
+export type AuditEventInput = {
+  action: AuditAction;
+  entityType: string;
+  entityId: string;
+  actor?: AuditActor;
+  /** 已脱敏的摘要，**禁止**塞入密码 / token / 完整敏感文本。 */
+  beforeJson?: string;
+  afterJson?: string;
+  /** 客户端 IP 的 sha256 摘要，不存明文 IP。 */
+  ipHash?: string;
+};
+
+/**
+ * 审计骨架：写 `audit_event`。
+ *
+ * 审计写入失败**不应**中断主流程（登录/改密必须能成功），
+ * 因此这里捕获异常并记日志，不向上抛。
+ */
+export const auditService = {
+  async record(event: AuditEventInput): Promise<void> {
+    try {
+      await prisma.auditEvent.create({
+        data: {
+          action: event.action,
+          entityType: event.entityType,
+          entityId: event.entityId,
+          actor: event.actor ?? "OWNER",
+          ...(event.beforeJson === undefined ? {} : { beforeJson: event.beforeJson }),
+          ...(event.afterJson === undefined ? {} : { afterJson: event.afterJson }),
+          ...(event.ipHash === undefined ? {} : { ipHash: event.ipHash }),
+        },
+      });
+    } catch (error) {
+      logger.error("审计事件写入失败", error, {
+        action: event.action,
+        entityType: event.entityType,
+        entityId: event.entityId,
+      });
+    }
+  },
+};
+
+export type AuditService = typeof auditService;

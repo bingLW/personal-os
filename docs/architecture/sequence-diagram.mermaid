@@ -1,0 +1,97 @@
+sequenceDiagram
+    autonumber
+    actor U as 用户浏览器
+    participant P as proxy.ts
+    participant Page as RSC (setup/login/(app) layout)
+    participant H as Route Handler
+    participant S as authService
+    participant PW as password.ts
+    participant TK as tokens.ts
+    participant DB as Prisma + SQLite
+    participant C as Cookie (pos_session)
+
+    Note over U,DB: ① 首次启动：创建唯一所有者
+    U->>Page: GET /setup
+    Page->>S: isSetupRequired()
+    S->>DB: count(owner_account)
+    alt count = 0
+        Page-->>U: 渲染 SetupForm
+        U->>H: POST /api/auth/setup {email, password, setupToken?}
+        H->>H: assertSameOrigin() + setupInputSchema.parse()
+        H->>S: createOwner()
+        S->>S: 校验 SETUP_TOKEN（若配置）
+        S->>PW: assertPasswordPolicy() + hashPassword()
+        PW-->>S: PHC 哈希串
+        S->>DB: INSERT owner_account (singletonKey=1)
+        Note right of DB: 唯一约束保证只能一行
+        S->>TK: generateSessionToken() + hashSessionToken()
+        S->>DB: INSERT session(tokenHash, expiresAt, absoluteExpiresAt)
+        S->>DB: INSERT audit_event(action="OWNER_CREATED")
+        S-->>H: {owner, sessionToken, expiresAt}
+        H->>C: setSessionCookie(token)
+        H-->>U: 201 {data:{owner}}
+    else count >= 1
+        Page-->>U: 404（setup 入口已永久关闭）
+    end
+
+    Note over U,DB: ② 登录
+    U->>Page: GET /login
+    U->>H: POST /api/auth/login {email, password}
+    H->>H: assertSameOrigin() + loginInputSchema.parse()
+    H->>S: login({email, password, ip})
+    S->>DB: SELECT auth_throttle WHERE key
+    alt 被锁定
+        S-->>H: AppError.rateLimited(retryAfter)
+        H-->>U: 429 + Retry-After
+    else 未锁定
+        S->>DB: SELECT owner_account WHERE email
+        S->>PW: verifyPassword(hash, password)
+        alt 失败
+            S->>DB: UPSERT auth_throttle(failureCount+1)
+            S->>DB: INSERT audit_event(action="LOGIN_FAILED")
+            S-->>H: AppError.unauthenticated()
+            H-->>U: 401 {code:"UNAUTHENTICATED"}
+        else 成功
+            S->>DB: DELETE auth_throttle WHERE key
+            S->>TK: generateSessionToken() + hashSessionToken()
+            S->>DB: INSERT session(...)
+            S->>DB: UPDATE owner_account SET lastLoginAt
+            S->>DB: INSERT audit_event(action="LOGIN_SUCCEEDED")
+            S-->>H: {owner, sessionToken, expiresAt}
+            H->>C: setSessionCookie(token)
+            H-->>U: 200 {data:{owner}}
+        end
+    end
+
+    Note over U,DB: ③ 访问受保护页面 / 接口
+    U->>P: GET /dashboard (Cookie: pos_session)
+    alt 无 Cookie
+        P-->>U: 302 /login
+    else 有 Cookie
+        P->>Page: 放行
+        Page->>S: requireOwner() → validate(token)
+        S->>TK: hashSessionToken(token)
+        S->>DB: SELECT session WHERE tokenHash
+        alt 不存在 / revokedAt != null / expiresAt < now
+            Page-->>U: redirect("/login")（并清除 Cookie）
+        else 有效
+            opt 已过半 TTL
+                S->>DB: UPDATE session SET lastUsedAt, expiresAt += 7d
+            end
+            Page->>DB: 查询页面数据（Phase 0 仅 owner 信息）
+            Page-->>U: 200 HTML
+        end
+    end
+
+    U->>H: PATCH /api/settings
+    H->>H: assertSameOrigin()
+    H->>S: validate(token) → owner
+    H->>DB: UPDATE owner_account SET timezone...
+    H-->>U: 200 {data:{...}}
+
+    Note over U,DB: ④ 退出登录
+    U->>H: POST /api/auth/logout
+    H->>S: logout(sessionId)
+    S->>DB: UPDATE session SET revokedAt = now()
+    H->>C: clearSessionCookie()
+    H-->>U: 204

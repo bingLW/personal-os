@@ -1,0 +1,456 @@
+// Personal OS v0.1 — Prisma schema
+// 约定：
+// 1. SQLite 不支持原生 enum，枚举值以 String 存储，取值由应用层 Zod 校验（见各字段注释）。
+// 2. SQLite 不支持数组，JSON 数据以 String 存储，字段名以 Json 结尾。
+// 3. 所有 DateTime 存 UTC；localDate 类字段用 String 存 YYYY-MM-DD。
+// 4. 业务实体默认不物理删除，使用 archivedAt / status 归档。
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  // 若 scripts/*.ts（tsx 运行）报 "Cannot find module './internal/class.js'"，
+  // 将下面一行改为 "ts" 并重跑 pnpm build / pnpm test 确认无副作用。
+  importFileExtension    = "js"
+}
+
+datasource db {
+  // Prisma 7：连接串在 prisma.config.ts 中配置，此处只声明 provider。
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// 认证 / 所有者
+// ---------------------------------------------------------------------------
+
+/// 唯一所有者账号。singletonKey 唯一约束在数据库层保证"只能存在一行"。
+model OwnerAccount {
+  id                String    @id @default(cuid())
+  singletonKey      Int       @unique @default(1)
+  email             String    @unique
+  passwordHash      String
+  displayName       String?
+  // 用户偏好（PRD 5.1）：时区 / 语言 / 周起始日 / 日期格式 / 主题
+  timezone          String    @default("Asia/Shanghai")
+  locale            String    @default("zh-CN")
+  weekStartsOn      Int       @default(1) // 0=周日, 1=周一
+  dateFormat        String    @default("yyyy-MM-dd")
+  theme             String    @default("system") // system | light | dark
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sessions Session[]
+
+  @@map("owner_account")
+}
+
+/// 服务端可撤销会话。只存 token 的 HMAC-SHA256 摘要，不存明文。
+model Session {
+  id                String       @id @default(cuid())
+  tokenHash         String       @unique
+  ownerId           String
+  owner             OwnerAccount @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+  lastUsedAt        DateTime     @default(now())
+  expiresAt         DateTime // 滑动过期（默认 +7d，校验时按需延长）
+  absoluteExpiresAt DateTime // 绝对过期（默认 +30d，永不延长）
+  revokedAt         DateTime?
+  userAgent         String?
+  ipHash            String?
+
+  @@index([ownerId, expiresAt])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+/// 登录失败限速。key = "login:<sha256(email)>:<sha256(ip)>"
+model AuthThrottle {
+  id             String    @id @default(cuid())
+  key            String    @unique
+  failureCount   Int       @default(0)
+  firstFailureAt DateTime?
+  lastFailureAt  DateTime?
+  lockedUntil    DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  @@index([lockedUntil])
+  @@map("auth_throttle")
+}
+
+// ---------------------------------------------------------------------------
+// 工作：项目 / 任务 / 里程碑 / RAID / 工作日志
+// ---------------------------------------------------------------------------
+
+model Project {
+  id             String    @id @default(cuid())
+  code           String?   @unique
+  name           String
+  clientName     String?
+  description    String?
+  // phase: PRE_SALES | KICKOFF | ENV_PREP | DEPLOYMENT | TESTING | PILOT | ACCEPTANCE | HANDOVER | ARCHIVED
+  phase          String    @default("PRE_SALES")
+  // status: NOT_STARTED | ON_TRACK | AT_RISK | BLOCKED | ON_HOLD | DONE | ARCHIVED
+  status         String    @default("NOT_STARTED")
+  plannedStartAt DateTime?
+  plannedEndAt   DateTime?
+  actualStartAt  DateTime?
+  actualEndAt    DateTime?
+  healthNote     String?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tasks         Task[]
+  milestones    Milestone[]
+  raidItems     RaidItem[]
+  workLogs      WorkLog[]
+  quickCaptures QuickCapture[]
+
+  @@index([status])
+  @@index([phase])
+  @@index([plannedEndAt])
+  @@index([updatedAt])
+  @@index([archivedAt])
+  @@map("project")
+}
+
+model Task {
+  id              String        @id @default(cuid())
+  projectId       String?
+  project         Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  parentTaskId    String?
+  parentTask      Task?         @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  subTasks        Task[]        @relation("TaskHierarchy")
+  title           String
+  description     String?
+  // status: TODO | IN_PROGRESS | BLOCKED | DONE | CANCELLED
+  status          String        @default("TODO")
+  // priority: LOW | MEDIUM | HIGH | URGENT
+  priority        String        @default("MEDIUM")
+  assigneeLabel   String? // v0.1 为文本责任方，不是账号
+  plannedStartAt  DateTime?
+  dueAt           DateTime?
+  completedAt     DateTime?
+  estimateMinutes Int?
+  actualMinutes   Int?
+  tagsJson        String? // JSON string[]，应用层解析
+  sourceCaptureId String?
+  sourceCapture   QuickCapture? @relation("TaskSourceCapture", fields: [sourceCaptureId], references: [id], onDelete: SetNull)
+  archivedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  raidItems RaidItem[] @relation("RaidRelatedTask")
+
+  @@index([projectId, status])
+  @@index([status, dueAt])
+  @@index([dueAt])
+  @@index([parentTaskId])
+  @@index([sourceCaptureId])
+  @@map("task")
+}
+
+model Milestone {
+  id                 String    @id @default(cuid())
+  projectId          String
+  project            Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name               String
+  description        String?
+  plannedAt          DateTime? // 基线计划日期，不允许被 forecast 覆盖
+  forecastAt         DateTime? // 预测日期
+  completedAt        DateTime? // 实际完成日期
+  // status: NOT_STARTED | IN_PROGRESS | ACHIEVED | DELAYED | CANCELLED
+  status             String    @default("NOT_STARTED")
+  acceptanceCriteria String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  raidItems RaidItem[] @relation("RaidRelatedMilestone")
+
+  @@index([projectId, status])
+  @@index([plannedAt])
+  @@index([forecastAt])
+  @@map("milestone")
+}
+
+model RaidItem {
+  id                 String        @id @default(cuid())
+  projectId          String?
+  project            Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  // type: RISK | ASSUMPTION | ISSUE | DEPENDENCY
+  type               String
+  title              String
+  description        String?
+  // severity: LOW | MEDIUM | HIGH | CRITICAL（风险评分只对 RISK 生效）
+  severity           String?
+  // likelihood: LOW | MEDIUM | HIGH
+  likelihood         String?
+  ownerLabel         String?
+  // status: OPEN | IN_PROGRESS | WAITING_EXTERNAL | MITIGATED | CLOSED | ACCEPTED
+  status             String        @default("OPEN")
+  identifiedAt       DateTime      @default(now())
+  targetResolutionAt DateTime?
+  mitigation         String?
+  closureNote        String?
+  closedAt           DateTime?
+  relatedTaskId      String?
+  relatedTask        Task?         @relation("RaidRelatedTask", fields: [relatedTaskId], references: [id], onDelete: SetNull)
+  relatedMilestoneId String?
+  relatedMilestone   Milestone?    @relation("RaidRelatedMilestone", fields: [relatedMilestoneId], references: [id], onDelete: SetNull)
+  sourceCaptureId    String?
+  sourceCapture      QuickCapture? @relation("RaidSourceCapture", fields: [sourceCaptureId], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([projectId, status])
+  @@index([type])
+  @@index([status, targetResolutionAt])
+  @@index([severity])
+  @@map("raid_item")
+}
+
+model WorkLog {
+  id              String        @id @default(cuid())
+  projectId       String?
+  project         Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  occurredAt      DateTime
+  // category: GENERAL | MEETING | DEPLOYMENT | TESTING | SUPPORT | DOCUMENTATION | OTHER
+  category        String        @default("GENERAL")
+  content         String
+  outcome         String?
+  blocker         String?
+  nextAction      String?
+  durationMinutes Int?
+  sourceCaptureId String?
+  sourceCapture   QuickCapture? @relation("WorkLogSourceCapture", fields: [sourceCaptureId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([projectId, occurredAt])
+  @@index([occurredAt])
+  @@map("work_log")
+}
+
+// ---------------------------------------------------------------------------
+// 通用：快速记录 / 活动时间线 / 审计
+// ---------------------------------------------------------------------------
+
+model QuickCapture {
+  id              String    @id @default(cuid())
+  clientCaptureId String    @unique // 离线幂等键，客户端生成 UUID
+  rawText         String
+  // domain: WORK | FITNESS | LEARNING | PERSONAL | UNCLASSIFIED
+  domain          String    @default("UNCLASSIFIED")
+  entryType       String?
+  occurredAt      DateTime
+  // status: DRAFT | PENDING_TRIAGE | CONFIRMED | ARCHIVED
+  status          String    @default("DRAFT")
+  projectId       String?
+  project         Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  // source: WEB | PWA_OFFLINE | IMPORT | AI_CONVERTED
+  source          String    @default("WEB")
+  suggestionJson  String? // 仅存 AI 建议，不作为业务事实
+  confirmedAt     DateTime?
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  derivedTasks     Task[]    @relation("TaskSourceCapture")
+  derivedRaidItems RaidItem[] @relation("RaidSourceCapture")
+  derivedWorkLogs  WorkLog[]  @relation("WorkLogSourceCapture")
+
+  @@index([domain, status])
+  @@index([occurredAt])
+  @@index([projectId])
+  @@index([status])
+  @@map("quick_capture")
+}
+
+/// 跨领域统一时间线（展示索引，不是业务事实的唯一来源）
+model ActivityEvent {
+  id            String    @id @default(cuid())
+  // domain: WORK | FITNESS | LEARNING | PERSONAL | SYSTEM
+  domain        String
+  eventType     String
+  summary       String
+  occurredAt    DateTime
+  entityType    String?
+  entityId      String?
+  invalidatedAt DateTime? // 源实体被删除/归档时置位，时间线据此隐藏
+  createdAt     DateTime  @default(now())
+
+  @@index([occurredAt])
+  @@index([domain, occurredAt])
+  @@index([entityType, entityId])
+  @@map("activity_event")
+}
+
+/// 关键操作审计。不记录密码、Token、完整敏感文本。
+model AuditEvent {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  beforeJson String?
+  afterJson  String?
+  // actor: OWNER | SYSTEM | AI_PROPOSAL
+  actor      String   @default("OWNER")
+  ipHash     String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("audit_event")
+}
+
+// ---------------------------------------------------------------------------
+// 健身
+// ---------------------------------------------------------------------------
+
+model WorkoutSession {
+  id              String    @id @default(cuid())
+  // workoutType: STRENGTH | CARDIO | CYCLING | CUSTOM
+  workoutType     String    @default("STRENGTH")
+  occurredAt      DateTime
+  durationMinutes Int?
+  perceivedEffort Int? // 1-10
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sets ExerciseSet[]
+
+  @@index([occurredAt])
+  @@index([workoutType, occurredAt])
+  @@map("workout_session")
+}
+
+model Exercise {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  category  String?
+  isCustom  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sets ExerciseSet[]
+
+  @@map("exercise")
+}
+
+model ExerciseSet {
+  id                   String         @id @default(cuid())
+  sessionId            String
+  session              WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId           String?
+  exercise             Exercise?      @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  exerciseNameSnapshot String // 保留历史名称，动作库改名/删除不影响历史展示
+  setOrder             Int
+  weight               Float?
+  weightUnit           String? // kg | lb
+  reps                 Int?
+  durationSeconds      Int?
+  distance             Float?
+  distanceUnit         String? // km | mi | m
+  notes                String?
+  createdAt            DateTime       @default(now())
+
+  @@unique([sessionId, setOrder])
+  @@index([exerciseId])
+  @@map("exercise_set")
+}
+
+model BodyMetric {
+  id         String   @id @default(cuid())
+  // metricType: WEIGHT | BODY_FAT | WAIST | CHEST | CUSTOM
+  metricType String
+  value      Float
+  unit       String
+  measuredAt DateTime
+  method     String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([metricType, measuredAt])
+  @@index([measuredAt])
+  @@map("body_metric")
+}
+
+// ---------------------------------------------------------------------------
+// 学习
+// ---------------------------------------------------------------------------
+
+model LearningGoal {
+  id          String    @id @default(cuid())
+  title       String
+  subject     String // 语言 / 主题
+  description String?
+  // status: NOT_STARTED | IN_PROGRESS | PAUSED | DONE | ARCHIVED
+  status      String    @default("NOT_STARTED")
+  startAt     DateTime?
+  targetAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  studySessions StudySession[]
+
+  @@index([status])
+  @@index([targetAt])
+  @@map("learning_goal")
+}
+
+model StudySession {
+  id              String        @id @default(cuid())
+  goalId          String?
+  goal            LearningGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  occurredAt      DateTime
+  durationMinutes Int
+  content         String
+  resource        String?
+  completionNote  String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([goalId, occurredAt])
+  @@index([occurredAt])
+  @@map("study_session")
+}
+
+// ---------------------------------------------------------------------------
+// 复盘
+// ---------------------------------------------------------------------------
+
+model DailyReview {
+  id           String   @id @default(cuid())
+  localDate    String   @unique // YYYY-MM-DD（用户时区下的日期）
+  timezone     String
+  highlights   String?
+  unfinished   String?
+  reasons      String?
+  personalNote String?
+  aiDraft      String? // AI 草稿，与 finalText 分离
+  finalText    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("daily_review")
+}
+
+model WeeklyReview {
+  id                 String   @id @default(cuid())
+  weekStartLocalDate String   @unique // YYYY-MM-DD（按用户 weekStartsOn 计算的周首日）
+  timezone           String
+  factsJson          String // 事实统计快照（JSON）
+  aiDraft            String?
+  finalText          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("weekly_review")
+}

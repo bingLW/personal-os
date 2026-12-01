@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+build
+dist
+coverage
+pnpm-lock.yaml
+src/generated
+playwright-report
+test-results
+storage
+docs

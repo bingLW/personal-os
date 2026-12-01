@@ -1,0 +1,119 @@
+classDiagram
+    class OwnerAccount {
+        +String id
+        +Int singletonKey
+        +String email
+        +String passwordHash
+        +String timezone
+        +String locale
+        +Int weekStartsOn
+        +String dateFormat
+        +String theme
+        +DateTime lastLoginAt
+        +DateTime createdAt
+        +DateTime updatedAt
+    }
+    class Session {
+        +String id
+        +String tokenHash
+        +String ownerId
+        +DateTime expiresAt
+        +DateTime absoluteExpiresAt
+        +DateTime revokedAt
+        +DateTime lastUsedAt
+    }
+    class AuthThrottle {
+        +String key
+        +Int failureCount
+        +DateTime lockedUntil
+    }
+    class AuthenticatedOwner {
+        +String id
+        +String email
+        +String timezone
+        +Int weekStartsOn
+        +String sessionId
+    }
+    class AuthService {
+        +isSetupRequired() Promise
+        +createOwner(input) Promise
+        +login(input) Promise
+        +logout(sessionId) Promise
+        +changePassword(input) Promise
+        +validate(token) Promise
+    }
+    class PasswordHasher {
+        +ARGON2_OPTIONS
+        +hashPassword(plain) Promise
+        +verifyPassword(hash, plain) Promise
+        +assertPasswordPolicy(plain, email) void
+    }
+    class TokenService {
+        +generateSessionToken() string
+        +hashSessionToken(token) string
+        +sha256Hex(input) string
+        +getClientIp(req) string
+    }
+    class SessionManager {
+        +createSession(ownerId, meta) Promise
+        +validateSession(token) Promise
+        +revokeSession(id) Promise
+        +revokeAllSessions(ownerId, exceptId) Promise
+        +purgeExpiredSessions() Promise
+    }
+    class LoginRateLimiter {
+        +assertLoginAllowed(email, ip) Promise
+        +recordLoginFailure(email, ip) Promise
+        +clearLoginFailures(email, ip) Promise
+    }
+    class OwnerRepository {
+        +count() Promise
+        +findByEmail(email) Promise
+        +create(data) Promise
+        +updateLastLogin(id) Promise
+        +updatePassword(id, hash) Promise
+        +updatePreferences(id, prefs) Promise
+    }
+    class SessionRepository {
+        +create(data) Promise
+        +findByTokenHash(hash) Promise
+        +touch(id, expiresAt) Promise
+        +revoke(id) Promise
+        +revokeAllForOwner(ownerId, exceptId) Promise
+    }
+    class AuditService {
+        +record(event) Promise
+    }
+    class DateUtility {
+        +nowUtc() Date
+        +toLocalDate(instant, tz) string
+        +localDayRange(date, tz) UtcRange
+        +localWeekRange(date, tz, weekStartsOn) UtcRange
+        +addLocalDays(date, days) string
+        +isValidTimeZone(tz) boolean
+        +formatInTimeZone(instant, tz, opts) string
+    }
+    class AppError {
+        +ErrorCode code
+        +int status
+        +string message
+        +unknown details
+        +validation() AppError
+        +unauthenticated() AppError
+        +setupClosed() AppError
+        +rateLimited(retryAfter) AppError
+    }
+
+    OwnerAccount "1" --> "0..*" Session : has
+    AuthService --> PasswordHasher
+    AuthService --> TokenService
+    AuthService --> SessionManager
+    AuthService --> OwnerRepository
+    AuthService --> LoginRateLimiter
+    AuthService --> AuditService
+    SessionManager --> SessionRepository
+    SessionManager --> TokenService
+    AuthService ..> AppError : throws
+    OwnerRepository ..> OwnerAccount
+    SessionRepository ..> Session
+    LoginRateLimiter ..> AuthThrottle
