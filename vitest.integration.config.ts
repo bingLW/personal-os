@@ -20,10 +20,6 @@ export default defineConfig({
     setupFiles: ["./tests/helpers/setup-env.ts"],
     globals: false,
     fileParallelism: false,
-    pool: "forks",
-    poolOptions: {
-      forks: { singleFork: true },
-    },
     testTimeout: 60_000,
     hookTimeout: 180_000,
   },
