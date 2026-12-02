@@ -23,6 +23,14 @@ export const CAPTURE_STATUS_LABELS: Record<CaptureStatus, string> = {
 export const CAPTURE_SOURCES = ["WEB", "PWA_OFFLINE", "IMPORT", "AI_CONVERTED"] as const;
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 
+/**
+ * 可被转换的状态：草稿与待整理。
+ *
+ * 服务层用它做抢占式条件更新，收件箱用它决定是否显示「转换」入口，
+ * 两边共用同一份常量，避免"UI 显示按钮但接口 409"这种错位。
+ */
+export const CONVERTIBLE_CAPTURE_STATUSES: readonly CaptureStatus[] = ["DRAFT", "PENDING_TRIAGE"];
+
 export const createCaptureSchema = z
   .object({
     clientCaptureId: z.uuid("clientCaptureId 必须是客户端生成的 UUID"),
@@ -63,3 +71,40 @@ export type ListCapturesQuery = z.infer<typeof listCapturesQuerySchema>;
 export const captureIdParamSchema = z
   .object({ id: z.string().min(1, "id 不能为空") })
   .strict();
+
+/** 转换目标（phase1-design.md §3.6 / 冲突 C7：Phase 1 只有手工 `/convert`）。 */
+export const CONVERSION_TARGETS = ["WORKLOG", "TASK", "RAID"] as const;
+export type ConversionTarget = (typeof CONVERSION_TARGETS)[number];
+
+export const CONVERSION_TARGET_LABELS: Record<ConversionTarget, string> = {
+  WORKLOG: "工作日志",
+  TASK: "任务",
+  RAID: "RAID 条目",
+};
+
+/** 审计 / ActivityEvent 里用的实体类型名，与各领域服务保持一致。 */
+export const CONVERSION_TARGET_ENTITY_TYPES: Record<ConversionTarget, string> = {
+  WORKLOG: "WorkLog",
+  TASK: "Task",
+  RAID: "RaidItem",
+};
+
+/**
+ * `POST /api/captures/{id}/convert` 的请求体。
+ *
+ * `payload` 只检查"是普通对象"，字段细节交给三个领域的 create schema
+ * （`createWorkLogSchema` / `createTaskSchema` / `createRaidSchema`），
+ * 这样校验事实源仍然只有一处。
+ *
+ * `idempotencyKey` 只做 UUID 格式校验、**不落库**（Table 无此列，见冲突 C5）：
+ * 真正防重复转换的是 `QuickCapture.status` 的条件更新（见 `conversion-service`）。
+ */
+export const convertCaptureSchema = z
+  .object({
+    target: z.enum(CONVERSION_TARGETS),
+    idempotencyKey: z.uuid("idempotencyKey 必须是客户端生成的 UUID"),
+    payload: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+
+export type ConvertCaptureRequest = z.infer<typeof convertCaptureSchema>;

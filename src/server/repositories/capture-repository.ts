@@ -8,7 +8,7 @@ import type {
 import type { ServiceContext } from "@/server/services/context";
 
 /** QuickCapture 数据访问层：显式列字段，原文逐字写入，不写 suggestionJson。 */
-const CAPTURE_SELECT = {
+export const CAPTURE_SELECT = {
   id: true,
   clientCaptureId: true,
   rawText: true,

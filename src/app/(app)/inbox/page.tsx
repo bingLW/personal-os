@@ -1,3 +1,4 @@
+import { ConvertDialog } from "@/components/capture/ConvertDialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterBar, type FilterField } from "@/components/ui/FilterBar";
@@ -7,6 +8,7 @@ import type { QuickCaptureDto } from "@/modules/capture/dto";
 import {
   CAPTURE_STATUS_LABELS,
   CAPTURE_STATUSES,
+  CONVERTIBLE_CAPTURE_STATUSES,
   listCapturesQuerySchema,
   type CaptureStatus,
   type ListCapturesQuery,
@@ -58,6 +60,37 @@ function summary(rawText: string): string {
   return rawText.length > 60 ? `${rawText.slice(0, 60)}…` : rawText;
 }
 
+/** 只有草稿/待整理可以转换；已确认与已归档显示纯文本，不给会 409 的按钮。 */
+function canConvert(status: CaptureStatus): boolean {
+  return CONVERTIBLE_CAPTURE_STATUSES.includes(status);
+}
+
+function ConvertAction({
+  capture,
+  projects,
+  timeZone,
+}: {
+  capture: QuickCaptureDto;
+  projects: readonly { id: string; label: string }[];
+  timeZone: string;
+}) {
+  if (!canConvert(capture.status)) {
+    return <span className="text-ink-subtle text-sm">—</span>;
+  }
+  return (
+    <ConvertDialog
+      capture={{
+        id: capture.id,
+        rawText: capture.rawText,
+        projectId: capture.projectId,
+        status: capture.status,
+      }}
+      projects={projects}
+      timeZone={timeZone}
+    />
+  );
+}
+
 export default async function InboxPage({ searchParams }: PageProps) {
   const owner = await requireOwner();
   const ctx = createOwnerContext(owner.timezone);
@@ -71,6 +104,10 @@ export default async function InboxPage({ searchParams }: PageProps) {
     ctx,
   );
   const projectNames = new Map(projectPage.items.map((project) => [project.id, project.name]));
+  const projectOptions = projectPage.items.map((project) => ({
+    id: project.id,
+    label: project.name,
+  }));
 
   const filterFields: readonly FilterField[] = [
     {
@@ -129,6 +166,18 @@ export default async function InboxPage({ searchParams }: PageProps) {
       render: (capture) =>
         capture.projectId === null ? "—" : (projectNames.get(capture.projectId) ?? "—"),
     },
+    {
+      key: "actions",
+      header: "操作",
+      className: "whitespace-nowrap",
+      render: (capture) => (
+        <ConvertAction
+          capture={capture}
+          projects={projectOptions}
+          timeZone={owner.timezone}
+        />
+      ),
+    },
   ];
 
   function pageHref(page: number): string {
@@ -144,7 +193,10 @@ export default async function InboxPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="收件箱" description="先看原文，再决定如何处理；本阶段不提供转换与删除。" />
+      <PageHeader
+        title="收件箱"
+        description="先看原文，再决定转成工作日志、任务或 RAID 条目；转换不改写原文，本阶段不提供删除。"
+      />
 
       {parsed.success ? null : (
         <p role="status" className="text-warning text-sm">
@@ -182,6 +234,13 @@ export default async function InboxPage({ searchParams }: PageProps) {
                 {capture.projectId === null ? "—" : (projectNames.get(capture.projectId) ?? "—")}
               </dd>
             </dl>
+            <div className="flex flex-wrap items-center gap-2">
+              <ConvertAction
+                capture={capture}
+                projects={projectOptions}
+                timeZone={owner.timezone}
+              />
+            </div>
           </div>
         )}
         emptyState={
