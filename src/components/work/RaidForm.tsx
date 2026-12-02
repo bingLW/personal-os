@@ -19,6 +19,27 @@ import {
 
 type ProjectOption = { id: string; label: string };
 
+export type RiskScoreOverrideInput =
+  | { valid: true; value: number | null }
+  | { valid: false };
+
+/**
+ * 人工评分输入的前端基础数值约束：空值表示不提交；非空必须是 1–12 的整数。
+ * 业务校验仍以服务端 zod 为唯一事实源，这里只挡住明显非法的基本类型。
+ */
+export function parseRiskScoreOverride(raw: string): RiskScoreOverrideInput {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return { valid: true, value: null };
+  }
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= 1 && value <= 12
+    ? { valid: true, value }
+    : { valid: false };
+}
+
+export const INVALID_RISK_SCORE_HINT = "人工评分必须是 1–12 的整数，或留空";
+
 /**
  * 新建 RAID。
  *
@@ -63,6 +84,15 @@ export function RaidForm({
     if (busy) {
       return;
     }
+    const override = isRisk
+      ? parseRiskScoreOverride(riskScoreOverride)
+      : ({ valid: true, value: null } as const);
+    if (!override.valid) {
+      setMessage("");
+      setFieldErrors({});
+      setError(INVALID_RISK_SCORE_HINT);
+      return;
+    }
     setBusy(true);
     setMessage("");
     setError("");
@@ -72,10 +102,7 @@ export function RaidForm({
     if (projectId !== "") body.projectId = projectId;
     if (severity !== "") body.severity = severity;
     if (isRisk && likelihood !== "") body.likelihood = likelihood;
-    if (isRisk && riskScoreOverride.trim() !== "") {
-      // 传整数即可；越界值交给服务端 zod 返回 fieldErrors，不在前端另写校验规则。
-      body.riskScoreOverride = Number.parseInt(riskScoreOverride, 10);
-    }
+    if (override.value !== null) body.riskScoreOverride = override.value;
     if (ownerLabel.trim() !== "") body.ownerLabel = ownerLabel.trim();
     const targetResolutionAt = toIso(targetLocalDate);
     if (targetResolutionAt !== null) body.targetResolutionAt = targetResolutionAt;
@@ -182,8 +209,8 @@ export function RaidForm({
 
       {isRisk ? (
         <Field
-          label="人工评分覆盖"
-          hint="可选，1–12；留空用严重度 × 可能性"
+          label="人工评分（可选，1–12）"
+          hint="留空则按严重度 × 可能性计算；填了则以人工评分为最终分，basis 会注明人工调整并保留公式分。"
           error={fieldErrors.riskScoreOverride?.[0]}
         >
           {(control) => (
@@ -251,7 +278,7 @@ export function RaidForm({
       </div>
 
       <p className="text-ink-subtle text-xs sm:col-span-2">
-        风险评分默认为严重度 × 可能性；「风险」可在 1–12 内人工覆盖。最终分数、档位与依据由服务端计算后展示，其它三类不显示评分。
+        人工评分留空则按严重度 × 可能性计算；填了则以人工评分为最终分，basis 会注明人工调整并保留公式分。最终分数与档位由服务端计算，其它三类不显示评分。
       </p>
 
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

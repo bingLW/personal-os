@@ -17,6 +17,7 @@ import {
   type RaidStatus,
 } from "@/modules/work/enums";
 import type { RaidItemDto } from "@/modules/work/dto/raid";
+import { INVALID_RISK_SCORE_HINT, parseRiskScoreOverride } from "./RaidForm";
 import { RaidTypeBadge } from "./RaidTypeBadge";
 import { RiskScoreBadge } from "./RiskScoreBadge";
 
@@ -58,14 +59,21 @@ function RaidActions({ item }: { item: RaidItemDto }) {
     if (busy) {
       return;
     }
+    const override = isRisk
+      ? parseRiskScoreOverride(riskScoreOverride)
+      : ({ valid: true, value: null } as const);
+    if (!override.valid) {
+      setMessage("");
+      setFieldErrors({});
+      setError(INVALID_RISK_SCORE_HINT);
+      return;
+    }
     const body: Record<string, unknown> = { severity };
     if (isRisk) {
       body.likelihood = likelihood;
-      // 留空表示不改动人工评分（PATCH 是局部更新）；越界值交给服务端 zod 报错。
-      if (riskScoreOverride.trim() !== "") {
-        body.riskScoreOverride = Number.parseInt(riskScoreOverride, 10);
-      }
     }
+    // 留空表示不改动人工评分（PATCH 局部更新；updateRaidSchema 不接受 null）。
+    if (override.value !== null) body.riskScoreOverride = override.value;
     setBusy(true);
     setError("");
     setMessage("");
@@ -137,8 +145,8 @@ function RaidActions({ item }: { item: RaidItemDto }) {
             ) : null}
             {isRisk ? (
               <Field
-                label="人工评分覆盖"
-                hint="可选，1–12；留空表示不改动当前评分"
+                label="人工评分（可选，1–12）"
+                hint="留空表示不改动当前人工评分；填了则以人工评分为最终分，basis 注明人工调整并保留公式分。"
                 error={fieldErrors.riskScoreOverride?.[0]}
               >
                 {(control) => (
