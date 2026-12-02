@@ -1,0 +1,120 @@
+import type { ReactNode } from "react";
+
+/**
+ * 导航项的唯一定义处。
+ *
+ * **导航诚实性**（phase0-design.md §T07 硬要求）：
+ * Phase 0 只实现了 `/dashboard` 与 `/settings`。其余模块在 PRD 里有，但代码里没有，
+ * 因此 `href` 必须是 `null` —— 渲染成 `<span aria-disabled>`，**绝不能**是
+ * `<a>` / `<Link>`。一个点了 404 的链接比一个明确标注"未实现"的占位更糟：
+ * 前者让人以为功能存在，只是坏了。
+ */
+
+export type NavIconName =
+  | "today"
+  | "capture"
+  | "work"
+  | "fitness"
+  | "learning"
+  | "review"
+  | "settings";
+
+export type NavItem = {
+  /** 稳定标识，用于移动端 Tab 挑选与 React key。 */
+  key: string;
+  label: string;
+  /** 已实现的路由；`null` 表示 Phase 0 未实现。 */
+  href: string | null;
+  icon: NavIconName;
+};
+
+/** 已实现的导航项（`href` 收窄为 `string`，可直接交给 `Link`）。 */
+export type ImplementedNavItem = NavItem & { href: string };
+
+/** 类型守卫：把 `NavItem` 收窄为 `ImplementedNavItem`。 */
+export function isImplementedNavItem(item: NavItem): item is ImplementedNavItem {
+  return item.href !== null;
+}
+
+/** 未实现项的提示文案（同时用作 `title` 与视觉标注）。 */
+export const UNIMPLEMENTED_HINT = "Phase 1 提供";
+
+/** 桌面侧边栏的完整导航（顺序即展示顺序）。 */
+export const NAV_ITEMS: readonly NavItem[] = [
+  { key: "dashboard", label: "今日", href: "/dashboard", icon: "today" },
+  { key: "capture", label: "快速记录", href: null, icon: "capture" },
+  { key: "work", label: "工作", href: null, icon: "work" },
+  { key: "fitness", label: "健身", href: null, icon: "fitness" },
+  { key: "learning", label: "学习", href: null, icon: "learning" },
+  { key: "review", label: "复盘", href: null, icon: "review" },
+  { key: "settings", label: "设置", href: "/settings", icon: "settings" },
+];
+
+/** 移动端底部 Tab 的 5 个位置（宽度紧张，只放最常用 + 设置）。 */
+const MOBILE_TAB_KEYS = ["dashboard", "capture", "work", "fitness", "settings"] as const;
+
+function pickNavItem(key: string): NavItem {
+  const found = NAV_ITEMS.find((item) => item.key === key);
+  if (found === undefined) {
+    // 键名与 NAV_ITEMS 同文件定义，属于编译期可知的错误，直接炸掉比静默丢项好
+    throw new Error(`导航项 "${key}" 未在 NAV_ITEMS 中定义`);
+  }
+  return found;
+}
+
+export const MOBILE_TAB_ITEMS: readonly NavItem[] = MOBILE_TAB_KEYS.map(pickNavItem);
+
+/** 图标路径。统一 24×24 视框、描边风格，尺寸由调用方给。 */
+const ICON_CONTENT: Record<NavIconName, ReactNode> = {
+  today: (
+    <>
+      <path d="M8 3v4M16 3v4M4 10h16" strokeLinecap="round" />
+      <path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" />
+    </>
+  ),
+  capture: <path d="M12 6v12M6 12h12" strokeLinecap="round" />,
+  work: (
+    <>
+      <path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9z" />
+      <path d="M9 9V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 14h16" strokeLinecap="round" />
+    </>
+  ),
+  fitness: <path d="M7 9v6M4 10v4M17 9v6M20 10v4M7 12h10" strokeLinecap="round" />,
+  learning: (
+    <path d="M5 5h5a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5V5zM19 5h-5a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h5V5z" />
+  ),
+  review: (
+    <>
+      <path d="M8 6H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2" />
+      <path d="M9 4h6v4H9zM9 13l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </>
+  ),
+};
+
+export type NavIconProps = {
+  name: NavIconName;
+  className?: string;
+};
+
+/** 装饰性图标：一律 `aria-hidden`，语义由相邻文字承担。 */
+export function NavIcon({ name, className }: NavIconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {ICON_CONTENT[name]}
+    </svg>
+  );
+}
