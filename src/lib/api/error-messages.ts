@@ -4,7 +4,8 @@ import type { ErrorCode } from "@/lib/errors/error-codes";
  * 把 API 错误码映射成用户可读的中文文案。
  *
  * 约定：**只按 `code` 映射**，绝不把 `details` 原样吐给用户
- * （details 里可能含字段级细节、后续阶段可能含内部信息）。
+ * （details 里可能含内部信息）。字段级文案由 `api/client.ts` 单独提取
+ * zod 的 `fieldErrors` 交给表单逐字段展示，不经过本映射。
  *
  * 用 `Record<ErrorCode, string>` 而不是 `Record<string, string>`：
  * 以后新增错误码时编译期就会要求补文案，不会漏（Phase 1 不新增错误码）。

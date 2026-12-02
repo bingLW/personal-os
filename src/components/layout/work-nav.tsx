@@ -9,8 +9,8 @@ import { UNIMPLEMENTED_HINT } from "./nav-items";
  * 工作模块二级导航（phase1-design.md §6.4）。
  *
  * 放在主 `NAV_ITEMS` 之外，避免移动端底部 Tab 溢出。
- * 与一级导航同样遵守诚实性：T13 只有项目页落地，T15 开放任务页；
- * 里程碑 / RAID / 工作日志先渲染为 `<span aria-disabled>`，等 T16–T19 再放开。
+ * 与一级导航同样遵守诚实性：只给已经落地的页面真实 href。
+ * T19 起项目 / 任务 / 里程碑 / RAID / 工作日志五个入口全部可用。
  */
 export type WorkNavItem = {
   key: string;
@@ -21,9 +21,9 @@ export type WorkNavItem = {
 export const WORK_NAV_ITEMS: readonly WorkNavItem[] = [
   { key: "projects", label: "项目", href: "/work/projects" },
   { key: "tasks", label: "任务", href: "/work/tasks" },
-  { key: "milestones", label: "里程碑", href: null },
-  { key: "raid", label: "RAID", href: null },
-  { key: "work-logs", label: "工作日志", href: null },
+  { key: "milestones", label: "里程碑", href: "/work/milestones" },
+  { key: "raid", label: "RAID", href: "/work/raid" },
+  { key: "work-logs", label: "工作日志", href: "/work/work-logs" },
 ];
 
 function isActive(pathname: string, href: string): boolean {

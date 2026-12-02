@@ -6,8 +6,19 @@ import { errorMessageFromCode, type ApiHttpMethod } from "./error-messages";
 /** 分页元信息直接复用服务层定义，避免两处各写一份导致字段漂移。 */
 export type { PageMeta };
 
-/** 失败结果。`status` 让调用方能区分「未登录（401）」这类需要特殊处理的场景。 */
-export type JsonFailure = { ok: false; status: number; message: string };
+/** zod 校验失败的字段级错误：字段名 → 中文提示数组（由服务端 `fail()` 生成）。 */
+export type FieldErrors = Record<string, string[]>;
+
+/**
+ * 失败结果。`status` 让调用方能区分「未登录（401）」这类需要特殊处理的场景。
+ * `fieldErrors` 只来自服务端 zod/AppError 的 `details`，前端不自行编造校验文案。
+ */
+export type JsonFailure = {
+  ok: false;
+  status: number;
+  message: string;
+  fieldErrors?: FieldErrors;
+};
 export type JsonSuccess<T> = { ok: true; data: T; meta?: PageMeta };
 
 /** 兼容旧签名：调用方只关心成功与否。 */
@@ -55,10 +66,31 @@ async function requestJson<T>(
   }
 
   let code: unknown;
+  let fieldErrors: FieldErrors | undefined;
   try {
     const payload: unknown = await response.json();
-    if (typeof payload === "object" && payload !== null && "code" in payload) {
-      code = (payload as { code?: unknown }).code;
+    if (typeof payload === "object" && payload !== null) {
+      if ("code" in payload) {
+        code = (payload as { code?: unknown }).code;
+      }
+      // 只提取 zod 的 fieldErrors，details 里的其它内容一律不暴露给 UI。
+      if ("details" in payload) {
+        const details: unknown = (payload as { details?: unknown }).details;
+        if (typeof details === "object" && details !== null && "fieldErrors" in details) {
+          const raw: unknown = (details as { fieldErrors?: unknown }).fieldErrors;
+          if (typeof raw === "object" && raw !== null) {
+            const entries = Object.entries(raw).filter(
+              (entry): entry is [string, string[]] =>
+                entry[0].length > 0 &&
+                Array.isArray(entry[1]) &&
+                entry[1].every((item: unknown) => typeof item === "string"),
+            );
+            if (entries.length > 0) {
+              fieldErrors = Object.fromEntries(entries);
+            }
+          }
+        }
+      }
     }
   } catch {
     code = undefined;
@@ -68,6 +100,7 @@ async function requestJson<T>(
     ok: false,
     status: response.status,
     message: errorMessageFromCode(code, method),
+    ...(fieldErrors === undefined ? {} : { fieldErrors }),
   };
 }
 
