@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:45 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:05 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `dc87798` — `feat(T21): 快速记录页面、收件箱与导航开放` |
-| 提交总数 | 41（截至 `dc87798` 的全部提交） |
-| 工作区状态 | T21 代码已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 10/12（T12–T21），剩余 T22–T23** |
+| HEAD | `ce28994` — `feat(T22): Capture 转换确认流` |
+| 提交总数 | 42（截至 `ce28994` 的全部提交） |
+| 工作区状态 | T22 代码已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 11/12（T12–T22），剩余 T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,18 +67,18 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `dc87798` 上实测（T21 收尾全量重跑，含 E2E）：
+最近一次在 HEAD `ce28994` 上实测（T22 收尾全量重跑，含 E2E）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **149 passed**，12 个文件 |
-| `pnpm test:integration` | **80 passed**，8 个文件 |
+| `pnpm test:integration` | **93 passed**，9 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过 |
-| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**（T21 开放「快速记录」链接后同步更新导航断言，仍全绿）；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
+| `pnpm build` | 通过（路由表含 `/api/captures/[id]/convert`） |
+| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(13)。
 
 单元测试文件：`raid-score`(12) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
@@ -87,7 +87,7 @@ pnpm db:status              # 迁移状态
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **10/12 完成**，见下表 |
+| Phase 1 | T12–T23 工作闭环 | **11/12 完成**，见下表 |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -107,7 +107,7 @@ pnpm db:status              # 迁移状态
 | T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` / `cbaa750` / `d18f4e2`（修正） |
 | T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
 | T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
-| T22 | Capture 转换确认流 | 待开始 | — |
+| T22 | Capture 转换确认流 | 完成 | `ce28994` |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
@@ -144,12 +144,16 @@ pnpm db:status              # 迁移状态
 - 收件箱 `/inbox`：桌面表格 / 移动卡片
 - 同时把 `src/components/layout/nav-items.tsx` 里 `capture` 的 `href` 从 `null` 改成 `/capture`；健身/学习/复盘**保持 `null`**
 
-### T22 — Capture 转换确认流
+### T22 — Capture 转换确认流（已完成 `ce28994`）
 
-- `src/server/services/conversion-service.ts` + `POST /api/captures/[id]/convert`
-- 三种目标（WorkLog / Task / RAID）各能转一次，目标实体 `sourceCaptureId` 指向原 Capture
-- 第二次转换返回 **409**；事务失败时 Capture 仍是 DRAFT、`rawText` 不变（**不能丢原文**）
-- 写 `CAPTURE_CONVERTED` 审计；用户可关闭对话框不做任何写入
+- `src/server/services/conversion-service.ts` + `POST /api/captures/[id]/convert`（成功 201）
+- 三种目标（WorkLog / Task / RAID）各能转一次，目标实体 `sourceCaptureId` 由**服务端注入**（TASK 的 payload 里即使传了别的值也会被覆盖）
+- **单事务 + 条件更新抢锁**：`updateMany where status IN (DRAFT,PENDING_TRIAGE)`，`count === 0` → 409 `CONFLICT`「该记录已转换」；绝不先查再写
+- 第二次转换 409；事务失败（如无效 `projectId` 触发外键）时 Capture 仍是 DRAFT、`rawText` 不变（**不能丢原文**）
+- `CAPTURE_CONVERTED` 审计在**同一事务内直写** `tx.auditEvent`（`auditService.record()` 用全局 prisma 且吞异常，进不了事务），`afterJson` 只有 `{target, entityId}`，不含原文
+- `idempotencyKey` 只做 UUID 格式校验、**不落库**（无此列）；真正防重复靠 status 条件更新
+- 转换不支持 `parentTaskId`（一层子任务规则在 `taskService`，不在本事务里复制）
+- UI：`ConvertDialog`（原生 `<dialog>`）+ `conversion-forms` 三个最小表单；关闭对话框不发请求；409 时提示「该记录已转换」并 `router.refresh()`
 
 ### T23 — 今日总览 + 整体验收
 
