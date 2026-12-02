@@ -22,6 +22,16 @@
   `RaidItem` 增加可空列 `riskScoreOverride Int?`，用于 PRD §5.3.4 要求的人工评分覆盖。
   仅 `ALTER TABLE ADD COLUMN`，未 reset、未删表、未改其它字段；表数仍为 19。
 
+### Added（T13）
+
+- 通用 UI：`DataTable`（桌面表格 / 移动卡片 / 分页 footer）、`FilterBar`（筛选写回 URL）、
+  `PageHeader`；不引入 TanStack Table
+- `/work/projects`：项目列表（状态 / 阶段 / 客户 / 关键词筛选、分页）、新建项目表单、
+  空态「暂无项目」；`/work/projects/{id}` 概览 / 任务 / 里程碑 / RAID / 工作日志五标签页，
+  各分区只展示真实数据，无数据时显示各自空态
+- 工作模块二级导航 `work-nav.tsx`；一级导航「工作」开放为 `/work/projects`，
+  快速记录与健身 / 学习 / 复盘仍为 `aria-disabled`，未实现提示改为「Phase 2 提供」
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。

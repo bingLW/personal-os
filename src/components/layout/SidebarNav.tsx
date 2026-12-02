@@ -7,6 +7,7 @@ import {
   NAV_ITEMS,
   NavIcon,
   UNIMPLEMENTED_HINT,
+  UPCOMING_PHASE_LABEL,
   isImplementedNavItem,
 } from "./nav-items";
 
@@ -45,7 +46,7 @@ export function SidebarNav() {
                     <NavIcon name={item.icon} className="size-5 shrink-0" />
                     <span className="truncate">{item.label}</span>
                     <span className="bg-surface-muted text-ink-subtle ml-auto rounded-full px-1.5 py-0.5 text-[10px] leading-4">
-                      Phase 1
+                      {UPCOMING_PHASE_LABEL}
                     </span>
                   </span>
                 </li>
@@ -75,7 +76,7 @@ export function SidebarNav() {
       </nav>
 
       <p className="border-border text-ink-subtle border-t px-4 py-3 text-xs leading-relaxed">
-        标注「Phase 1」的模块尚未实现，本阶段不提供入口。
+        标注「{UPCOMING_PHASE_LABEL}」的模块尚未实现，当前阶段不提供入口。
       </p>
     </aside>
   );

@@ -21,7 +21,8 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INTERNAL: "服务器出了点问题，请稍后再试",
 };
 
-type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+/** 客户端请求方法集合，与 `api/client.ts` 共用，避免两处各写一份。 */
+export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
 /**
  * 同一错误码在不同请求方法下的语义差异。
@@ -30,14 +31,14 @@ type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
  * 业务 GET 的 401 是"会话过期"，绝不能让用户去改密码。
  * 这里只改文案，不引入新错误码。
  */
-const METHOD_OVERRIDES: Partial<Record<HttpMethod, Partial<Record<ErrorCode, string>>>> = {
+const METHOD_OVERRIDES: Partial<Record<ApiHttpMethod, Partial<Record<ErrorCode, string>>>> = {
   POST: { UNAUTHENTICATED: "邮箱或密码不正确" },
 };
 
 /** 未知 code / 网络异常时的兜底文案。 */
 export const FALLBACK_ERROR_MESSAGE = "操作失败，请稍后再试";
 
-export function errorMessageFromCode(code: unknown, method?: HttpMethod): string {
+export function errorMessageFromCode(code: unknown, method?: ApiHttpMethod): string {
   if (typeof code !== "string") {
     return FALLBACK_ERROR_MESSAGE;
   }

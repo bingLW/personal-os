@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
  * 导航项的唯一定义处。
  *
  * **导航诚实性**（phase0-design.md §T07 硬要求）：
- * Phase 0 只实现了 `/dashboard` 与 `/settings`。其余模块在 PRD 里有，但代码里没有，
- * 因此 `href` 必须是 `null` —— 渲染成 `<span aria-disabled>`，**绝不能**是
- * `<a>` / `<Link>`。一个点了 404 的链接比一个明确标注"未实现"的占位更糟：
- * 前者让人以为功能存在，只是坏了。
+ * 只给已落地的页面 `href`；未实现的模块 `href` 必须是 `null` —— 渲染成
+ * `<span aria-disabled>`，**绝不能**是 `<a>` / `<Link>`。一个点了 404 的链接
+ * 比一个明确标注"未实现"的占位更糟：前者让人以为功能存在，只是坏了。
+ *
+ * Phase 1 T13 起「工作」指向 `/work/projects`；快速记录（T21）仍为 null；
+ * 健身 / 学习 / 复盘属 Phase 2，保持 null。
  */
 
 export type NavIconName =
@@ -23,7 +25,7 @@ export type NavItem = {
   /** 稳定标识，用于移动端 Tab 挑选与 React key。 */
   key: string;
   label: string;
-  /** 已实现的路由；`null` 表示 Phase 0 未实现。 */
+  /** 已实现的路由；`null` 表示当前阶段尚未实现（不是链接）。 */
   href: string | null;
   icon: NavIconName;
 };
@@ -37,13 +39,16 @@ export function isImplementedNavItem(item: NavItem): item is ImplementedNavItem 
 }
 
 /** 未实现项的提示文案（同时用作 `title` 与视觉标注）。 */
-export const UNIMPLEMENTED_HINT = "Phase 1 提供";
+export const UNIMPLEMENTED_HINT = "Phase 2 提供";
+
+/** 侧栏徽章里的短标签（与提示文案同源，避免两处各写一份）。 */
+export const UPCOMING_PHASE_LABEL = UNIMPLEMENTED_HINT.replace(" 提供", "");
 
 /** 桌面侧边栏的完整导航（顺序即展示顺序）。 */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", label: "今日", href: "/dashboard", icon: "today" },
   { key: "capture", label: "快速记录", href: null, icon: "capture" },
-  { key: "work", label: "工作", href: null, icon: "work" },
+  { key: "work", label: "工作", href: "/work/projects", icon: "work" },
   { key: "fitness", label: "健身", href: null, icon: "fitness" },
   { key: "learning", label: "学习", href: null, icon: "learning" },
   { key: "review", label: "复盘", href: null, icon: "review" },

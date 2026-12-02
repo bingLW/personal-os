@@ -1,23 +1,17 @@
 "use client";
 
-import { errorMessageFromCode } from "./error-messages";
+import type { PageMeta } from "@/lib/pagination";
+import { errorMessageFromCode, type ApiHttpMethod } from "./error-messages";
+
+/** 分页元信息直接复用服务层定义，避免两处各写一份导致字段漂移。 */
+export type { PageMeta };
 
 /** 失败结果。`status` 让调用方能区分「未登录（401）」这类需要特殊处理的场景。 */
 export type JsonFailure = { ok: false; status: number; message: string };
 export type JsonSuccess<T> = { ok: true; data: T; meta?: PageMeta };
 
-/** 分页元信息，与 `src/lib/pagination.ts` 的 `PageMeta` 同形。 */
-export type PageMeta = {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-};
-
 /** 兼容旧签名：调用方只关心成功与否。 */
 export type PostResult = { ok: true } | JsonFailure;
-
-type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
 /**
  * 同源 JSON 请求。
@@ -28,7 +22,7 @@ type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
  * GET / DELETE 不带 body 与 content-type；POST / PATCH 必带。
  */
 async function requestJson<T>(
-  method: HttpMethod,
+  method: ApiHttpMethod,
   path: string,
   body?: unknown,
 ): Promise<JsonSuccess<T | undefined> | JsonFailure> {
