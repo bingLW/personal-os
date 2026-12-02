@@ -3,8 +3,10 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 0 — 工程底座**（脚手架、数据层、认证内核、认证路由）
+- 当前阶段：**Phase 0 — 工程底座**（脚手架、数据层、认证闭环、应用壳、时间工具、偏好设置、Docker 持久化）
 - 产品与架构文档见 `docs/product/`、`docs/architecture/`
+
+> Phase 0 **不包含任何业务功能**（无任务、无记录、无统计）。首页是真实空状态，导航里未实现的模块标注「Phase 1」且不是链接。
 
 ---
 
@@ -13,55 +15,61 @@
 | 项 | 要求 |
 |---|---|
 | Node.js | `>= 22.13.0`（开发机实测 v22.22.2） |
-| pnpm | `9.15.9`（`corepack enable` 后自动按 `packageManager` 字段取用） |
-| SQLite CLI | 仅用于人工排查（`sqlite3 storage/xxx.db ".tables"`），非运行时依赖 |
+| pnpm | `9.15.9`（`corepack enable` 后按 `packageManager` 字段自动取用） |
+| SQLite CLI | 仅人工排查与备份时用（`sqlite3`），非运行时依赖 |
+| Docker | 可选，仅部署时需要（Compose v2+；开发机实测 OrbStack + Docker 29.8.2） |
+| Chrome | 可选，仅 `pnpm test:e2e` 需要（Playwright 用 `channel: "chrome"`，不下载 chromium） |
 
 ```bash
 node -v && pnpm -v
 ```
 
-## 2. 本地开发
-
-### 2.1 安装依赖
+## 2. 安装（全新环境，按顺序执行）
 
 ```bash
+# 1) 依赖
 pnpm install
-```
 
-> 所有依赖都锁死精确版本（`.npmrc` 里 `save-exact=true`）。**不要**把版本号改成 `^x.y.z` 或 `latest`，
-> 原因见 `docs/architecture/phase0-design.md` §1.1/§1.3（`prisma@latest` 当前解析到 8.x RC，
-> `typescript@latest` 是 7.x，都会直接把工程带进不可用状态）。
-
-### 2.2 配置环境变量
-
-```bash
+# 2) 环境变量
 cp .env.example .env
+
+# 3) 生成 AUTH_SECRET（必填，>=32 字符），把输出填进 .env
+openssl rand -base64 48
+
+# 4) 生成 Prisma Client —— 这一步不能漏
+pnpm db:generate
+
+# 5) 建库（对空库执行 migration）
+pnpm db:migrate
+
+# 6) 启动
+pnpm dev            # http://localhost:3000
 ```
 
-然后编辑 `.env`：
+### 2.1 为什么必须手动 `pnpm db:generate`
 
-1. **`AUTH_SECRET` 必填**，至少 32 字符。生成方式：
+`src/generated/prisma/` 是 `prisma generate` 的产物且**不入库**，而 `typecheck` / `build` / `test` 都依赖它。全新克隆后不执行这一步，会看到 `Cannot find module '@/generated/prisma/client'`。
 
-   ```bash
-   openssl rand -base64 48
-   ```
+之所以不放进 `postinstall`：Dockerfile 的 `deps` 阶段只拷贝 `package.json` + lockfile + `.npmrc`，没有 `prisma/` 目录，`postinstall` 会在那里失败。
 
-   > 轮换 `AUTH_SECRET` 会使**所有已登录会话立即失效**（这是设计特性，不是 bug）。
+### 2.2 环境变量
 
-2. **`DATABASE_URL` 请指向同步目录之外的绝对路径**，见下节。
+见 `.env.example`。关键项：
 
-### 2.3 ⚠️ 数据库文件位置（重要）
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `AUTH_SECRET` | ✅ | >=32 字符随机串。**轮换它会让所有已登录会话立即失效**（设计特性） |
+| `APP_URL` | ✅ | 必须与浏览器访问的地址**完全一致**（含端口与协议）。非 GET 请求的 CSRF 同源校验、Secure Cookie 判定都依赖它 |
+| `DATABASE_URL` | ✅ | `file:` 开头的绝对路径，见 §2.3 |
+| `SETUP_TOKEN` | ❌ | 设置后，首次初始化必须提供该 token。公网部署建议设置 |
+| `DEFAULT_TIMEZONE` | ❌ | 首次初始化时的默认时区，默认 `Asia/Shanghai` |
+| `STORAGE_DIR` / `BACKUP_DIR` | ❌ | 上传与备份目录，Docker 下为 `/app/data/uploads`、`/app/data/backups` |
 
-本仓库位于 **`/Users/bing/personal-os`**，已经**不在** Obsidian / iCloud / Dropbox 等云同步目录内
-（早期版本曾放在 Obsidian 库里，因同步服务会持续触碰 SQLite 与 `node_modules` 而迁出）。
+### 2.3 ⚠️ 数据库文件位置
 
-即便如此，**仍推荐把 SQLite 文件放在仓库之外的独立目录**，理由：
+本仓库位于 `/Users/bing/personal-os`，**不在** Obsidian / iCloud / Dropbox 等云同步目录内（早期曾放在 Obsidian 库里，因同步服务持续触碰 SQLite 与 `node_modules` 而迁出）。
 
-1. 仓库可能被整体复制/备份/压缩（`git clone`、Time Machine、云盘整目录同步），
-   而 SQLite 在写入过程中被复制会**造成数据库损坏**（表现为 `database disk image is malformed`）。
-2. 数据库不属于源码，放在仓库外可以让 `git status` 永远干净，也避免误提交。
-
-**推荐做法（本机默认）**：
+即便如此，仍**推荐把 SQLite 放在仓库之外的独立目录**：
 
 ```env
 DATABASE_URL="file:/Users/<你的用户名>/.personal-os-data/personal-os.db"
@@ -71,118 +79,234 @@ DATABASE_URL="file:/Users/<你的用户名>/.personal-os-data/personal-os.db"
 mkdir -p ~/.personal-os-data
 ```
 
-即数据库落在用户主目录下的独立目录，**不在任何同步目录内**。
+理由：仓库可能被整体复制/备份/压缩，而 SQLite 在写入过程中被复制会**造成数据库损坏**（`database disk image is malformed`）。
 
-**备选做法**：如果你的仓库目录确认**不在**任何云同步目录内，也可以用仓库内相对路径：
+备选：若仓库确认不在任何同步目录内，可用 `file:./storage/personal-os.db`（已被 `.gitignore` 覆盖）。
 
-```env
-DATABASE_URL="file:./storage/personal-os.db"
-```
-
-该路径已被 `.gitignore` 覆盖（`storage/`、`*.db`、`*.db-wal`、`*.db-shm`），绝不会入库。
-
-> 无论选哪种，**测试永远使用 `os.tmpdir()` 下的临时库**（见 §4），不会触碰开发库。
-
-### 2.4 建库与启动
-
-```bash
-pnpm db:migrate   # prisma migrate dev && prisma generate
-pnpm dev          # http://localhost:3000
-```
-
-> ⚠️ **`next start` 与本项目不兼容**：`next.config.ts` 使用 `output: "standalone"`，
-> 实测 `pnpm start` 会打 `⚠ "next start" does not work with "output: "standalone" configuration`。
-> 生产/类生产环境请用 standalone 产物：
->
-> ```bash
-> pnpm build
-> node .next/standalone/server.js      # 端口用 PORT 覆盖，默认 3000
-> ```
->
-> standalone 目录下 Next 会自动复制 `.env`；也可用进程环境变量覆盖（进程环境优先）。
-
-健康检查：
-
-```bash
-curl -s localhost:3000/api/health
-```
+> 任何测试都不触碰开发库：单元测试是纯函数，集成/E2E 都用 `os.tmpdir()` 下的临时库。
 
 ## 3. 质量门禁
 
-> **前置条件（全新 clone 必读）**：`src/generated/prisma/` 是 `prisma generate` 的产物且**不入库**，
-> 而 `typecheck` / `build` / `test` 都依赖它。全新克隆后请先执行一次：
->
-> ```bash
-> pnpm db:generate     # 或 pnpm db:migrate（会顺带 generate）
-> ```
->
-> 否则会看到 `Cannot find module '@/generated/prisma/client'` 一类报错。
-> 之所以不放进 `postinstall`：Dockerfile 的 `deps` 阶段只拷贝 `package.json` + lockfile，
-> 没有 `prisma/` 目录，`postinstall` 会在那里失败。
-
 | 命令 | 作用 |
 |---|---|
-| `pnpm lint` | ESLint（flat config，含 next core-web-vitals + typescript + prettier 兼容） |
+| `pnpm lint` | ESLint（flat config） |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | 单元测试（纯函数，不连库） |
-| `pnpm test:integration` | 集成测试（临时库 + 真实 migration） |
+| `pnpm test` | 单元测试（89 例，纯函数） |
+| `pnpm test:integration` | 集成测试（16 例，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
+| `pnpm test:e2e` | Playwright 端到端（8 例，需系统 Chrome；自带临时库与 dev server） |
 
-Phase 0 不建 CI（决策见 §8.4），`pnpm verify` 就是唯一门禁。
+Phase 0 不建 CI，`pnpm verify` 就是唯一门禁。
 
-## 4. 测试数据隔离
+`pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
-- 单元测试：`tests/unit/**`，纯函数，无 DB、无网络。
-- 集成测试：`tests/integration/**`，由 `tests/helpers/test-db.ts` 在
-  `fs.mkdtemp(os.tmpdir())` 下建临时库，跑 `prisma migrate deploy`，结束后删除目录。
-- **任何测试都不得触碰开发库 `personal-os.db`。**
+## 4. 生产运行（standalone）
 
-## 5. 目录结构（要点）
+```bash
+pnpm build
+PORT=3000 HOSTNAME=0.0.0.0 node .next/standalone/server.js
+```
+
+> ⚠️ **`next start` 与本项目不兼容**：`next.config.ts` 使用 `output: "standalone"`，
+> `pnpm start` 会打 `⚠ "next start" does not work with "output: "standalone" configuration`。
+
+> ⚠️ **standalone 产物不含静态资源**。如果你手工部署而不是用 Docker，必须自己补：
+
+```bash
+cp -R public .next/standalone/public
+cp -R .next/static .next/standalone/.next/static
+```
+
+漏了这两步，容器/目录里所有 JS 与 CSS 会 404，登录表单会退化成**原生 GET 提交**（表现为地址栏变成 `/login?email=...&password=...`）。Dockerfile 里已经做了这件事。
+
+健康检查（不需要认证，供编排探活）：
+
+```bash
+curl -s localhost:3000/api/health
+# {"data":{"status":"ok","db":"ok","version":"0.1.0"}}
+# 数据库不可用时：503 {"code":"SERVICE_UNAVAILABLE","message":"数据库不可用"}
+```
+
+## 5. Docker 部署
+
+```bash
+# AUTH_SECRET 必填：未设置时 docker compose up 会直接失败退出
+AUTH_SECRET="$(openssl rand -base64 48)" \
+APP_URL="http://localhost:3000" \
+docker compose up -d --build
+```
+
+也可以把 `AUTH_SECRET` / `APP_URL` 写进与 `compose.yaml` 同目录的 `.env`（compose 会自动读取）。
+
+结构说明：
+
+- `migrate` 服务：一次性执行 `prisma migrate deploy`，退出码 0 后 `app` 才启动（`service_completed_successfully`）。standalone 镜像不含 prisma CLI，所以必须单独一个阶段。
+- `app` 服务：standalone 运行时，非 root（uid/gid 1001），`HEALTHCHECK` 打 `/api/health`。
+- 命名卷 `personal-os-data` 挂到 `/app/data`，含 `personal-os.db`、`uploads/`、`backups/`。
+
+持久化验证（证明容器重建后数据还在）：
+
+```bash
+bash scripts/verify-docker.sh
+```
+
+脚本用**独立项目名** `personal-os-verify`，不会碰你真实的 `personal-os` 卷。它会依次验证：migrate 退出码 0 → health 200 → setup 201 → login 200 → `down` 后 `up` → 仍能登录、setup 仍 409 → `/app/data` 三个条目与探针文件存活 → 未设 `AUTH_SECRET` 时启动失败。
+
+## 6. HTTPS 与反向代理
+
+生产必须走 HTTPS：`APP_URL` 用 `https://`，应用会自动给会话 Cookie 加 `Secure`（判定逻辑是 `NODE_ENV === "production" || APP_URL 以 https:// 开头`，localhost/127.0.0.1 例外放行）。
+
+### 6.1 Nginx
+
+```nginx
+server {
+  listen 443 ssl http2;
+  server_name os.example.com;
+
+  ssl_certificate     /etc/letsencrypt/live/os.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/os.example.com/privkey.pem;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    # ⚠️ 必须用 $remote_addr 覆写，不能写成 $proxy_add_x_forwarded_for
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+  }
+}
+
+server {
+  listen 80;
+  server_name os.example.com;
+  return 301 https://$host$request_uri;
+}
+```
+
+### 6.2 Caddy（更省事）
+
+```caddyfile
+os.example.com {
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}
+```
+
+### 6.3 为什么必须覆写 `X-Forwarded-For`
+
+登录限速的 key 是 `sha256(email) + sha256(客户端 IP)`，客户端 IP 取自 `X-Forwarded-For` 的**第一个值**。如果反代只是追加（`$proxy_add_x_forwarded_for`），攻击者自带一个伪造的 `X-Forwarded-For` 就能让每个请求都换一个"IP"，限速形同虚设。
+
+同理，**不要**把应用端口直接暴露到公网（compose 里 `ports: 3000:3000` 只适合本机/内网；对外请改成 `127.0.0.1:3000:3000` 并让反代转发）。
+
+### 6.4 变更 `APP_URL` 的影响
+
+`APP_URL` 同时决定：CSRF 同源校验的期望 Origin、Cookie 的 `Secure` 属性、OAuth 类跳转（Phase 1+）。**改了域名就要改 `APP_URL` 并重启**，否则所有非 GET 请求会被 403。
+
+## 7. 备份与恢复
+
+### 7.1 备份
+
+SQLite 在写入过程中被直接 `cp` 会损坏。两种安全做法：
+
+**做法 A（推荐，不停机）** —— 用 SQLite 自己的备份命令：
+
+```bash
+# 本机开发库
+sqlite3 ~/.personal-os-data/personal-os.db ".backup '/path/to/backup-$(date +%F).db'"
+
+# Docker 部署
+docker compose exec -T app sh -c 'apk add --no-cache sqlite >/dev/null 2>&1 || true'
+docker compose cp app:/app/data/personal-os.db ./backup-$(date +%F).db
+```
+
+> 若容器里没有 `sqlite3`，更稳的做法是**做法 B**。
+
+**做法 B（停机复制，最简单可靠）**：
+
+```bash
+docker compose stop app
+docker run --rm -v personal-os-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/personal-os-backup-$(date +%F).tar.gz -C /data .
+docker compose start app
+```
+
+**备份必须包含 `uploads/`**（做法 B 的 tar 已包含 `/app/data` 全部内容）。只备 `.db` 会丢附件。
+
+### 7.2 恢复
+
+**恢复前先备份当前状态**（哪怕它已经是坏的——里面可能有还能救的数据）：
+
+```bash
+docker compose stop app
+docker run --rm -v personal-os-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/before-restore-$(date +%F-%H%M).tar.gz -C /data .
+```
+
+然后解包恢复并重启：
+
+```bash
+docker compose stop app
+docker run --rm -v personal-os-data:/data -v "$PWD":/backup alpine \
+  sh -c 'rm -rf /data/* && tar xzf /backup/personal-os-backup-2026-01-01.tar.gz -C /data'
+docker compose start app
+curl -s localhost:3000/api/health
+```
+
+恢复后要验证：能登录、`/dashboard` 正常、`/app/data/uploads` 里的文件还在。
+
+> `AUTH_SECRET` 必须与备份时**相同**，否则所有会话失效（数据不丢，但要重新登录）。会话失效不影响正确性。
+
+## 8. 重置所有者账号
+
+Phase 0 **不提供**重置脚本，也**没有任何配置开关能把 setup 重新打开**（PRD 硬要求）。
+
+> ⚠️ **这会删除所有数据。** 先按 §7.1 备份。
+
+```bash
+# 本机
+mv ~/.personal-os-data/personal-os.db ~/.personal-os-data/personal-os.db.old
+pnpm db:deploy
+
+# Docker
+docker compose down -v          # -v 会删掉命名卷，不可恢复
+AUTH_SECRET="..." docker compose up -d --build
+```
+
+之后访问 `/` 会重新进入 `/setup`。
+
+## 9. 目录结构（要点）
 
 ```text
 src/
-├── app/            # App Router：页面与 Route Handler
+├── app/            # App Router：页面、Route Handler、error/not-found 边界
 ├── components/     # UI（layout / auth / settings / ui）
-├── modules/        # 前端与服务端共享的 Zod schema、DTO
+├── modules/        # 前端与服务端共享的 Zod schema、DTO、文案
 ├── server/         # 服务端专用：db / auth / repositories / services / audit
 └── lib/            # 通用：env、logger、errors、api、dates、schemas
 prisma/             # schema.prisma + migrations（入库）
-scripts/            # db-check.ts 等运维脚本
+scripts/            # db-check.ts、verify-docker.sh
 tests/              # unit / integration / e2e
 ```
 
 分层规则（不可越界）见 `docs/architecture/phase0-design.md` §4.1。
 
-## 6. 重置所有者账号
+## 10. 已知限制
 
-Phase 0 **不提供**重置脚本，且**没有任何配置开关能把 setup 重新打开**（这是 PRD 硬要求）。
+1. **启动日志顺序**：`AUTH_SECRET` 等环境变量非法时，Next 会先打印 `✓ Ready in Xms` 再退出（`start-server.js` 在加载配置前就打印 Ready 并 `listen`）。能保证的是**进程退出码 1、且任何请求都拿不到 200**，不能保证没有那行日志。
+2. **主题偏好只存不生效**：`theme` 会写入数据库，但界面配色切换要等 Phase 1。
+3. **改密没有界面入口**：`/api/auth/change-password` 已实现，但没有页面；设置页如实标注「Phase 1 提供界面入口」。
+4. **登录限速依赖 `X-Forwarded-For`**：反代必须覆写该头（见 §6.3），否则限速可被伪造头绕过。直连（不经反代）时取的是 socket 地址，行为正常。
+5. **Docker `migrate` 镜像较大**（约 1.12 GB）：它保留完整 `node_modules` 才能跑 prisma CLI。`app` 镜像是 238 MB。两者分开构建，生产只长期运行 `app`。
+6. **删除路由后 `pnpm typecheck` 可能报错**：`next dev` 生成的 `.next/dev/types/validator.ts` 会残留已删路由的引用。执行 `rm -rf .next/dev` 或再跑一次 `pnpm dev` 即可。
+7. **E2E 用系统 Chrome**：`playwright.config.ts` 里 `channel: "chrome"`，不下载 chromium。没装 Chrome 的机器跑不了 `pnpm test:e2e`。
+8. **单用户、无注册、无找回密码**：这是设计约束，不是缺失。
 
-需要重置时的唯一方式：**删库重建**。请先备份：
+## 11. 版本升级策略
 
-```bash
-# 1) 备份
-cp ~/.personal-os-data/personal-os.db ~/.personal-os-data/personal-os.db.bak
+按**批次**显式升级：一次性改 `package.json` 里的版本号 → `pnpm install` → `pnpm verify` → 人工验证登录与建库 → 提交。禁止逐个包自动升级。
 
-# 2) 删除并重新迁移
-rm ~/.personal-os-data/personal-os.db*
-pnpm db:deploy
-```
-
-之后重新创建唯一所有者。**Phase 0 阶段 `/setup` 页面尚未提供（属 T06）**，
-请直接调接口：
-
-```bash
-curl -X POST http://localhost:3000/api/auth/setup \
-  -H 'content-type: application/json' \
-  -H 'Origin: http://localhost:3000' \
-  -d '{"email":"owner@example.com","password":"a-very-long-password-1"}'
-```
-
-> `Origin` 头必填：所有非 GET 请求都做同源校验（与 `APP_URL` 比对），缺失会被 403 拒绝。
-> 初始化成功后响应会带 `Set-Cookie: pos_session=...`，用 `-c cookies.txt` 保存即可继续调其它接口。
-
-## 7. 版本升级策略
-
-按**批次**显式升级：一次性改 `package.json` 里的版本号 → `pnpm install` → `pnpm verify` →
-人工验证登录与建库 → 提交。禁止逐个包自动升级。
+所有依赖锁死精确版本（`.npmrc` 里 `save-exact=true`）。**不要**改成 `^x.y.z` 或 `latest`：`prisma@latest` 当前解析到 8.x RC，`typescript@latest` 是 7.x，都会直接把工程带进不可用状态（见 `docs/architecture/phase0-design.md` §1.1/§1.3）。

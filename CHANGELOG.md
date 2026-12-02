@@ -4,24 +4,83 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
-## [Unreleased]
+## [0.1.0] — 2026-12-02
+
+**Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。
+目标是把认证、数据层、时间处理、部署与质量门禁做扎实，让 Phase 1 的业务模块可以直接往上叠。
 
 ### Added
 
-- **T01 工程脚手架**：Next.js 16.4.6 + React 19.3.1 + TypeScript 5.9.3 + Tailwind CSS 4.3.5；
-  ESLint flat config、Prettier、Vitest（单元 / 集成双配置）；`pnpm verify` 聚合门禁。
-- **T02 Prisma + SQLite 基座**：`prisma/schema.prisma`（19 张表）、`prisma.config.ts`、
-  首个 migration、Prisma 单例（driver adapter）、`src/lib/env.ts` fail-fast、`scripts/db-check.ts`。
-- **T03 错误与响应模型**：`ErrorCode` → HTTP 状态映射、`{data,meta}` / `{code,message,details}`
-  统一响应体、`redact()` 脱敏、结构化 JSON 行日志、`createRouteHandler` 包装器。
-- **T04 认证内核**：Argon2id 密码哈希、43 字符高熵会话 token（DB 只存 HMAC-SHA256 摘要）、
-  滑动 7 天 / 绝对 30 天会话、owner 与 session 仓储、`authService` 用例编排、审计骨架。
-- **T05 认证路由层**：`/api/auth/{setup,login,logout,session,change-password}`；
-  登录限速（`auth_throttle`，10 分钟 5 次 → 锁 15 分钟）、Origin 同源校验、`withOwner` 鉴权包装。
-- 受保护路由组最小占位：`(app)/layout.tsx`（`requireOwner()`）与 `/dashboard` 占位页。
+**工程与工具链（T01）**
 
-### Notes
+- Next.js 16.4.6（App Router / Turbopack）+ React 19.3.1 + TypeScript 5.9.3 + Tailwind CSS 4.3.5，
+  全部依赖锁定精确版本（`.npmrc` `save-exact=true`）
+- ESLint flat config（next core-web-vitals + typescript + prettier 兼容）、Prettier、
+  Vitest（单元 / 集成双配置）、Playwright E2E
+- `pnpm verify`（lint → typecheck → test → test:integration → build）作为唯一提交门禁
 
-- 依赖全部锁定精确版本，不使用 `^` / `latest`（原因见 `docs/architecture/phase0-design.md` §1.1/§1.3）。
-- 数据库文件建议放在同步目录之外（Obsidian / iCloud / Dropbox 同步会导致 SQLite 损坏），
-  详见 README §2.3。
+**数据层（T02 / T03）**
+
+- Prisma 7.10.1 + SQLite：`prisma/schema.prisma`（19 张表）、`prisma.config.ts`、首个 migration、
+  Prisma 单例（driver adapter）、`src/lib/env.ts` 启动期 fail-fast、`scripts/db-check.ts`
+- 错误模型：`ErrorCode` → HTTP 状态映射、`AppError` 工厂、`{data,meta}` / `{code,message,details}`
+  统一响应体、`redact()` 脱敏、结构化 JSON 行日志、`createRouteHandler` 作为唯一 catch 点
+
+**认证闭环（T04 / T05 / T06）**
+
+- Argon2id 密码哈希、43 字符高熵会话 token（DB 只存 HMAC-SHA256 摘要）、
+  滑动 7 天 / 绝对 30 天会话、owner 与 session 仓储、`authService` 用例编排、审计骨架
+- `/api/auth/{setup,login,logout,session,change-password}`；登录限速（`auth_throttle`，
+  10 分钟 5 次 → 锁 15 分钟）、Origin 同源校验、`withOwner` 鉴权包装
+- 页面：`/setup`（初始化后永久 404）、`/login`、受保护路由组 + `proxy.ts` 乐观重定向
+- 单用户约束：`owner_account.singletonKey` 唯一索引，第二次 setup 返回 409 `SETUP_CLOSED`
+
+**应用壳与页面（T07 / T08）**
+
+- 桌面左导航（`md` 以上，`w-60`）+ 移动底部 5 项 Tab（`md` 以下），`<main>` 预留
+  `calc(5rem + safe-area-inset-bottom)` 内边距
+- 导航诚实性：未实现模块渲染为 `<span aria-disabled="true">` + 「Phase 1」标注，**不是链接**
+- 基础控件：Button / Input / Select / Field / Card / EmptyState / StatusBadge / Spinner
+  （触控目标均 ≥44px，状态用颜色 + 文字双编码）
+- `/dashboard` 真实空状态（无任何评分 / 健康度 / 完成率 / 假进度条）
+- `/settings` 可编辑偏好：时区、周起始日、语言、主题（`GET` / `PATCH /api/settings`）
+- `src/lib/dates`：`toLocalDate` / `addLocalDays` / `diffLocalDays` / `localDayRange` /
+  `localWeekRange` / `localMonthRange` / `formatInTimeZone` / `isValidTimeZone` / `listTimeZones`；
+  只用 `Intl` + `Date`，不引日期库；`localDayRange` 用半开区间（次日零点），DST 日正确得到 23h / 25h
+- 33 例日期单测覆盖 DST 跨越、跨午夜、跨月跨年、闰年、时区校验
+
+**运维与部署（T09 / T10 / T11）**
+
+- `/api/health` 真实探活（`SELECT 1`），返回 `{status, db, version}`；
+  DB 不可用 → 503 且不泄露 SQL / 连接串 / 堆栈
+- `error.tsx` / `global-error.tsx` / `not-found.tsx`，均不向用户展示堆栈
+- Docker 多阶段构建（deps → builder → migrator → runner），standalone 产物，非 root 运行，`HEALTHCHECK`
+- `compose.yaml`：`migrate` 一次性服务 + `app`，命名卷持久化 `personal-os.db` / `uploads/` / `backups/`
+- `scripts/verify-docker.sh`：容器重建后数据仍在、setup 保持关闭、未设 `AUTH_SECRET` 时启动失败
+- Playwright E2E（8 例）：setup → dashboard → logout → 错误密码 → 正确密码 → setup 404
+
+### Security
+
+- CSRF：`SameSite=Lax` + 所有非 GET/HEAD 请求校验 `Origin`（缺失退化 `Referer`，两者都缺 → 403）
+- 生产环境 Cookie 强制 `Secure`（`NODE_ENV=production` 或 `APP_URL` 为 https，localhost 例外）
+- 登录限速：10 分钟内 5 次失败 → 锁定 15 分钟 → 429 + `Retry-After`
+- 用户枚举防护：账号不存在时也执行一次哑 Argon2 校验，响应时间不因账号存在与否而显著不同
+- 改密后撤销该 owner 的全部其它会话，当前会话保留
+- 环境变量启动期 fail-fast（`instrumentation.ts`），缺失 / 非法直接 `process.exit(1)`，
+  不会带着坏配置对外服务
+- 日志脱敏：`password` / `passwordHash` / `token` / `authorization` / `cookie` / `secret` 一律 `[REDACTED]`
+- 错误响应永不包含 stack / SQL / 连接串；生产环境 RSC 错误只暴露 `digest`
+- Docker 镜像内不含 `AUTH_SECRET` / `DATABASE_URL` 环境变量，也不含 `.env`
+  （builder 的占位值不进入 runner 阶段）
+
+### Known limitations
+
+- `AUTH_SECRET` 非法时 Next 仍会先打印 `✓ Ready` 再退出（框架内部顺序：`start-server.js`
+  在加载配置前就打印 Ready 并 `listen`）。能保证的是**进程退出码 1，且任何请求都拿不到 200**
+- 主题偏好已入库但不生效，界面配色切换属 Phase 1
+- 修改密码无页面入口（API 已就绪）
+- 登录限速依赖 `X-Forwarded-For`，反代必须覆写该头，否则可被伪造绕过
+- 无业务功能、无 AI、无 PWA / 离线能力、无导入导出（均为 Phase 1+）
+- `migrate` 镜像约 1.12 GB（保留完整 `node_modules` 以运行 prisma CLI），`app` 镜像 238 MB
+- 删除路由后 `pnpm typecheck` 可能报错（`.next/dev/types/validator.ts` 残留引用），
+  执行 `rm -rf .next/dev` 即可
