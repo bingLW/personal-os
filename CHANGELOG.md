@@ -52,6 +52,13 @@
   `TaskViewTabs`；子任务在父行下方缩进并带文字标识
 - 工作二级导航开放「任务」；里程碑 / RAID / 工作日志仍为 `aria-disabled`
 
+### Added（T16）
+
+- Milestone 服务与 API：`GET/POST /api/milestones`、`GET/PATCH /api/milestones/{id}`、
+  `POST /api/milestones/{id}/complete`；`plannedAt` / `forecastAt` / `completedAt` 三日期独立，
+  日期变更与达成各写审计；归档项目创建里程碑返回 409
+- 8 例里程碑集成测试证明三日期独立性
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。
