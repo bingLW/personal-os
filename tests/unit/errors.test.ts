@@ -15,6 +15,7 @@ const EXPECTED_STATUS: Record<ErrorCode, number> = {
   CONFLICT: 409,
   SETUP_CLOSED: 409,
   RATE_LIMITED: 429,
+  SERVICE_UNAVAILABLE: 503,
   INTERNAL: 500,
 };
 
@@ -58,6 +59,25 @@ describe("AppError 工厂", () => {
     expect(isAppError(new AppError("INTERNAL", "x"))).toBe(true);
     expect(isAppError(new Error("x"))).toBe(false);
     expect(isAppError(null)).toBe(false);
+  });
+
+  it("serviceUnavailable 是 503，且 cause 不进响应体", async () => {
+    const cause = new Error("SQLITE_CANTOPEN: unable to open database file /nonexistent/x.db");
+    const error = AppError.serviceUnavailable("数据库不可用", cause);
+
+    expect(error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(error.status).toBe(503);
+    expect(error.details).toBeUndefined();
+
+    const response = fail(error);
+    const body = (await response.json()) as { code: string; message: string };
+
+    expect(response.status).toBe(503);
+    expect(body.code).toBe("SERVICE_UNAVAILABLE");
+    expect(body.message).toBe("数据库不可用");
+    // 关键：连接串/SQL 细节绝不能出现在响应体里
+    expect(JSON.stringify(body)).not.toContain("SQLITE");
+    expect(JSON.stringify(body)).not.toContain("/nonexistent");
   });
 });
 

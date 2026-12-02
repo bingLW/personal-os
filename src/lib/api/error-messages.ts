@@ -12,6 +12,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   CONFLICT: "数据发生冲突，请刷新后重试",
   SETUP_CLOSED: "系统已完成初始化，请直接登录",
   RATE_LIMITED: "尝试过于频繁，请稍后再试",
+  SERVICE_UNAVAILABLE: "服务暂时不可用，请稍后再试",
   INTERNAL: "服务器出了点问题，请稍后再试",
 };
 

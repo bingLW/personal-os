@@ -21,6 +21,14 @@ export default defineConfig([
       "no-console": "off",
     },
   },
+  {
+    // 错误边界是客户端组件，拿不到 server-only 的 logger，只能打到浏览器控制台。
+    // 这是 Next 官方推荐做法，且错误详情**不会**渲染到页面上。
+    files: ["src/app/error.tsx", "src/app/global-error.tsx"],
+    rules: {
+      "no-console": "off",
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",

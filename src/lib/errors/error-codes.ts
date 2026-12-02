@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   "CONFLICT",
   "SETUP_CLOSED",
   "RATE_LIMITED",
+  "SERVICE_UNAVAILABLE",
   "INTERNAL",
 ] as const;
 
@@ -27,6 +28,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CONFLICT: 409,
   SETUP_CLOSED: 409,
   RATE_LIMITED: 429,
+  /** 依赖项（数据库等）不可用。用于 `/api/health` 探活失败，见 T09。 */
+  SERVICE_UNAVAILABLE: 503,
   INTERNAL: 500,
 };
 

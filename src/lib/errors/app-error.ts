@@ -64,6 +64,16 @@ export class AppError extends Error {
     });
   }
 
+  /**
+   * 依赖项不可用（如数据库连不上）。
+   *
+   * **注意**：`message` 会原样返回给客户端，因此只能写"数据库不可用"这类
+   * 无内部细节的文案；SQL、连接串、堆栈一律放 `cause`（只进服务端日志）。
+   */
+  static serviceUnavailable(message = "服务暂时不可用", cause?: unknown): AppError {
+    return new AppError("SERVICE_UNAVAILABLE", message, undefined, cause);
+  }
+
   static internal(message = "服务器内部错误", cause?: unknown): AppError {
     return new AppError("INTERNAL", message, undefined, cause);
   }
