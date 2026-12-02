@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:40 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:52 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`（其后只有一条 `docs: Phase 1 验收报告与 CHANGELOG` 纯文档提交，不含代码） |
-| 提交总数 | 50（截至最新提交） |
+| HEAD | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`；其上依次是 `docs: Phase 1 验收报告与 CHANGELOG`（纯文档）与 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正`（1 条 `orderBy` + 文档事实订正，不改业务语义） |
+| 提交总数 | 51（截至最新提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 已用 `git restore` 还原，未纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 12/12（T12–T23），验收结论 READY FOR PERSONAL USE** |
 
@@ -67,19 +67,19 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `555821f` 上实测（T23 收尾，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
+最近一次实测（`555821f` + 其后 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正`，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **158 passed**，13 个文件 |
-| `pnpm test:integration` | **99 passed**，10 个文件 |
+| `pnpm test:integration` | **100 passed**，10 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 `/api/dashboard/today`） |
 | `pnpm test:e2e` | **16 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 八条链路 |
 | `pnpm verify` 整体退出码 | **0** |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14) / `dashboard-service`(5)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14) / `dashboard-service`(6)。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
@@ -171,7 +171,10 @@ pnpm db:status              # 迁移状态
 - 页面：`/dashboard` 五个分区（今日任务 / 逾期任务 / 近期里程碑 / 需关注 RAID / 最近工作日志）接真实数据，
   空分区显示 `EmptyState`「暂无记录」；**不出现任何评分 / 健康度 / 完成率 / 进度条**（E2E 用 body 文本断言）
 - 工作日志行加「来自快速记录」链接回 `/inbox`，让转换后的原文可追溯
-- 新增 `tests/unit/raid-attention.test.ts`(9)、`tests/integration/dashboard-service.test.ts`(5)、
+- **需关注 RAID 的排序**：`orderBy` 里 `targetResolutionAt` 必须显式 `{ sort: "asc", nulls: "last" }`。
+  SQLite 默认把 NULL 排最前，而「无目标日」正是常见入选原因；不写这条，一条目标日已过的
+  逾期高风险会被 10 条无日期条目挤出首页（已有回归用例：11 条无目标日 + 1 条已过，断言后者排第一、`counts` 仍为 12）
+- 新增 `tests/unit/raid-attention.test.ts`(9)、`tests/integration/dashboard-service.test.ts`(6)、
   `tests/e2e/phase1-work.spec.ts`（施工图 §8.3 的八条链路，串行共用一套数据）
 - 产出 `docs/architecture/phase1-acceptance-report.md`：逐条对应 04 号文档 B/C 两节
   （19 条：**17 PASS / 1 FAIL / 1 NOT RUN**），E 节中被覆盖的 3 条列在附录，D/F/G/H 整节 NOT RUN
@@ -197,7 +200,7 @@ pnpm db:status              # 迁移状态
 | 前端请求走 `src/lib/api/client.ts`（已扩展 GET/DELETE） | 同上 |
 | 导航诚实性：未实现的路由 `href` 必须是 `null`，渲染成 `aria-disabled`，**绝不给会 404 的链接** | `src/components/layout/nav-items.tsx` |
 | 空态统一用 `EmptyState`，筛选条优先用 `FilterBar`，列表优先用 `DataTable` | `src/components/ui/` |
-| **不改 `prisma/schema.prisma`，不加 migration**（Phase 1 全程） | 见 §9 说明 |
+| **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T23 无变更 | 见 §9 说明 |
 | 表单校验以后端 zod 为唯一事实源，前端只展示服务端返回的 `fieldErrors` | — |
 | 触控目标 ≥44px，360/390/430px 无横向溢出 | — |
 
@@ -230,6 +233,8 @@ pnpm db:status              # 迁移状态
 - **Task 重开时 `completedAt` 清空**，旧值留在 `AuditEvent`（决策 §12.2 第 3 条）
 - **子任务只允许一层**（决策 §12.2 第 2 条）
 - **RAID 评分不允许直接输入任意分数**：只能通过改 `severity`/`likelihood` 调整，DTO 的 `basis` 展示计算依据（冲突 C1）
+- **SQLite 的 `ORDER BY x ASC` 把 NULL 排在最前**：任何「一批有日期 + 一批没日期」混排、
+  又只取前 N 条的列表，都要显式 `nulls: "last"`（Prisma 支持），否则最紧急的会被空值挤掉
 - **WorkLog 不提供 DELETE 端点**（表无 `archivedAt`，冲突 C4）
 - **项目归档后不支持恢复**（决策 §12.2 第 7 条）
 - Prisma SQLite 不支持 `mode: "insensitive"`，英文搜索大小写敏感（冲突 C6），中文不受影响
@@ -237,15 +242,21 @@ pnpm db:status              # 迁移状态
 
 ---
 
-## 9. 为什么 Phase 1 不改 schema
+## 9. Schema 变更实况（Phase 1）
 
-施工图 §0.3 已定：**现有 19 张表足以支撑全部 P0 规则**，不加 migration。
+施工图 §0.3 的原则是"不改 schema"，执行中有**一处经拍板的例外**（冲突 C1，PRD 5.3.4 要求风险评分可人工调整）：
 
-唯一发现的语义缺口是 RAID 风险评分手动覆盖（冲突 C1），默认解法是"通过调 severity/likelihood 间接调分"，不改表。
+| 项 | 内容 |
+|---|---|
+| migration | `prisma/migrations/20261202103929_add_raid_risk_score_override/`（**T12** 落地，SQLite 语法） |
+| 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
+| 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
+| 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
+| 之后 | **T13–T23 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条 |
 
-如果**将来**确实要支持用户输入任意分数，最小改动是加 `riskScoreOverride Int?` 一列 + 一次 additive migration，涉及 service / DTO / 测试共 4 处。这需要拍板，**不要自行决定动 schema**。
+**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 结束时的库结构 = `init` + 这一条 additive migration。
 
-其余待拍板事项（7 条）见施工图 §12.2，都有默认建议且不阻塞开工。
+其余待拍板事项（原 7 条，其中"是否允许直接输入任意分数"已随 C1 关闭）见施工图 §12.2，都有默认建议且不阻塞开工。
 
 ---
 

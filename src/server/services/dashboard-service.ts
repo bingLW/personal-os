@@ -235,7 +235,19 @@ export const dashboardService = {
       ctx.prisma.raidItem.findMany({
         where: raidWhere,
         select: RAID_SELECT,
-        orderBy: [{ targetResolutionAt: "asc" }, { identifiedAt: "asc" }, { id: "asc" }],
+        /**
+         * 目标解决日升序、**NULL 最后**。
+         *
+         * SQLite 默认把 NULL 排在最前，而「无目标日」恰恰是最常见的一种入选原因
+         * （无责任方 / 高风险都可能没有目标日）。若按默认顺序取前 10，一条有日期
+         * 的逾期高风险会被一堆无日期条目挤出榜单——那正是最该被看到的那条。
+         * 这里只改排序，不扩大结果集。
+         */
+        orderBy: [
+          { targetResolutionAt: { sort: "asc", nulls: "last" } },
+          { identifiedAt: "asc" },
+          { id: "asc" },
+        ],
         take: LIST_LIMIT,
       }),
       ctx.prisma.raidItem.count({ where: raidWhere }),

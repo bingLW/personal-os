@@ -5,11 +5,11 @@
 | 验收范围 | **Phase 1（T12–T23）**：快速记录闭环 + 工作交付管理闭环 |
 | 对应清单 | `docs/product/04_Personal_OS_v0.1_Acceptance_Checklist.md` 的 **B 节（快速记录，8 条）** 与 **C 节（工作交付管理，11 条）**，共 19 条；E 节中被 Phase 1 覆盖的 3 条列在附录，不计入统计 |
 | 施工图 | `docs/architecture/phase1-design.md` v1.0 |
-| 代码基线 | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`（本报告与 `CHANGELOG.md` 的 T18–T23 条目随后续 `docs:` 提交入库） |
-| 执行时间 | 2026-12-02 22:31–22:36（UTC+8） |
+| 代码基线 | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`；其后 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正` 只动一条 `orderBy` 与本报告 / CHANGELOG / HANDOFF 的事实表述，不改任何业务语义 |
+| 执行时间 | 2026-12-02 22:31–22:52（UTC+8，含排序修正后的全量复跑） |
 | 运行环境 | macOS，Node v22.22.2，pnpm 9.15.9，系统 Chrome（Playwright `channel: "chrome"`，未下载浏览器），`Asia/Shanghai`，E2E 每次新建临时 SQLite |
 | **结论统计** | **PASS 17 / FAIL 1 / NOT RUN 1（共 19 条）** |
-| **发布状态** | **READY FOR PERSONAL USE（限于 Phase 1 范围）**，附 §6 的 7 条已知限制 |
+| **发布状态** | **READY FOR PERSONAL USE（限于 Phase 1 范围）**，附 §7 的 7 条已知限制 |
 
 > 本报告只写三种状态：**PASS / FAIL / NOT RUN**。没有执行过的项一律 NOT RUN，不写 PASS。
 > 每条 PASS 的证据都是可复现的：文件路径 + 用例名，或 §1 里两次门禁的真实输出。
@@ -20,15 +20,15 @@
 
 | 命令 | 退出码 | 输出摘要 |
 |---|---|---|
-| `pnpm verify` | **0** | `eslint .` 无输出；`tsc --noEmit` 无输出；`pnpm test` **158 passed（13 个文件）**；`pnpm test:integration` **99 passed（10 个文件）**；`next build` 「✓ Compiled successfully」，路由表含 `ƒ /api/dashboard/today` |
-| `pnpm test:e2e` | **0** | `Running 16 tests using 1 worker` → **16 passed (33.6s)**：`auth.spec.ts` 8 条 + `phase1-work.spec.ts` 8 条全部 ✓，0 failed / 0 skipped |
+| `pnpm verify` | **0** | `eslint .` 无输出；`tsc --noEmit` 无输出；`pnpm test` **158 passed（13 个文件）**；`pnpm test:integration` **100 passed（10 个文件）**；`next build` 「✓ Compiled successfully」，路由表含 `ƒ /api/dashboard/today` |
+| `pnpm test:e2e` | **0** | `Running 16 tests using 1 worker` → **16 passed (25.5s)**：`auth.spec.ts` 8 条 + `phase1-work.spec.ts` 8 条全部 ✓，0 failed / 0 skipped |
 
 基线对比（施工图 §11 与 HANDOFF §4 的既有基线，只许升不许降）：
 
-| 项 | 旧基线（`3bff29d`） | 本次（`555821f`） | 变化 |
+| 项 | 旧基线（`3bff29d`） | 本次（`555821f` + 排序修正） | 变化 |
 |---|---|---|---|
 | 单测 | 149 | **158** | +9（新增 `tests/unit/raid-attention.test.ts`） |
-| 集成测试 | 94 | **99** | +5（新增 `tests/integration/dashboard-service.test.ts`） |
+| 集成测试 | 94 | **100** | +6（新增 `dashboard-service` 5 例 + 空目标日排序回归 1 例） |
 | E2E | 8 | **16** | +8（`tests/e2e/phase1-work.spec.ts` 八条链路） |
 | lint / typecheck / build | 通过 | 通过 | 无回退 |
 
@@ -36,13 +36,13 @@
 
 | # | 链路（施工图 §8.3） | 结果 |
 |---|---|---|
-| 1 | 登录 → 创建项目 → 项目列表出现 | ✓ 1.8s |
-| 2 | 建任务（设截止日）→ 建子任务 → IN_PROGRESS → DONE | ✓ 3.5s |
-| 3 | 建里程碑（计划/预测/实际三日期）→ 改预测 → 计划未变 | ✓ 3.5s |
-| 4 | 建 RAID（RISK + 评分依据）→ 非 RISK 不显示评分 → 关闭 | ✓ 3.0s |
+| 1 | 登录 → 创建项目 → 项目列表出现 | ✓ 1.1s |
+| 2 | 建任务（设截止日）→ 建子任务 → IN_PROGRESS → DONE | ✓ 2.0s |
+| 3 | 建里程碑（计划/预测/实际三日期）→ 改预测 → 计划未变 | ✓ 2.9s |
+| 4 | 建 RAID（RISK + 评分依据）→ 非 RISK 不显示评分 → 关闭 | ✓ 2.1s |
 | 5 | 建工作日志 → 按日期筛选可见 / 排除后不可见 | ✓ 1.2s |
-| 6 | 首页看到今日任务、逾期任务、近期里程碑、需关注 RAID、最近日志 | ✓ 1.3s |
-| 7 | 390px 快速记录 → 收件箱 → 转 WorkLog → 原文仍可见且带来源关联 | ✓ 2.4s |
+| 6 | 首页看到今日任务、逾期任务、近期里程碑、需关注 RAID、最近日志 | ✓ 1.4s |
+| 7 | 390px 快速记录 → 收件箱 → 转 WorkLog → 原文仍可见且带来源关联 | ✓ 2.5s |
 | 8 | 360 / 390 / 430px 下新页面无横向溢出 | ✓ 2.8s |
 
 链路 8 的判定不只看宽度：每个页面还遍历 `a[href] / button / summary`，要求渲染出来的可点元素高度 **≥43.5px**（即 44px 触控目标），三段视口 × 8 个页面 = 24 次检查全部为空违规列表。
@@ -76,13 +76,32 @@
 | C6 | 里程碑计划/预测/实际日期独立 | **PASS** | 链路 3：建里程碑（计划 +7 / 预测 +10）→ 改预测为 +12 → 提示「预测日期已更新，计划日期未变」，计划仍为 +7 → 标记达成写实际日 +2，三个日期同时存在；`milestone-service.test.ts`（8 例）覆盖三次改预测后 `plannedAt` 原值不变、`complete()` 只写 `completedAt`、每次变更各写一条审计 |
 | C7 | RAID 四类记录均可创建和筛选 | **PASS** | `tests/integration/raid-service.test.ts`「四类均可创建」「四类型筛选正确，status / severity / q 组合筛选生效」；链路 4 在 UI 上实际创建了 **RISK 与 ISSUE 两类**，ASSUMPTION / DEPENDENCY 仅由集成测试覆盖（KI-7） |
 | C8 | 风险评分不套用到 Assumption/Issue/Dependency | **PASS** | 链路 4：ISSUE 行的「评分 / 依据」列只显示 `—`；`raid-service.test.ts`「非 RISK 传 likelihood / override → schema 400」「非 RISK 更新时传评分字段 → service 400」「RISK 缺 likelihood 且无 override → risk 为 null（不套用评分）」；`tests/unit/raid-score.test.ts`（12 例） |
-| C9 | 高风险、逾期、无责任方 RAID 能在首页被发现 | **PASS** | 链路 6：首页「需关注 RAID」出现该 ISSUE 且带「无责任方」徽章；`tests/unit/raid-attention.test.ts`（9 例）覆盖三种命中条件、人工评分优先于公式分、CLOSED/ACCEPTED 排除、原因顺序、阈值按权重表推导；`tests/integration/dashboard-service.test.ts`（5 例）覆盖三条原因同时命中时的排序与 `counts` 准确。E2E 只直接覆盖「无责任方」一种（KI-7） |
+| C9 | 高风险、逾期、无责任方 RAID 能在首页被发现 | **PASS** | 链路 6：首页「需关注 RAID」出现该 ISSUE 且带「无责任方」徽章；`tests/unit/raid-attention.test.ts`（9 例）覆盖三种命中条件、人工评分优先于公式分、CLOSED/ACCEPTED 排除、原因顺序、阈值按权重表推导；`tests/integration/dashboard-service.test.ts`（6 例）覆盖三条原因同时命中时的排序与 `counts` 准确，并用「11 条无目标日 + 1 条目标日已过的高风险」证明**空目标日不会把有日期的逾期高风险挤出前 10**（排序显式 `nulls: "last"`，`counts` 仍为 12）。E2E 只直接覆盖「无责任方」一种（KI-7） |
 | C10 | 工作日志按日期/项目筛选 | **PASS** | 链路 5：区间 [今天,今天] 可见、[昨天,昨天] 不可见，URL 带 `fromLocalDate=...` 可分享；`work-log-service.test.ts`（6 例）覆盖上海时区 `from=to` 的 UTC 半开区间、纽约 DST 春季前跳日（23 小时）不漏最后一小时、项目 + 关键词组合筛选、改正文后来源原文仍可追溯；筛选条另有分类 / 关键词 |
-| C11 | 关键状态变化产生 AuditEvent | **PASS** | `task-service.test.ts`（`TASK_STATUS_CHANGED`，含 before/after、重开保留旧 `completedAt`）、`project-service.test.ts`（`PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`，并断言动作清单为 Phase 1 全部 10 项）、`milestone-service.test.ts`（`MILESTONE_DATE_CHANGED` / `MILESTONE_COMPLETED`）、`raid-service.test.ts`（`RAID_CLOSED` 两条审计）、`conversion-service.test.ts`（`CAPTURE_CONVERTED` 的 `afterJson` **只含** `{target, entityId}`、不含原文，且与目标实体在同一事务内提交） |
+| C11 | 关键状态变化产生 AuditEvent | **PASS** | `task-service.test.ts`（`TASK_STATUS_CHANGED`，含 before/after、重开保留旧 `completedAt`）、`project-service.test.ts`（`PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`，并断言 Phase 1 的 **9 个**业务动作全部在册，`AUDIT_ACTIONS` 共 **14 条** = 5 条 Phase 0 + 9 条 Phase 1，测试里就是 `toHaveLength(5 + 9)`）、`milestone-service.test.ts`（`MILESTONE_DATE_CHANGED` / `MILESTONE_COMPLETED`）、`raid-service.test.ts`（`RAID_CLOSED` 两条审计）、`conversion-service.test.ts`（`CAPTURE_CONVERTED` 的 `afterJson` **只含** `{target, entityId}`、不含原文，且与目标实体在同一事务内提交） |
 
 ---
 
-## 4. 附录 — E 节中被 Phase 1 覆盖的 3 条（不计入 §2/§3 统计）
+## 4. 数据库变化（施工图 §10 报告模板要求）
+
+**Phase 1 不是"全程零 migration"**：有且只有 **1 个** additive migration，由 **T12** 落地并经冲突 C1 拍板。
+
+| 项 | 内容 |
+|---|---|
+| migration 目录 | `prisma/migrations/20261202103929_add_raid_risk_score_override/` |
+| SQL（全文） | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` |
+| 列名 / 类型 | `RaidItem.riskScoreOverride`，可空 `INTEGER`（Prisma `Int?`），无默认值、无回填 |
+| 用途 | 落实 PRD 5.3.4「风险评分由严重度 × 可能性计算，**但允许用户调整**」（冲突 C1）：有值时以它作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则仍按公式算 |
+| 表数 | **仍为 19**（`schema.prisma` 中 `model` 数量；未删表、未加表） |
+| 是否破坏性 | **否**。只加可空列，不改既有列、不搬数据、不做 `reset`；空库 `migrate deploy` 一次到位，已有数据行该列自动为 `NULL` |
+| T13–T23 | **无任何 schema 变更**。`prisma/migrations/` 下只有 `20261201134310_init` 与上面这一条 |
+| 数据安全 | 两个 migration 都是 `CREATE` / `ADD COLUMN` 语义，没有 `DROP` / `TRUNCATE` / 数据重写 |
+
+> 一个与 schema 无关但同样"会改状态"的变更：`AUDIT_ACTIONS` 从 5 条扩到 14 条（纯字符串常量，不涉及表结构），见 C11。
+
+---
+
+## 5. 附录 — E 节中被 Phase 1 覆盖的 3 条（不计入 §2/§3 统计）
 
 | # | 清单条目 | 状态 | 证据 |
 |---|---|---|---|
@@ -93,7 +112,7 @@
 
 ---
 
-## 5. 未执行范围（NOT RUN 汇总）
+## 6. 未执行范围（NOT RUN 汇总）
 
 以下 04 号文档的整节内容**不在 Phase 1 范围内**，本次未执行任何一项，按规则记 NOT RUN：
 
@@ -107,7 +126,7 @@
 
 ---
 
-## 6. 已知限制
+## 7. 已知限制
 
 | 编号 | 限制 | 影响 | 处置 |
 |---|---|---|---|
@@ -117,11 +136,11 @@
 | KI-4 | WorkLog **不提供删除**（表无 `archivedAt`，冲突 C4） | 日志只能改不能删 | 施工图已定；`work-log-service.test.ts`「update schema 不接受 sourceCaptureId；无 DELETE 端点」把这条固化成了断言。真要删需加列 + migration，本期明确不做 |
 | KI-5 | 英文搜索**大小写敏感**（Prisma SQLite 不支持 `mode: "insensitive"`，冲突 C6） | `q=API` 搜不到 `api`；中文不受影响 | 已记录在施工图冲突表；需要时改成 `lower()` 归一或 FTS |
 | KI-6 | zod 的 `invalid_type` 等缺键提示是**英文**，前端原样展示 `fieldErrors`；409 的 `role="alert"` 在 `router.refresh()` 后可能一闪而过 | 少填字段时的文案不够友好；冲突提示停留时间短 | T22 的 P3 小项，经拍板不修，记录在案 |
-| KI-7 | E2E 八条链路串行共用一套数据；链路 2 的任务在 `/work/tasks` 创建（项目详情页只有预览 + 跳转，没有新建入口），"项目下"由「所属项目」体现；链路 4 只建 RISK / ISSUE 两类；B1 的「桌面端创建」没有单独的 1280px 用例（创建流程本身由链路 7 覆盖） | E2E 覆盖面比施工图文字略窄 | 属实现与文字的表述差（见 §7），未降低任何断言强度 |
+| KI-7 | E2E 八条链路串行共用一套数据；链路 2 的任务在 `/work/tasks` 创建（项目详情页只有预览 + 跳转，没有新建入口），"项目下"由「所属项目」体现；链路 4 只建 RISK / ISSUE 两类；B1 的「桌面端创建」没有单独的 1280px 用例（创建流程本身由链路 7 覆盖） | E2E 覆盖面比施工图文字略窄 | 属实现与文字的表述差（见 §8），未降低任何断言强度 |
 
 ---
 
-## 7. 与施工图的偏差（记录在案）
+## 8. 与施工图的偏差（记录在案）
 
 | 项 | 施工图写法 | 实际实现 | 原因 |
 |---|---|---|---|
@@ -131,14 +150,14 @@
 
 ---
 
-## 8. 复现步骤
+## 9. 复现步骤
 
 ```bash
 cd /Users/bing/personal-os
-git checkout 555821f            # 或本报告所在的 docs 提交，二者代码相同
+git checkout HEAD               # 排序修正与报告在同一条提交里
 
 pnpm install                    # 若 node_modules 不存在
-pnpm verify                     # 期望退出码 0：158 单测 + 99 集成 + build
+pnpm verify                     # 期望退出码 0：158 单测 + 100 集成 + build
 pnpm test:e2e                   # 期望退出码 0：16 passed（8 auth + 8 链路）
 ```
 

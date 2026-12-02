@@ -12,7 +12,8 @@
   （owner 时区 + 可注入 Prisma / 时钟 / 审计写入器）、工作领域枚举与中文标签、共享 Zod 片段
 - Project 垂直切片：`GET/POST /api/projects`、`GET/PATCH /api/projects/{id}`、
   `POST /api/projects/{id}/archive`；归档只改状态与 `archivedAt`，不级联子实体
-- 审计动作补齐 Phase 1 全部 10 项（T12 使用 `PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`）
+- 审计动作补齐 Phase 1 全部 9 项（T12 使用 `PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`；
+  `AUDIT_ACTIONS` 合计 14 条 = 5 条 Phase 0 认证动作 + 9 条 Phase 1 业务动作，测试里断言的就是 14）
 - 客户端请求扩展 `getJson<T>()` / `deleteJson()`；分页 `meta` 可直接读取；
   401 文案按请求方法区分（登录失败 vs 会话失效），**不新增错误码**
 
@@ -135,6 +136,13 @@
   （5 例）、`tests/e2e/phase1-work.spec.ts`（施工图 §8.3 的八条链路）
 - 产出 `docs/architecture/phase1-acceptance-report.md`：逐条对应 04 号文档 B/C 两节，
   状态只用 PASS / FAIL / NOT RUN
+
+### Fixed（T23）
+
+- 首页「需关注 RAID」的排序改为「目标解决日升序、**NULL 最后**」。SQLite 默认把 NULL 排最前，
+  而「无目标日」正是常见的入选原因；不写 `nulls: "last"` 时，一条目标日已过的逾期高风险
+  会被 10 条无日期条目挤出前 10——恰好挤掉最该被看见的那条
+- 补回归集成测试：11 条无目标日 + 1 条目标日已过 → 后者仍排第一，`counts` 仍为 12（改前该用例失败）
 
 ## [0.1.0] — 2026-12-02
 

@@ -38,6 +38,14 @@
 
 **不改 `prisma/schema.prisma`，不加 migration。** 现有 19 张表足以支撑上述全部 P0 规则。唯一发现的语义缺口（RAID 风险评分手动覆盖）见 §12 冲突 C1，已给出"不改 schema"的默认解法。
 
+> **实施结果补记（T23 收尾，2026-12-02）**：这条原则在执行中有**一处经拍板的例外**。
+> C1 提交拍板后由 **T12** 落地了 1 个 additive migration
+> `20261202103929_add_raid_risk_score_override`，内容只有
+> `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;`。
+> 表数仍 19，无删表 / 改列 / 数据迁移。**T13–T23 未再动过 schema**（`prisma/migrations/` 下只有
+> `20261201134310_init` 与本条）。后续阶段继续按本节原则执行：要加列必须先像 C1 那样单独拍板，
+> 不要顺手改。详见 `phase1-acceptance-report.md` §4「数据库变化」。
+
 ### 0.4 不重新发明 Phase 0 约定
 
 以下现有实现是唯一入口，本阶段直接复用：
@@ -994,6 +1002,12 @@ export const AUDIT_ACTIONS = [
 | C7 | 02 号文档 §6 的 `POST /api/captures/{id}/suggest` 与 `/confirm` 草案 | 那是 AI 建议流（Phase 4） | Phase 1 只实现 `/convert`（手工确认转换），路径不与 Phase 4 冲突 |
 | C8 | `src/lib/api/client.ts` 只有 `postJson` / `patchJson` | GET/DELETE 无法调用 | T12 扩展 `getJson<T>()` / `deleteJson()`；错误文案表同步扩展（用现有 ErrorCode，不新增码） |
 | C9 | PRD 5.3.2 提到"前置任务引用作为 P1" | schema 无 `predecessorTaskId` | Phase 1 实现 `parentTaskId`（子任务）即可；前置依赖明确不做，不建字段 |
+
+> **C1 决议补记（T23 收尾，2026-12-02）**：上表"默认解法"是**不改 schema**，但 C1 最终**经拍板改走
+> 了第二条路**——T12 加了 `riskScoreOverride Int?`（1 个 additive migration，表数仍 19），
+> RAID 表单与 `RaidRow` 都提供 1–12 的人工评分入口；有覆盖时以它作为最终分，`basis` 写「人工调整」
+> 并保留 `formulaScore` 对照。因此 §12.2 第 1 条（"是否允许直接输入任意分数"）**已关闭为"允许"**；
+> §0.3 的补记与 `phase1-acceptance-report.md` §4 记录的是同一件事。
 
 ### 12.2 需要拍板的事项（都有默认建议，不阻塞开工）
 

@@ -268,6 +268,70 @@ describe("dashboardService — 混合数据", () => {
   });
 });
 
+describe("dashboardService — 需关注 RAID 的「空目标日」排序", () => {
+  /**
+   * 独立建库：这条用例要造 12 条 RAID，塞进上面那个库里会把 counts 断言全部带偏。
+   *
+   * 背景：SQLite 默认 `ORDER BY x ASC` 把 NULL 排在最前。若无目标日的条目超过 10 条，
+   * 一条「目标日已过的高风险」会被挤出前 10——它恰恰是最该被看到的那条。
+   */
+  let sortDb: TestDatabase;
+
+  beforeAll(async () => {
+    sortDb = await createTestDatabase();
+  }, 180_000);
+
+  afterAll(async () => {
+    await sortDb?.cleanup();
+  });
+
+  it("11 条无目标日 + 1 条目标日已过：有日期的那条排第一，counts 仍为 12", async () => {
+    const project = await sortDb.prisma.project.create({
+      data: { name: "排序用项目", code: "DASH-SORT" },
+    });
+
+    // 11 条：没有目标日、没有责任方 → 只靠「无责任方」入选，且 identifiedAt 都更早
+    // （如果排序退化成 NULL 在前，它们会占满前 10 个位置）。
+    for (let index = 0; index < 11; index += 1) {
+      await sortDb.prisma.raidItem.create({
+        data: {
+          projectId: project.id,
+          type: "ASSUMPTION",
+          title: `无目标日的假设 ${index}`,
+          identifiedAt: new Date(Date.UTC(2026, 10, 1, index)),
+        },
+      });
+    }
+
+    const overdueRisk = await sortDb.prisma.raidItem.create({
+      data: {
+        projectId: project.id,
+        type: "RISK",
+        title: "目标日已过的高风险",
+        severity: "CRITICAL",
+        likelihood: "HIGH",
+        ownerLabel: "我",
+        targetResolutionAt: new Date("2026-12-01T00:00:00.000Z"),
+        identifiedAt: new Date("2026-11-30T00:00:00.000Z"),
+      },
+    });
+
+    const data = await dashboardService.getToday(
+      createServiceContext({ prisma: sortDb.prisma, timeZone: TIME_ZONE, now: NOW }),
+    );
+
+    expect(data.counts.attentionRaid).toBe(12);
+    expect(data.attentionRaid).toHaveLength(10);
+    // 键断言：有目标日（且已过）的那条必须在榜，而且排最前。
+    expect(data.attentionRaid.map((item) => item.id)).toContain(overdueRisk.id);
+    expect(data.attentionRaid[0]?.id).toBe(overdueRisk.id);
+    // 其余 9 条来自「无目标日」，目标日字段确实是 null。
+    expect(data.attentionRaid.slice(1).every((item) => item.targetResolutionLocalDate === null)).toBe(
+      true,
+    );
+  });
+});
+
 describe("dashboardService — 时区边界", () => {
   it("上海跨午夜：同一条「昨日 23:00 到期」在上海不算今天，在 UTC 算今天；逾期两边都命中", async () => {
     // now = 上海 2026-12-05 01:00（= 2026-12-04T17:00Z）
