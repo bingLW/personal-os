@@ -27,6 +27,10 @@ import { createServiceContext, type ServiceContext } from "./context";
  *
  * 目标实体的 `sourceCaptureId` 由**服务端注入**：TASK 的 create schema 允许客户端传
  * 这个字段，所以写入时统一覆盖成入参 `captureId`，客户端无法把来源指向别的记录。
+ *
+ * 关联字段（`projectId` / `relatedTaskId` / `relatedMilestoneId`）指向不存在的记录时，
+ * 数据库外键会失败：这里把 P2003 翻译成 400 字段校验错误（`details.fieldErrors`），
+ * 并让事务照常回滚——既不把用户输入问题报成 500，也不把失败吞成成功。
  */
 
 /**
@@ -58,6 +62,83 @@ export type ConvertCaptureResult = {
   entityType: string;
   entityId: string;
 };
+
+/** 外键字段 → 中文提示；探测顺序按"越具体的关联越先匹配"。 */
+const FOREIGN_KEY_FIELDS: readonly { match: string; key: string; message: string }[] = [
+  { match: "relatedTaskId", key: "relatedTaskId", message: "关联的任务不存在" },
+  { match: "relatedMilestoneId", key: "relatedMilestoneId", message: "关联的里程碑不存在" },
+  { match: "parentTaskId", key: "parentTaskId", message: "关联的父任务不存在" },
+  { match: "projectId", key: "projectId", message: "关联的项目不存在" },
+];
+
+/** Prisma 错误码（鸭子类型）：不依赖 `@prisma/client` 的运行时类。 */
+function prismaErrorCode(error: unknown): string | null {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return null;
+  }
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
+}
+
+/** Prisma P2003 或驱动层文案；两者都算外键约束失败。 */
+function isForeignKeyViolation(error: unknown): boolean {
+  if (prismaErrorCode(error) === "P2003") {
+    return true;
+  }
+  return error instanceof Error && /foreign key constraint/i.test(error.message);
+}
+
+/**
+ * 找到真正违反外键的字段。
+ *
+ * 优先用 Prisma `meta.field_name`（形如 `work_log_projectId_fkey (index)`）；
+ * better-sqlite3 驱动有时只给一句通版文案，此时退回"payload 里恰好只有一个外键字段"的推断；
+ * 两者都判断不出来才落到 `payload` 这种粗粒度键，绝不假装成功。
+ */
+function resolveForeignKeyField(
+  error: unknown,
+  input: ConvertCaptureInput,
+): { key: string; message: string } {
+  const meta = typeof error === "object" && error !== null ? (error as { meta?: unknown }).meta : undefined;
+  const metaFieldName =
+    typeof meta === "object" && meta !== null && "field_name" in meta
+      ? String((meta as { field_name?: unknown }).field_name)
+      : "";
+  if (metaFieldName !== "") {
+    for (const entry of FOREIGN_KEY_FIELDS) {
+      if (metaFieldName.includes(entry.match)) {
+        return entry;
+      }
+    }
+  }
+
+  const present = FOREIGN_KEY_FIELDS.filter((entry) => input.payload[entry.key] !== undefined);
+  if (present.length === 1) {
+    return present[0]!;
+  }
+  return { key: "payload", message: "关联的记录不存在" };
+}
+
+/**
+ * 把外键约束失败翻译成**字段校验错误**（400），而不是 500。
+ *
+ * 动机：`payload.projectId` 指向不存在的项目属于用户输入问题，不是服务端故障。
+ * 之所以仍然让写入跑到数据库再翻译（而不是先查存在性）——事务的原子性由数据库外键兜底，
+ * 少一次"查-写"窗口；抛出的 `AppError` 依旧会让整个事务回滚，原文与状态不受影响。
+ *
+ * 返回 `null` 表示不是外键错误，调用方原样抛出。
+ */
+function mapForeignKeyError(error: unknown, input: ConvertCaptureInput): AppError | null {
+  if (!isForeignKeyViolation(error)) {
+    return null;
+  }
+  const field = resolveForeignKeyField(error, input);
+  return AppError.validation(field.message, {
+    // `field` 是给日志/测试用的全限定路径；`fieldErrors` 是客户端逐字段展示用的键。
+    field: `payload.${field.key}`,
+    fieldErrors: { [field.key]: [field.message] },
+  });
+}
 
 /** 目标实体落库只需主键；字段映射见各分支。 */
 async function createTarget(
@@ -194,7 +275,17 @@ export const conversionService = {
       }
 
       // 2) 建目标：payload 校验失败 / 外键失败都会把上面的状态更新一起回滚。
-      const entityId = await createTarget(tx, input, ctx);
+      //    外键失败翻译成字段校验错误（400），而不是让 P2003 冒成 500。
+      let entityId: string;
+      try {
+        entityId = await createTarget(tx, input, ctx);
+      } catch (error) {
+        const mapped = mapForeignKeyError(error, input);
+        if (mapped !== null) {
+          throw mapped;
+        }
+        throw error;
+      }
       // 审计、ActivityEvent、返回体共用同一份类型映射（`WorkLog` / `Task` / `RaidItem`）。
       const entityType = CONVERSION_TARGET_ENTITY_TYPES[input.target];
 

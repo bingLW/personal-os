@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AppError } from "@/lib/errors/app-error";
 import {
   CONVERSION_TARGET_ENTITY_TYPES,
   CONVERTIBLE_CAPTURE_STATUSES,
@@ -255,12 +256,12 @@ describe("conversionService — 409 与回滚", () => {
     expect(await db.prisma.raidItem.count({ where: { sourceCaptureId: capture.id } })).toBe(1);
   });
 
-  it("无效 projectId 让事务失败：Capture 仍为 DRAFT，rawText 一字未改", async () => {
+  it("无效 projectId → 400 字段校验错误，四条不变量同时成立", async () => {
     const rawText = "  回滚测试原文\n保留空格与换行  ";
     const capture = await seedCapture(rawText);
 
-    await expect(
-      conversionService.convert(
+    const thrown = await conversionService
+      .convert(
         {
           captureId: capture.id,
           target: "WORKLOG",
@@ -268,9 +269,20 @@ describe("conversionService — 409 与回滚", () => {
           idempotencyKey: randomUUID(),
         },
         ctx,
-      ),
-    ).rejects.toThrow();
+      )
+      .catch((error: unknown) => error);
 
+    // ① 用户输入问题不是服务端故障：P2003 必须翻译成 400 + 字段级错误。
+    expect(thrown).toBeInstanceOf(AppError);
+    const appError = thrown as AppError;
+    expect(appError.code).toBe("VALIDATION_FAILED");
+    expect(appError.status).toBe(400);
+    expect(appError.details).toMatchObject({
+      field: "payload.projectId",
+      fieldErrors: { projectId: ["关联的项目不存在"] },
+    });
+
+    // ② 事务完整回滚：Capture 状态、原文、目标行、审计四条都不变。
     const stored = await db.prisma.quickCapture.findUniqueOrThrow({ where: { id: capture.id } });
     expect(stored.status).toBe("DRAFT");
     expect(stored.confirmedAt).toBeNull();
@@ -280,6 +292,33 @@ describe("conversionService — 409 与回滚", () => {
     expect(
       await db.prisma.auditEvent.count({ where: { action: "CAPTURE_CONVERTED", entityId: capture.id } }),
     ).toBe(0);
+  });
+
+  it("RAID 的 relatedTaskId 指向不存在的任务同样是 400 字段错误", async () => {
+    const capture = await seedCapture("依赖一个不存在的任务");
+
+    const thrown = await conversionService
+      .convert(
+        {
+          captureId: capture.id,
+          target: "RAID",
+          payload: { type: "DEPENDENCY", title: "依赖某任务", relatedTaskId: "task-does-not-exist" },
+          idempotencyKey: randomUUID(),
+        },
+        ctx,
+      )
+      .catch((error: unknown) => error);
+
+    expect(thrown).toBeInstanceOf(AppError);
+    expect((thrown as AppError).code).toBe("VALIDATION_FAILED");
+    expect((thrown as AppError).details).toMatchObject({
+      fieldErrors: { relatedTaskId: ["关联的任务不存在"] },
+    });
+
+    expect(await db.prisma.raidItem.count({ where: { sourceCaptureId: capture.id } })).toBe(0);
+    expect(
+      (await db.prisma.quickCapture.findUniqueOrThrow({ where: { id: capture.id } })).status,
+    ).toBe("DRAFT");
   });
 
   it("payload 校验失败也是整体回滚，不留下 CONFIRMED", async () => {
