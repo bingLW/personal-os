@@ -67,6 +67,75 @@
   落实 `riskScoreOverride Int?` —— 有覆盖时以它作为最终分，`basis` 写「人工调整」并保留 `formulaScore` 对照
 - 12 例评分单测 + 9 例 RAID 集成测试
 
+### Added（T18）
+
+- WorkLog 服务与 API：`GET/POST /api/work-logs`、`GET/PATCH /api/work-logs/{id}`；
+  `fromLocalDate` / `toLocalDate` 按 owner 时区换算成半开区间再查 `occurredAt`，
+  另支持项目 / 分类 / 关键词筛选与分页；DTO 一并给出 `occurredLocalDate`
+- **不提供 DELETE 端点**（`WorkLog` 表无 `archivedAt`，冲突 C4），UI 也只给编辑入口
+- 6 例集成测试，覆盖时区区间边界与筛选组合
+
+### Added（T19）
+
+- 三个新页面：`/work/milestones`、`/work/raid`、`/work/work-logs`，
+  各自「筛选条 + DataTable + 新建表单」结构，与 T15 的 tasks 页同一套写法
+- 组件：`MilestoneForm` / `MilestoneRow` / `RaidForm` / `RaidRow` / `RaidTypeBadge` /
+  `RiskScoreBadge` / `WorkLogForm` / `WorkLogRow`
+- 项目详情页五标签页（概览 / 任务 / 里程碑 / RAID / 工作日志）全部接真实服务，
+  每个子列表最多 5 条并附「查看完整列表」链接；无数据显示各自空态
+- 里程碑计划 / 预测 / 实际三日期同屏三列，空值显示 `—`；改预测的提示原文是
+  「预测日期已更新，计划日期未变」（把"没动计划"做成可见事实）
+- RAID 只有 RISK 显示评分与依据（`<details>` 展开），其余三类一律 `—`；关闭必须填说明
+
+### Added（T20）
+
+- 全新模块 `src/modules/capture/`：`schemas.ts`（五领域 + 5000 字上限 + 转换目标）、
+  `dto.ts`、`rules/idempotency.ts`
+- QuickCapture 服务与 API：`POST /api/captures`（新手输 `clientCaptureId` 幂等）、
+  `GET /api/captures`、`GET/PATCH /api/captures/{id}`（编辑 / 归档，PATCH 不接受
+  `clientCaptureId`）；`rawText` 逐字保存，不裁剪不转义
+- **幂等靠唯一索引兜底**：同一 `clientCaptureId` 重复提交只落一行，第二次返回
+  200 + `created:false`；并发两次也不产生重复（捕获 P2002 后转查既有记录）
+- 9 例集成测试（含并发重复提交）
+
+### Added（T21）
+
+- `/capture`：原文输入自动聚焦，390px 视口单屏可见「原文 + 领域 + 保存」；
+  保存后文案是「**已保存**」而不是「待同步」（离线队列属 Phase 3）
+- `/inbox`：收件箱列表（桌面表格 / 移动卡片），按领域 / 状态 / 关键词筛选
+- 一级导航开放「快速记录」；健身 / 学习 / 复盘仍为 `aria-disabled`
+
+### Added（T22）
+
+- Capture 转换确认流：`POST /api/captures/{id}/convert`（成功 201），
+  响应 `{capture, target, entityType, entityId}`；`entityType` 与审计 / ActivityEvent 同源
+- 三种目标（WorkLog / Task / RAID）各转一次；目标实体的 `sourceCaptureId` 由**服务端注入**
+- **单事务 + 条件更新抢锁**：`updateMany where status IN (DRAFT,PENDING_TRIAGE)`，
+  `count === 0` → 409「该记录已转换」；不做"先查再写"
+- `CAPTURE_CONVERTED` 审计在**同一事务内**直写 `tx.auditEvent`，`afterJson` 只含
+  `{target, entityId}`（不含原文）；`ActivityEvent` 同样随事务提交
+- 外键失败（`projectId` / `relatedTaskId` / `relatedMilestoneId` 指向不存在的记录）
+  翻译成 `400 VALIDATION_FAILED` + `details.fieldErrors`，不是 500，且事务整体回滚
+- UI：`ConvertDialog`（原生 `<dialog>`，原文只读、关闭不发请求、409 提示「该记录已转换」）
+  + `conversion-forms.tsx` 三个最小表单
+- 14 例集成测试：单事务、重复转换 409、payload 回滚、外键 → 400 且四条不变式成立
+
+### Added（T23）
+
+- 首页接真实数据：`src/server/services/dashboard-service.ts` 的 `getToday(ctx)`、
+  `GET /api/dashboard/today`，五个分区（今日任务 / 逾期任务 / 近期里程碑 / 需关注 RAID /
+  最近工作日志）每条最多 10 条，`counts` 用独立 `count()` 保证准确；**8 条语句并发发出**
+- 新增纯函数模块 `src/modules/work/rules/raid-attention.ts`：需关注 = 未终结且
+  「高风险（评分 HIGH/CRITICAL）」或「目标解决日已过」或「无责任方」；
+  数据库条件与页面徽章共用同一套阈值，避免首页"列表里有、原因说不出"
+- `/dashboard` 五个分区全部真实渲染，空分区显示 `EmptyState`「暂无记录」；
+  **不出现任何评分 / 健康度 / 完成率 / 进度条**
+- 工作日志行增加「来自快速记录」来源链接（回到 `/inbox`，原文可追溯）
+- 新增 `tests/unit/raid-attention.test.ts`（9 例）、`tests/integration/dashboard-service.test.ts`
+  （5 例）、`tests/e2e/phase1-work.spec.ts`（施工图 §8.3 的八条链路）
+- 产出 `docs/architecture/phase1-acceptance-report.md`：逐条对应 04 号文档 B/C 两节，
+  状态只用 PASS / FAIL / NOT RUN
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。

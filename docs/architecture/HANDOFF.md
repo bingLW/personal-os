@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:20 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:40 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `3bff29d` — `fix(T22): 外键错误映射为字段校验错误` |
-| 提交总数 | 44（截至 `3bff29d` 的全部提交） |
-| 工作区状态 | T22 代码与文档已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 11/12（T12–T22），剩余 T23** |
+| HEAD | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`（其后只有一条 `docs: Phase 1 验收报告与 CHANGELOG` 纯文档提交，不含代码） |
+| 提交总数 | 50（截至最新提交） |
+| 工作区状态 | 干净；`next-env.d.ts` 已用 `git restore` 还原，未纳入提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 12/12（T12–T23），验收结论 READY FOR PERSONAL USE** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,27 +67,28 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `3bff29d` 上实测（T22 收尾 + `entityType` + 外键错误映射后全量重跑，含 E2E）：
+最近一次在 HEAD `555821f` 上实测（T23 收尾，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
 
 | 项 | 结果 |
 |---|---|
-| `pnpm test`（单测） | **149 passed**，12 个文件 |
-| `pnpm test:integration` | **94 passed**，9 个文件 |
+| `pnpm test`（单测） | **158 passed**，13 个文件 |
+| `pnpm test:integration` | **99 passed**，10 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过（路由表含 `/api/captures/[id]/convert`） |
-| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
+| `pnpm build` | 通过（路由表含 `/api/dashboard/today`） |
+| `pnpm test:e2e` | **16 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 八条链路 |
+| `pnpm verify` 整体退出码 | **0** |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14) / `dashboard-service`(5)。
 
-单元测试文件：`raid-score`(12) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
+单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
 ## 5. 阶段进度总览
 
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **11/12 完成**，见下表 |
+| Phase 1 | T12–T23 工作闭环 | **完成（12/12）**，验收结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -108,13 +109,13 @@ pnpm db:status              # 迁移状态
 | T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
 | T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
 | T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`）/ `3bff29d`（外键→400） |
-| T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
+| T23 | 今日总览接真实数据 + Phase 1 整体验收 | 完成 | `555821f` |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
 ---
 
-## 6. 剩余任务（T19–T23）要点
+## 6. 各任务要点（T19–T23，均已完成）
 
 施工图 §9 有完整任务表（涉及文件、验收标准、依赖、优先级）。这里只列**开工必须知道的关键点**，细节请去读原文。
 
@@ -158,13 +159,25 @@ pnpm db:status              # 迁移状态
 - 已知小项（P3，经 team-lead 拍板不修）：① zod 的 `invalid_type` 等缺键提示是英文（前端原样展示 `fieldErrors`）；② 409 的 `role="alert"` 在 `router.refresh()` 后可能一闪而过
 - UI：`ConvertDialog`（原生 `<dialog>`）+ `conversion-forms` 三个最小表单；关闭对话框不发请求；409 时提示「该记录已转换」并 `router.refresh()`
 
-### T23 — 今日总览 + 整体验收
+### T23 — 今日总览 + 整体验收（已完成 `555821f`）
 
-- 首页五个分区接真实数据（今日任务 / 到期事项 / 近期里程碑 / 需关注 RAID / 最近日志）
-- 空库时显示"暂无记录"，**不显示任何评分或进度条**
-- 新建 `tests/e2e/phase1-work.spec.ts`，跑通施工图 §8.3 的**八条链路**
-- 产出 `CHANGELOG.md` 更新 + `docs/architecture/phase1-acceptance-report.md`，逐条对应 04 号文档 B/C 两节，状态只能是 **PASS / FAIL / NOT RUN**
-- 硬性前置：`pnpm verify` 与 `pnpm test:e2e` 必须**实际执行**且通过。未执行的项写 NOT RUN，**不得写 PASS**
+- 服务：`src/server/services/dashboard-service.ts` 的 `getToday(ctx)`，`GET /api/dashboard/today`。
+  五个分区各取前 10 条，`counts` 用独立 `count()` 保证准确——**8 条语句并发发出**
+  （今日 findMany+count / 逾期 findMany+count / 里程碑 findMany / RAID findMany+count / 日志 findMany），无 N+1、无深层 include
+- 规则：新增 `src/modules/work/rules/raid-attention.ts`（纯函数）。需关注 = 未终结（CLOSED/ACCEPTED 之外）且满足任一：
+  高风险（RISK 评分落 HIGH/CRITICAL，人工评分优先）、目标解决日已过、无责任方。
+  数据库条件（`HIGH_RISK_SCORE_PAIRS` / `RAID_ATTENTION_MIN_OVERRIDE`）与首页徽章共用一套阈值，
+  不要在两处各写一遍数字
+- 页面：`/dashboard` 五个分区（今日任务 / 逾期任务 / 近期里程碑 / 需关注 RAID / 最近工作日志）接真实数据，
+  空分区显示 `EmptyState`「暂无记录」；**不出现任何评分 / 健康度 / 完成率 / 进度条**（E2E 用 body 文本断言）
+- 工作日志行加「来自快速记录」链接回 `/inbox`，让转换后的原文可追溯
+- 新增 `tests/unit/raid-attention.test.ts`(9)、`tests/integration/dashboard-service.test.ts`(5)、
+  `tests/e2e/phase1-work.spec.ts`（施工图 §8.3 的八条链路，串行共用一套数据）
+- 产出 `docs/architecture/phase1-acceptance-report.md`：逐条对应 04 号文档 B/C 两节
+  （19 条：**17 PASS / 1 FAIL / 1 NOT RUN**），E 节中被覆盖的 3 条列在附录，D/F/G/H 整节 NOT RUN
+
+> **Phase 1 到此收尾。** 剩余工作请看验收报告的 §5（未执行范围）与 §6（7 条已知限制），
+> 尤其是 Capture 无删除端点（B7 FAIL）、项目编辑/归档只有 API、WorkLog 无 DELETE。
 
 ---
 
@@ -242,8 +255,8 @@ pnpm db:status              # 迁移状态
 
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
-3. 跑一次 `pnpm verify` 建立基线，确认 149 单测 + 71 集成全绿
-4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**（剩余任务）、**§4 UI 规范**、**§8.3 E2E 八条链路**、**§12 风险与冲突**
+3. 跑一次 `pnpm verify` 建立基线，确认 **158 单测 + 99 集成**全绿（Phase 1 收尾基线）
+4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**（剩余任务）、**§4 UI 规范**、**§8.3 E2E 八条链路**、**§12 风险与冲突**；Phase 1 已完成，下一步范围看 `phase1-acceptance-report.md` §5/§6
 5. 从**当前最小未完成任务**开工（见 §5 台账），一次只做一个 T 编号，做完即提交
 6. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
 
@@ -258,6 +271,7 @@ pnpm db:status              # 迁移状态
 | `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
+| `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、7 条已知限制、与施工图的偏差） |
 | `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
 | `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |
 | `docs/product/03_Personal_OS_v0.1_AI_Agent_Development_Prompt.md` | AI 协作提示词约定 |
