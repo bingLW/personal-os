@@ -2,12 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:05 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:10 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `ce28994` — `feat(T22): Capture 转换确认流` |
-| 提交总数 | 42（截至 `ce28994` 的全部提交） |
-| 工作区状态 | T22 代码已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
+| HEAD | `7e5ee88` — `fix(T22): 补全转换响应 entityType` |
+| 提交总数 | 43（截至 `7e5ee88` 的全部提交） |
+| 工作区状态 | T22 代码与文档已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 11/12（T12–T22），剩余 T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `ce28994` 上实测（T22 收尾全量重跑，含 E2E）：
+最近一次在 HEAD `7e5ee88` 上实测（T22 收尾 + `entityType` 增量后全量重跑，含 E2E）：
 
 | 项 | 结果 |
 |---|---|
@@ -107,7 +107,7 @@ pnpm db:status              # 迁移状态
 | T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` / `cbaa750` / `d18f4e2`（修正） |
 | T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
 | T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
-| T22 | Capture 转换确认流 | 完成 | `ce28994` |
+| T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`） |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
@@ -144,9 +144,10 @@ pnpm db:status              # 迁移状态
 - 收件箱 `/inbox`：桌面表格 / 移动卡片
 - 同时把 `src/components/layout/nav-items.tsx` 里 `capture` 的 `href` 从 `null` 改成 `/capture`；健身/学习/复盘**保持 `null`**
 
-### T22 — Capture 转换确认流（已完成 `ce28994`）
+### T22 — Capture 转换确认流（已完成 `ce28994` / `7e5ee88`）
 
 - `src/server/services/conversion-service.ts` + `POST /api/captures/[id]/convert`（成功 201）
+- 响应体 `{ capture, target, entityType, entityId }`：`entityType` 与审计/ActivityEvent 同源（`WorkLog` / `Task` / `RaidItem`），`entityId` 是目标主键（不返回完整目标 DTO，避免重复 DTO 组装）
 - 三种目标（WorkLog / Task / RAID）各能转一次，目标实体 `sourceCaptureId` 由**服务端注入**（TASK 的 payload 里即使传了别的值也会被覆盖）
 - **单事务 + 条件更新抢锁**：`updateMany where status IN (DRAFT,PENDING_TRIAGE)`，`count === 0` → 409 `CONFLICT`「该记录已转换」；绝不先查再写
 - 第二次转换 409；事务失败（如无效 `projectId` 触发外键）时 Capture 仍是 DRAFT、`rawText` 不变（**不能丢原文**）
