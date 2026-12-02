@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:08 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:30 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `d18f4e2` — `fix(T19): RISK 人工评分输入与既有覆盖能力对齐`（主提交 `f65ae92`） |
-| 提交总数 | 35（截至 `d18f4e2` 的全部提交） |
-| 工作区状态 | 干净（`git status` 无改动，无未跟踪文件） |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 8/12（T12–T19），剩余 T20–T23** |
+| HEAD | `f908625` — `feat(T20): QuickCapture 服务与幂等 API` |
+| 提交总数 | 37（截至 `f908625` 的全部提交） |
+| 工作区状态 | T20 代码已提交；QA 的 `tests/e2e/auth.spec.ts` 修改尚未提交，未纳入本次提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 9/12（T12–T20），剩余 T21–T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,18 +67,18 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `d18f4e2` 上实测（T19 最终修正后全量重跑）：
+最近一次在 HEAD `f908625` 上实测（T20 收尾全量重跑）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **149 passed**，12 个文件 |
-| `pnpm test:integration` | **71 passed**，7 个文件 |
+| `pnpm test:integration` | **80 passed**，8 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过 |
 | `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` 8/8 通过；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9)。
 
 单元测试文件：`raid-score`(12) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
@@ -87,7 +87,7 @@ pnpm db:status              # 迁移状态
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **8/12 完成**，见下表 |
+| Phase 1 | T12–T23 工作闭环 | **9/12 完成**，见下表 |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -105,7 +105,7 @@ pnpm db:status              # 迁移状态
 | T17 | RAID 风险评分与人工覆盖服务/API | 完成 | `116e807` |
 | T18 | WorkLog 服务、按用户时区日期范围与项目筛选 | 完成 | `663c39c` |
 | T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` / `cbaa750` / `d18f4e2`（修正） |
-| T20 | QuickCapture 服务与幂等 API | 待开始 | — |
+| T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
 | T21 | 快速记录页面、收件箱与导航开放 | 待开始 | — |
 | T22 | Capture 转换确认流 | 待开始 | — |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
@@ -129,7 +129,7 @@ pnpm db:status              # 迁移状态
 - 已有可复用 UI 组件（`src/components/ui/`，**先用这些，不要重复造**）：`DataTable` / `EmptyState`（空态直接用这个）/ `FilterBar`（筛选条）/ `StatusBadge` / `Card` / `Field` / `Input` / `Select` / `Button` / `Spinner` / `PageHeader`
 - 验收重点：里程碑三日期同屏三列（空值显示 `—`）；RAID 只有 RISK 显示评分与依据；关闭必须填 `closureNote`；360/390/430 无横向溢出；可点元素 ≥44px
 
-### T20 — QuickCapture 服务与幂等 API
+### T20 — QuickCapture 服务与幂等 API（已完成 `f908625`）
 
 - 全新模块 `src/modules/capture/`（**当前完全不存在**，需从零创建：`schemas.ts`、`dto.ts`、`rules/idempotency.ts`）
 - **幂等是核心**：同一 `clientCaptureId` 连发两次 → DB 只有一行，第二次返回 200 + `created:false`；并发 `Promise.all` 两次也要保证只有一行（唯一索引兜底，捕获 Prisma `P2002` 后转为查询既有记录）
