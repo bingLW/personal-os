@@ -18,11 +18,28 @@ test.describe.configure({ mode: "serial" });
 const EMAIL = "owner@example.com";
 const PASSWORD = "correct-horse-battery";
 
+/**
+ * React 把事件处理器挂到 DOM 节点上即表示 hydration 完成。
+ * 未 hydration 时点击 submit 会退化成原生 GET（表单参数进了 URL，永远不会跳 /dashboard），
+ * 这在 dev 首次编译较慢时尤其容易命中；等内部 props key 出现比固定 sleep 可靠。
+ */
+async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector("button");
+      return el !== null && Object.keys(el).some((key) => key.startsWith("__reactProps$"));
+    },
+    undefined,
+    { timeout: 20_000 },
+  );
+}
+
 async function loginAsOwner(page: Page): Promise<void> {
   await page.goto("/login");
+  await waitForHydration(page);
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
-  await page.getByRole("button", { name: /^登录$/ }).click();
+  await page.getByRole("button", { name: /^登录$/ }).click({ noWaitAfter: true });
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 }
 
@@ -36,10 +53,11 @@ test("空库首次访问被引导到 /setup", async ({ page }) => {
 
 test("创建所有者账号后进入 /dashboard", async ({ page }) => {
   await page.goto("/setup");
+  await waitForHydration(page);
 
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
-  await page.getByRole("button", { name: /创建账号并进入/ }).click();
+  await page.getByRole("button", { name: /创建账号并进入/ }).click({ noWaitAfter: true });
 
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 });
@@ -67,8 +85,14 @@ test("导航诚实性：未实现模块不是链接", async ({ page }) => {
   await expect(sidebar.getByRole("link", { name: "今日" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "设置" })).toBeVisible();
 
-  // 未实现的 5 项只能是 aria-disabled 的 span，绝不能是 <a>/<Link>
-  for (const label of ["快速记录", "工作", "健身", "学习", "复盘"]) {
+  // 「工作」自 T13 起是真实链接 /work/projects，不再列入未实现项；这里正向断言其 href。
+  await expect(sidebar.getByRole("link", { name: "工作", exact: true })).toHaveAttribute(
+    "href",
+    "/work/projects",
+  );
+
+  // 未实现的 4 项只能是 aria-disabled 的 span，绝不能是 <a>/<Link>
+  for (const label of ["快速记录", "健身", "学习", "复盘"]) {
     await expect(sidebar.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     await expect(sidebar.locator('[aria-disabled="true"]', { hasText: label })).toBeVisible();
   }
@@ -77,7 +101,7 @@ test("导航诚实性：未实现模块不是链接", async ({ page }) => {
 test("退出登录后回到 /login", async ({ page }) => {
   await loginAsOwner(page);
 
-  await page.getByRole("button", { name: /退出登录/ }).click();
+  await page.getByRole("button", { name: /退出登录/ }).click({ noWaitAfter: true });
 
   await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
   await expect(page.getByText("Personal OS 为单用户系统")).toBeVisible();
@@ -88,7 +112,7 @@ test("错误密码显示提示且不跳转", async ({ page }) => {
 
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', "definitely-the-wrong-password");
-  await page.getByRole("button", { name: /^登录$/ }).click();
+  await page.getByRole("button", { name: /^登录$/ }).click({ noWaitAfter: true });
 
   // 注意：Next 会注入 <div role="alert" id="__next-route-announcer__">，
   // 直接 getByRole("alert") 会命中两个元素（strict mode violation），
