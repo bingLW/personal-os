@@ -1,0 +1,48 @@
+# Personal OS — 单机部署
+# 设计依据：docs/architecture/phase0-design.md §7.3
+#
+# 用法：
+#   AUTH_SECRET="$(openssl rand -base64 48)" docker compose up -d --build
+# 或者把 AUTH_SECRET / APP_URL 写进与 compose.yaml 同目录的 .env（compose 会自动读取）。
+
+services:
+  # 一次性迁移：standalone 镜像不含 prisma CLI，所以单独一个阶段跑。
+  # 应用只在迁移成功后启动，避免先起来连到空库。
+  migrate:
+    build:
+      context: .
+      target: migrator
+    environment:
+      DATABASE_URL: file:/app/data/personal-os.db
+    volumes:
+      - personal-os-data:/app/data
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DATABASE_URL: file:/app/data/personal-os.db
+      # 没有默认值：未设置时 `docker compose up` 直接失败退出，
+      # 避免用弱密钥把服务悄悄跑起来。
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET 必须设置（>=32 字符随机串，生成：openssl rand -base64 48）}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Shanghai}
+      STORAGE_DIR: /app/data/uploads
+      BACKUP_DIR: /app/data/backups
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      AI_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - personal-os-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  personal-os-data:

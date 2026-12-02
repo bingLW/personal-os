@@ -1,0 +1,39 @@
+# 构建上下文排除项。目标：上下文尽可能小，且绝不把密钥/数据/产物带进镜像。
+node_modules
+.next
+out
+build
+dist
+*.tsbuildinfo
+
+# 环境变量：绝不打进镜像（真实值运行时由 compose 注入）
+.env
+.env.*
+!.env.example
+
+# 数据与备份
+storage
+data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Prisma 生成物：容器内重新 generate，避免把宿主平台的原生二进制带进去
+src/generated
+
+# 测试与产物
+playwright-report
+test-results
+coverage
+
+# 文档与仓库元数据
+docs
+.git
+.gitignore
+.github
+
+# 系统与编辑器
+.DS_Store
+.idea
+.vscode
