@@ -19,29 +19,32 @@
 
 ### A1. 全新环境可按 README 安装依赖 — **PASS**
 
-**主证据（实际执行）**：`Dockerfile` 的 `deps` 阶段在 `node:22-alpine` **干净容器**里只拷贝
+**证据（实际执行）**：`git clone /Users/bing/personal-os /tmp/pos-a1`（全新目录，无 `node_modules`、无 `src/generated`），
+按 README §2 依次执行：
+
+```bash
+pnpm install --config.package-import-method=copy   # Done in 6s，543 个包
+pnpm db:generate                                   # ✔ Generated Prisma Client (7.10.1)
+pnpm db:migrate                                    # ✔ 20261201134310_init 已应用
+pnpm build                                         # ✓ Compiled successfully，产出 .next/standalone/server.js
+```
+
+建库后 `SELECT COUNT(*) FROM sqlite_master WHERE type='table'` → **20**（19 张业务表 + `_prisma_migrations`）。
+
+> **前提（本机沙箱限制，不是项目缺陷）**：本机沙箱会拒绝 pnpm 从 `~/Library/pnpm/store/v3` 向 `/tmp`
+> 建硬链接，直接 `pnpm install` 会报 `ERR_PNPM_EIO No such file or directory (os error 2)`
+> （加 `--ignore-scripts` 同样失败，说明与包的生命周期脚本无关）。改用
+> `--config.package-import-method=copy` 即可，6 秒完成。
+> 同一份 lockfile 在 `node:22-alpine` 容器内 `--frozen-lockfile` **不需要**该参数就成功，
+> 进一步说明这是宿主机沙箱的文件策略限制，而非依赖本身有问题。
+
+**容器内证据（补充）**：`Dockerfile` 的 `deps` 阶段在 `node:22-alpine` 干净容器里只拷贝
 `package.json` + `pnpm-lock.yaml` + `.npmrc`，执行 `pnpm install --frozen-lockfile` 成功；
-随后 `builder` 阶段在同一份全新 `node_modules` 上 `pnpm prisma generate && pnpm build` 成功，
-`migrator` 阶段 `prisma migrate deploy` 成功。即 README §2 的第 1、4、5 步在全新环境中已被完整跑通
-（`docker compose up --build` 全程通过，见 A8）。
+`builder` 阶段在同一份全新 `node_modules` 上 `pnpm prisma generate && pnpm build` 成功；
+`migrator` 阶段 `prisma migrate deploy` 成功（`docker compose up --build` 全程通过，见 A8）。
 
-**补充证据（本机开发库）**：本仓库本身即由该流程安装（`pnpm install` → `pnpm db:generate` →
-`pnpm db:migrate` → `pnpm dev`），`pnpm verify` 与 `pnpm test:e2e` 均在其上通过。
-
-**⚠️ 未完成的验证与原因（如实记录）**：本机尝试 `git clone` 到 `/tmp/pos-fresh` 与 `/Users/bing/pos-fresh`
-后执行 `pnpm install`，两处均报：
-
-```
-Progress: resolved 543, reused 543, downloaded 0, added 543
- ERR_PNPM_EIO  No such file or directory (os error 2)
-```
-
-`--ignore-scripts` 同样失败，说明不是某个包的生命周期脚本问题，而是本机 pnpm 在**全新
-node_modules 链接阶段**的环境问题（第一轮开发时也遇到过同类错误
-`ERR_PNPM_CODEBUDDY_BROKER_DENY: Brokered two-path operation is not allowed by file policy`，
-当时靠提权解决；本次提权后仍复现）。同一份 lockfile 在容器内安装成功，因此判定为**本机环境问题，
-不是项目缺陷**——但这也意味着「macOS 宿主机全新 clone 安装」这一条我**没有**亲自跑通，
-故此处只以容器内证据判定 PASS，并把这个缺口写明。
+**说明**：README §2 特意把 `pnpm db:generate` 单列为一步——`src/generated/prisma/` 不入库，漏了这步全新克隆必然失败。
+这一条本身就是早期踩坑后补上的。
 
 ### A2. 数据库空库迁移成功 — **PASS**
 
@@ -177,16 +180,24 @@ H 节中与 Phase 0 相关、已可判定的子项（仅作参考，不计入 A 
 4. 登录限速依赖 `X-Forwarded-For`，反向代理必须覆写该头（README §6.3 已给正确写法与错误写法对比）。
 5. `migrate` 镜像 1.12 GB（需保留完整 `node_modules` 跑 prisma CLI）；`app` 镜像 238 MB。
 6. 删除路由后 `pnpm typecheck` 可能因 `.next/dev/types/validator.ts` 残留引用而报错，`rm -rf .next/dev` 即可。
+7. **生产 SSR 的 500 响应体是空壳**：生产构建下服务端渲染抛错时，返回的是
+   `<html id="__next_error__">` 加空 body（约 7 KB），`error.tsx` 的内容靠客户端 JS 渲染。
+   真实浏览器表现正常（实测可见「页面没能正常显示 / 错误编号 / 重试」），
+   **禁用 JS 的客户端会看到空白页**。响应体不泄露任何信息（只有 `digest`），属可接受行为。
+8. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，
+   但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}` 结构。已实现的端点不受影响
+   （它们都经 `createRouteHandler` 归一）。Phase 1 加一个 `/api/[...notFound]` catch-all 统一。
 
 ## Phase 0 结论
 
-**READY（工程底座可用，可进入 Phase 1）**
+**READY WITH KNOWN ISSUES（工程底座可用，可进入 Phase 1；无阻塞项）**
 
 依据：
 - A 节 8 项全部 PASS，且每一项都有可复现的命令或文件级证据；
 - 质量门禁 `pnpm verify` 全绿（lint / typecheck / 89 单测 / 16 集成 / build），E2E 8 例全绿；
 - Docker 部署链路真实跑通，含"容器重建后数据保留"这一最容易被糊弄过去的一项；
 - 安全基线（CSRF 同源校验、Argon2id、会话摘要存储、限速、日志脱敏、错误响应不泄露内部信息）已落地并有单测/实测覆盖。
+- 上面 8 条已知限制均不构成阻塞：1–6 是能力缺失或环境适配，7–8 是 Next 默认行为，两者都不影响真实浏览器用户与已实现端点。
 
 **未覆盖**：B–G 全部业务功能、PWA/离线、AI、导入导出、依赖扫描、真实数据恢复演练——这些属于 Phase 1 及以后，
 本报告不对其做任何"应该没问题"的推断。

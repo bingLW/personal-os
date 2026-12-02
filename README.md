@@ -46,6 +46,19 @@ pnpm db:migrate
 pnpm dev            # http://localhost:3000
 ```
 
+> **如果第 1 步 `pnpm install` 报 `ERR_PNPM_EIO No such file or directory (os error 2)`**
+>
+> 这是 pnpm 从全局 store（如 `~/Library/pnpm/store/v3`）向项目目录建**硬链接**时被文件系统策略拒绝，
+> 不是依赖本身的问题（加 `--ignore-scripts` 同样失败即可佐证：与包的生命周期脚本无关）。
+> 改用复制模式即可，代价只是多占一点磁盘：
+>
+> ```bash
+> pnpm install --config.package-import-method=copy
+> ```
+>
+> 也可以一次性写进 `.npmrc`（`package-import-method=copy`）避免每次带参数。
+> 容器内安装不需要这个参数（Docker 的 `deps` 阶段用 `--frozen-lockfile` 直接成功）。
+
 ### 2.1 为什么必须手动 `pnpm db:generate`
 
 `src/generated/prisma/` 是 `prisma generate` 的产物且**不入库**，而 `typecheck` / `build` / `test` 都依赖它。全新克隆后不执行这一步，会看到 `Cannot find module '@/generated/prisma/client'`。
@@ -304,6 +317,8 @@ tests/              # unit / integration / e2e
 6. **删除路由后 `pnpm typecheck` 可能报错**：`next dev` 生成的 `.next/dev/types/validator.ts` 会残留已删路由的引用。执行 `rm -rf .next/dev` 或再跑一次 `pnpm dev` 即可。
 7. **E2E 用系统 Chrome**：`playwright.config.ts` 里 `channel: "chrome"`，不下载 chromium。没装 Chrome 的机器跑不了 `pnpm test:e2e`。
 8. **单用户、无注册、无找回密码**：这是设计约束，不是缺失。
+9. **生产 SSR 的 500 响应体是空壳**：生产构建下服务端渲染抛错时，返回的是 `<html id="__next_error__">` 加空 body（约 7 KB），`error.tsx` 的内容靠客户端 JS 渲染。真实浏览器表现正常，**禁用 JS 的客户端会看到空白页**。响应体不泄露任何信息（只有 `digest`），属可接受行为。
+10. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}`。已实现的端点不受影响（都经 `createRouteHandler` 归一）。Phase 1 加 `/api/[...notFound]` catch-all 统一。
 
 ## 11. 版本升级策略
 
