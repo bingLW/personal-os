@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 20:58 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `663c39c` — `feat(T18): WorkLog 服务、按用户时区日期范围与项目筛选查询` |
-| 提交总数 | 29（基线 `5279083` 起的全部提交） |
+| HEAD | `f65ae92` — `feat(T19): 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据）` |
+| 提交总数 | 31（截至 `f65ae92` 的全部提交） |
 | 工作区状态 | 干净（`git status` 无改动，无未跟踪文件） |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 7/12（T12–T18），剩余 T19–T23** |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 8/12（T12–T19），剩余 T20–T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `663c39c` 上实测：
+最近一次在 HEAD `f65ae92` 上实测（T19 收尾全量重跑）：
 
 | 项 | 结果 |
 |---|---|
@@ -87,7 +87,7 @@ pnpm db:status              # 迁移状态
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **7/12 完成**，见下表 |
+| Phase 1 | T12–T23 工作闭环 | **8/12 完成**，见下表 |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -104,7 +104,7 @@ pnpm db:status              # 迁移状态
 | T16 | Milestone 三日期独立服务与 API | 完成 | `ab55f3c` |
 | T17 | RAID 风险评分与人工覆盖服务/API | 完成 | `116e807` |
 | T18 | WorkLog 服务、按用户时区日期范围与项目筛选 | 完成 | `663c39c` |
-| **T19** | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | **进行中** | — |
+| T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` |
 | T20 | QuickCapture 服务与幂等 API | 待开始 | — |
 | T21 | 快速记录页面、收件箱与导航开放 | 待开始 | — |
 | T22 | Capture 转换确认流 | 待开始 | — |
@@ -118,7 +118,7 @@ pnpm db:status              # 迁移状态
 
 施工图 §9 有完整任务表（涉及文件、验收标准、依赖、优先级）。这里只列**开工必须知道的关键点**，细节请去读原文。
 
-### T19 — 工作管理 UI 整合（进行中）
+### T19 — 工作管理 UI 整合（已完成 `f65ae92`）
 
 - 新增三个页面：`src/app/(app)/work/milestones/page.tsx`、`raid/page.tsx`、`work-logs/page.tsx`
 - 新增组件：`MilestoneForm` / `RaidForm` / `WorkLogForm` / `RaidTypeBadge` / `RiskScoreBadge`
