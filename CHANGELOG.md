@@ -59,6 +59,14 @@
   日期变更与达成各写审计；归档项目创建里程碑返回 409
 - 8 例里程碑集成测试证明三日期独立性
 
+### Added（T17）
+
+- RAID 服务与 API：`GET/POST /api/raid`、`GET/PATCH /api/raid/{id}`、`POST /api/raid/{id}/close`；
+  四类记录、类型/状态/严重度/项目/关键词筛选；close 必带 closureNote 并写两条审计
+- 风险评分纯函数：仅 RISK 评分（`severity × likelihood`），其余三类一律 null；
+  落实 `riskScoreOverride Int?` —— 有覆盖时以它作为最终分，`basis` 写「人工调整」并保留 `formulaScore` 对照
+- 12 例评分单测 + 9 例 RAID 集成测试
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。
