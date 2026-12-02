@@ -1,0 +1,264 @@
+# Personal OS v0.1 — 开发交接文件
+
+| 项 | 内容 |
+|---|---|
+| 生成时间 | 2026-12-02 20:32 (UTC+8) |
+| 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
+| 分支 | `master` |
+| HEAD | `663c39c` — `feat(T18): WorkLog 服务、按用户时区日期范围与项目筛选查询` |
+| 提交总数 | 29（基线 `5279083` 起的全部提交） |
+| 工作区状态 | 干净（`git status` 无改动，无未跟踪文件） |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 7/12（T12–T18），剩余 T19–T23** |
+
+> 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
+> 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
+
+---
+
+## 1. 项目是什么
+
+Personal OS 是一个**个人单用户**的工作与生活管理 Web/PWA：
+
+- 桌面端：软件项目交付管理（Project / Task / Milestone / RAID / WorkLog）
+- 手机端：低摩擦快速记录（QuickCapture）+ 收件箱
+- 后续阶段：健身、学习、复盘（Phase 2），PWA 离线（Phase 3），AI 建议（Phase 4）
+
+它与另一个产品 **IELTS Learning OS 完全独立**（独立仓库、独立数据库、独立 Secret、独立部署），v0.1 不做任何数据共享。**不要**为了让代码"复用"去耦合两个项目。
+
+## 2. 技术栈定版（不要擅自升级）
+
+运行时：Node **v22.22.2**，pnpm **9.15.9**
+
+| 依赖 | 版本 |
+|---|---|
+| next | 16.4.6 |
+| react / react-dom | 19.3.1 |
+| typescript | 5.9.3 |
+| prisma / @prisma/client | 7.10.1 |
+| @prisma/adapter-better-sqlite3 | 7.10.1 |
+| zod | 4.6.7 |
+| @node-rs/argon2 | 2.2.2 |
+| tailwindcss | 4.3.5 |
+| vitest | 5.1.2 |
+| @playwright/test | 1.65.1 |
+| eslint | 10.16.0 |
+
+数据库：SQLite，开发库在 `~/.personal-os-data/personal-os.db`。
+
+**Next 16 / React 19 / Prisma 7 有 11 条已知兼容性陷阱**，清单在 `docs/architecture/phase0-design.md` §1.3。动这些框架相关代码前先读那一节，不要靠记忆写。
+
+## 3. 常用命令
+
+```bash
+pnpm dev                    # 开发服务器
+pnpm verify                 # 质量门禁：lint + typecheck + 单测 + 集成测试 + build
+pnpm test                   # 仅单测（vitest run）
+pnpm test:integration       # 仅集成测试（vitest.integration.config.ts）
+pnpm test:e2e               # Playwright E2E
+pnpm lint                   # eslint .
+pnpm typecheck              # tsc --noEmit
+pnpm db:migrate             # prisma migrate dev && prisma generate
+pnpm db:status              # 迁移状态
+```
+
+**单测和集成测试是两个不同的 vitest 配置**。直接用 `npx vitest run <集成测试路径>` 会报 "No test files found"，必须带 `--config vitest.integration.config.ts`。
+
+**每个任务收尾的硬门槛**：`pnpm lint && pnpm typecheck && pnpm test` 必须全绿；涉及集成测试的任务加 `pnpm test:integration`。
+
+## 4. 当前质量基线
+
+最近一次在 HEAD `663c39c` 上实测：
+
+| 项 | 结果 |
+|---|---|
+| `pnpm test`（单测） | **149 passed**，12 个文件 |
+| `pnpm test:integration` | **71 passed**，7 个文件 |
+| `pnpm lint` | 通过，无告警输出 |
+| `pnpm typecheck` | 通过，无错误 |
+| `pnpm build` | 通过 |
+| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` 8/8 通过；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
+
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6)。
+
+单元测试文件：`raid-score`(12) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
+
+## 5. 阶段进度总览
+
+| 阶段 | 范围 | 状态 |
+|---|---|---|
+| Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
+| Phase 1 | T12–T23 工作闭环 | **7/12 完成**，见下表 |
+| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
+| Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
+| Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
+
+### Phase 1 任务台账
+
+| 任务 | 内容 | 状态 | 提交 |
+|---|---|---|---|
+| T12 | 领域公共层 + Project 服务/API 最小闭环 | 完成 | `e9ef695` |
+| T13 | Project 页面、DataTable 与导航接入 | 完成 | `9e5ee44` |
+| T13 | 修复项目名链接触控目标至 44px | 完成 | `b5c33fe` |
+| T14 | Task 规则纯函数 + 服务 + API | 完成 | `186f878` |
+| T15 | Task 页面、三视图与逾期标识 | 完成 | `365dc8d` |
+| T16 | Milestone 三日期独立服务与 API | 完成 | `ab55f3c` |
+| T17 | RAID 风险评分与人工覆盖服务/API | 完成 | `116e807` |
+| T18 | WorkLog 服务、按用户时区日期范围与项目筛选 | 完成 | `663c39c` |
+| **T19** | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | **进行中** | — |
+| T20 | QuickCapture 服务与幂等 API | 待开始 | — |
+| T21 | 快速记录页面、收件箱与导航开放 | 待开始 | — |
+| T22 | Capture 转换确认流 | 待开始 | — |
+| T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
+
+> 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
+
+---
+
+## 6. 剩余任务（T19–T23）要点
+
+施工图 §9 有完整任务表（涉及文件、验收标准、依赖、优先级）。这里只列**开工必须知道的关键点**，细节请去读原文。
+
+### T19 — 工作管理 UI 整合（进行中）
+
+- 新增三个页面：`src/app/(app)/work/milestones/page.tsx`、`raid/page.tsx`、`work-logs/page.tsx`
+- 新增组件：`MilestoneForm` / `RaidForm` / `WorkLogForm` / `RaidTypeBadge` / `RiskScoreBadge`
+- 改造：`src/app/(app)/work/projects/[id]/page.tsx` 五个标签页全部接真实数据 + 明确空态（当前是占位假数据）
+- **风格模板是 T15 的 `tasks` 页**：`src/app/(app)/work/tasks/page.tsx` + `TaskForm.tsx` + `TaskRow.tsx` + `task-view-tabs.tsx`，不要另起一套
+- 服务层已全部就绪（milestone / raid / work-log / project / task），**直接注入调用，不要重写服务**
+- 移动端卡片化、桌面端表格（复用 `src/components/ui/DataTable.tsx`），断点策略与 tasks 页一致
+- 已有可复用 UI 组件（`src/components/ui/`，**先用这些，不要重复造**）：`DataTable` / `EmptyState`（空态直接用这个）/ `FilterBar`（筛选条）/ `StatusBadge` / `Card` / `Field` / `Input` / `Select` / `Button` / `Spinner` / `PageHeader`
+- 验收重点：里程碑三日期同屏三列（空值显示 `—`）；RAID 只有 RISK 显示评分与依据；关闭必须填 `closureNote`；360/390/430 无横向溢出；可点元素 ≥44px
+
+### T20 — QuickCapture 服务与幂等 API
+
+- 全新模块 `src/modules/capture/`（**当前完全不存在**，需从零创建：`schemas.ts`、`dto.ts`、`rules/idempotency.ts`）
+- **幂等是核心**：同一 `clientCaptureId` 连发两次 → DB 只有一行，第二次返回 200 + `created:false`；并发 `Promise.all` 两次也要保证只有一行（唯一索引兜底，捕获 Prisma `P2002` 后转为查询既有记录）
+- `clientCaptureId` 由**客户端 `crypto.randomUUID()` 生成**（决策 §12.2 第 6 条），不要改成服务端生成，Phase 3 离线幂等依赖它
+- 五领域枚举 + 5000 字上限；`rawText` 必须原样保存，**任何转换逻辑都不得改写原文**
+- 不写 `suggestionJson`（属 Phase 4）
+
+### T21 — 快速记录页面、收件箱与导航开放
+
+- `/capture` 输入框自动聚焦；390px 下单屏可见"原文 + 领域 + 保存"
+- 保存后文案是"**已保存**"，不是"待同步"（离线状态 Phase 3 才有）
+- 收件箱 `/inbox`：桌面表格 / 移动卡片
+- 同时把 `src/components/layout/nav-items.tsx` 里 `capture` 的 `href` 从 `null` 改成 `/capture`；健身/学习/复盘**保持 `null`**
+
+### T22 — Capture 转换确认流
+
+- `src/server/services/conversion-service.ts` + `POST /api/captures/[id]/convert`
+- 三种目标（WorkLog / Task / RAID）各能转一次，目标实体 `sourceCaptureId` 指向原 Capture
+- 第二次转换返回 **409**；事务失败时 Capture 仍是 DRAFT、`rawText` 不变（**不能丢原文**）
+- 写 `CAPTURE_CONVERTED` 审计；用户可关闭对话框不做任何写入
+
+### T23 — 今日总览 + 整体验收
+
+- 首页五个分区接真实数据（今日任务 / 到期事项 / 近期里程碑 / 需关注 RAID / 最近日志）
+- 空库时显示"暂无记录"，**不显示任何评分或进度条**
+- 新建 `tests/e2e/phase1-work.spec.ts`，跑通施工图 §8.3 的**八条链路**
+- 产出 `CHANGELOG.md` 更新 + `docs/architecture/phase1-acceptance-report.md`，逐条对应 04 号文档 B/C 两节，状态只能是 **PASS / FAIL / NOT RUN**
+- 硬性前置：`pnpm verify` 与 `pnpm test:e2e` 必须**实际执行**且通过。未执行的项写 NOT RUN，**不得写 PASS**
+
+---
+
+## 7. 不可违背的工程约定
+
+这些是 Phase 0/1 已经定下并反复验证过的，新代码必须沿用：
+
+| 约定 | 落点 |
+|---|---|
+| 服务层只抛 `AppError`，不新增错误码，业务冲突用现有 `CONFLICT` | `src/lib/errors/{app-error,error-codes}.ts` |
+| 统一响应包络 `ok(data, {meta})` / `fail()` | `src/lib/api/response.ts` |
+| 所有 Route Handler 走 `createRouteHandler` / `withOwner`，不裸写 `export async function GET` | `src/lib/api/handler.ts` |
+| 请求体一律 `readJsonBody(req)`，不手写 `req.json()` | `src/lib/api/request.ts` |
+| 审计统一 `auditService.record()`；新增动作要先扩 `AUDIT_ACTIONS` 常量 | `src/server/audit/audit-service.ts` |
+| 日期时区一律走 `@/lib/dates`，**禁止直接用本机时区 API**（`new Date().getHours()`、`toLocaleDateString()` 等） | `src/lib/dates/*` |
+| 分页统一用 `src/lib/pagination.ts`，pageSize 必须有上限钳制 | `src/lib/pagination.ts` |
+| 前端请求走 `src/lib/api/client.ts`（已扩展 GET/DELETE） | 同上 |
+| 导航诚实性：未实现的路由 `href` 必须是 `null`，渲染成 `aria-disabled`，**绝不给会 404 的链接** | `src/components/layout/nav-items.tsx` |
+| 空态统一用 `EmptyState`，筛选条优先用 `FilterBar`，列表优先用 `DataTable` | `src/components/ui/` |
+| **不改 `prisma/schema.prisma`，不加 migration**（Phase 1 全程） | 见 §9 说明 |
+| 表单校验以后端 zod 为唯一事实源，前端只展示服务端返回的 `fieldErrors` | — |
+| 触控目标 ≥44px，360/390/430px 无横向溢出 | — |
+
+---
+
+## 8. 已知限制与坑（踩过就别再踩）
+
+### 8.1 Phase 0 遗留的 8 条（全部不阻塞，原文见 `phase0-acceptance-report.md` 已知限制节）
+
+1. `AUTH_SECRET` 非法时 Next 仍先打印 `✓ Ready` 再退出（框架内部顺序，应用侧改不了；可保证退出码 1、拿不到 200）
+2. 主题偏好已入库但界面不切换（Phase 1 未做配色切换）
+3. 修改密码只有 API，没有页面入口
+4. 登录限速依赖 `X-Forwarded-For`，反向代理必须覆写该头
+5. `migrate` 镜像 1.12 GB，`app` 镜像 238 MB
+6. 删除路由后 `pnpm typecheck` 可能因 `.next/dev/types/validator.ts` 残留引用报错 → `rm -rf .next/dev`
+7. 生产 SSR 的 500 响应体是空壳（`__next_error__` + 空 body），浏览器正常，禁 JS 客户端空白
+8. **未实现的 API 路径返回 HTML 404 而非统一包络** → 本可用 `/api/[...notFound]` catch-all 解决，**Phase 1 明确不做**，留到后续
+
+### 8.2 环境与工具坑
+
+- **集成测试必须带 `--config vitest.integration.config.ts`**，否则报 "No test files found"
+- **远端仓库是 SHA-256 object format**，本地若为 SHA-1，push 会报 `receiving end does not support this repository's hash algorithm`。当前本地与远端**均为 sha256**，已解决。旧 SHA-1 的 `.git` 备份在 `/tmp/pos-sha1-backup.git`（临时目录，可能已被清理）
+- **开发库 `~/.personal-os-data/personal-os.db` 是真实数据，集成测试与手工验证一律用临时库**（`DATABASE_URL` 指向 `/tmp/` 下新建文件）
+- `pnpm dev` 与 `pnpm build` 不要同时跑，`.next` 会打架
+
+### 8.3 业务语义坑
+
+- **里程碑三日期互不覆盖**：`plannedAt` 一旦写入绝不因改 `forecastAt` 而变；`completedAt` 只由 `complete()` 写
+- **逾期判定只做 UTC 时刻比较**，时区只作用于两处：用户输入日期转时刻（`endOfLocalDayUtc`）、"今天到期"的日范围（`localDayRange`）。不要把时区逻辑塞进 `isTaskOverdue`
+- **Task 重开时 `completedAt` 清空**，旧值留在 `AuditEvent`（决策 §12.2 第 3 条）
+- **子任务只允许一层**（决策 §12.2 第 2 条）
+- **RAID 评分不允许直接输入任意分数**：只能通过改 `severity`/`likelihood` 调整，DTO 的 `basis` 展示计算依据（冲突 C1）
+- **WorkLog 不提供 DELETE 端点**（表无 `archivedAt`，冲突 C4）
+- **项目归档后不支持恢复**（决策 §12.2 第 7 条）
+- Prisma SQLite 不支持 `mode: "insensitive"`，英文搜索大小写敏感（冲突 C6），中文不受影响
+- `MeetingNote` / `Deliverable` / `ChangeRecord` 三表 **本阶段不建、不迁移**
+
+---
+
+## 9. 为什么 Phase 1 不改 schema
+
+施工图 §0.3 已定：**现有 19 张表足以支撑全部 P0 规则**，不加 migration。
+
+唯一发现的语义缺口是 RAID 风险评分手动覆盖（冲突 C1），默认解法是"通过调 severity/likelihood 间接调分"，不改表。
+
+如果**将来**确实要支持用户输入任意分数，最小改动是加 `riskScoreOverride Int?` 一列 + 一次 additive migration，涉及 service / DTO / 测试共 4 处。这需要拍板，**不要自行决定动 schema**。
+
+其余待拍板事项（7 条）见施工图 §12.2，都有默认建议且不阻塞开工。
+
+---
+
+## 10. 接手步骤建议
+
+新会话 / 新客户端接手时，按这个顺序：
+
+1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
+2. `pnpm install`（若 `node_modules` 不存在）
+3. 跑一次 `pnpm verify` 建立基线，确认 149 单测 + 71 集成全绿
+4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**（剩余任务）、**§4 UI 规范**、**§8.3 E2E 八条链路**、**§12 风险与冲突**
+5. 从**当前最小未完成任务**开工（见 §5 台账），一次只做一个 T 编号，做完即提交
+6. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
+
+**验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。T23 的验收报告里每个 PASS 都必须有可复现证据。
+
+---
+
+## 11. 文档索引
+
+| 文档 | 用途 |
+|---|---|
+| `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
+| `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
+| `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
+| `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
+| `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |
+| `docs/product/03_Personal_OS_v0.1_AI_Agent_Development_Prompt.md` | AI 协作提示词约定 |
+| `docs/product/04_Personal_OS_v0.1_Acceptance_Checklist.md` | 验收清单（Phase 1 对应 B/C 两节） |
+| `docs/architecture/class-diagram.mermaid` / `sequence-diagram.mermaid` | 领域模型与关键时序 |
+| `CHANGELOG.md` | 版本变更记录 |
+| `README.md` | 安装、环境变量、Docker 部署、反向代理写法 |
+
+---
+
+_本文档在每次任务完成后更新 §2 的 HEAD、§4 的质量基线、§5 的任务台账。其余章节在架构决策变化时才改。_
