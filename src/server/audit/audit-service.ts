@@ -2,13 +2,33 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/server/db/client";
 
-/** 认证类审计动作（phase0-design.md §11.10）。Phase 1 的业务状态变更沿用同一 service。 */
+/**
+ * 全项目审计动作（phase0-design.md §11.10 + phase1-design.md §10）。
+ *
+ * 只追加字符串，不改 schema。Phase 1 的业务状态变更沿用同一 service，
+ * 这样"关键操作可追溯"只查一张 `audit_event`。
+ */
 export const AUDIT_ACTIONS = [
+  // Phase 0：认证
   "OWNER_CREATED",
   "LOGIN_SUCCEEDED",
   "LOGIN_FAILED",
   "PASSWORD_CHANGED",
   "LOGOUT",
+  // Phase 1：Project（T12）
+  "PROJECT_STATUS_CHANGED",
+  "PROJECT_ARCHIVED",
+  // Phase 1：Task（T14）
+  "TASK_STATUS_CHANGED",
+  "TASK_ARCHIVED",
+  // Phase 1：Milestone（T16）
+  "MILESTONE_DATE_CHANGED",
+  "MILESTONE_COMPLETED",
+  // Phase 1：RAID（T17）
+  "RAID_STATUS_CHANGED",
+  "RAID_CLOSED",
+  // Phase 1：Capture 转换（T22）
+  "CAPTURE_CONVERTED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

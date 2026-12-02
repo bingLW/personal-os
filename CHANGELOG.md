@@ -4,6 +4,24 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 1
+
+### Added（T12）
+
+- 领域公共层：`src/lib/pagination.ts`（`pageSize` 上限 100、strict query）、`ServiceContext`
+  （owner 时区 + 可注入 Prisma / 时钟 / 审计写入器）、工作领域枚举与中文标签、共享 Zod 片段
+- Project 垂直切片：`GET/POST /api/projects`、`GET/PATCH /api/projects/{id}`、
+  `POST /api/projects/{id}/archive`；归档只改状态与 `archivedAt`，不级联子实体
+- 审计动作补齐 Phase 1 全部 10 项（T12 使用 `PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`）
+- 客户端请求扩展 `getJson<T>()` / `deleteJson()`；分页 `meta` 可直接读取；
+  401 文案按请求方法区分（登录失败 vs 会话失效），**不新增错误码**
+
+### Changed（T12，数据库）
+
+- **additive migration** `20261202103929_add_raid_risk_score_override`：
+  `RaidItem` 增加可空列 `riskScoreOverride Int?`，用于 PRD §5.3.4 要求的人工评分覆盖。
+  仅 `ALTER TABLE ADD COLUMN`，未 reset、未删表、未改其它字段；表数仍为 19。
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。

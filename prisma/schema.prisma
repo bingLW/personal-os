@@ -190,6 +190,8 @@ model RaidItem {
   severity           String?
   // likelihood: LOW | MEDIUM | HIGH
   likelihood         String?
+  /** 人工评分覆盖：PRD §5.3.4 允许在依据评分之外手动调整（Phase 1 T12 additive）。 */
+  riskScoreOverride  Int?
   ownerLabel         String?
   // status: OPEN | IN_PROGRESS | WAITING_EXTERNAL | MITIGATED | CLOSED | ACCEPTED
   status             String        @default("OPEN")
