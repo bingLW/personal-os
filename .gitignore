@@ -33,3 +33,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# 工作区数据（WorkBuddy 记忆与任务缓存，不纳入版本库）
+.workbuddy/
