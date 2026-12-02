@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:40 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:45 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `27dea25` — `test: 修正 Phase 0 导航诚实性过期断言` |
-| 提交总数 | 39（截至 `27dea25` 的全部提交） |
-| 工作区状态 | 干净（`git status` 无改动；T20 代码与 E2E 断言修复均已提交） |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 9/12（T12–T20），剩余 T21–T23** |
+| HEAD | `dc87798` — `feat(T21): 快速记录页面、收件箱与导航开放` |
+| 提交总数 | 41（截至 `dc87798` 的全部提交） |
+| 工作区状态 | T21 代码已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 10/12（T12–T21），剩余 T22–T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `27dea25` 上实测（T20 收尾 + E2E 断言修复后全量重跑）：
+最近一次在 HEAD `dc87798` 上实测（T21 收尾全量重跑，含 E2E）：
 
 | 项 | 结果 |
 |---|---|
@@ -76,7 +76,7 @@ pnpm db:status              # 迁移状态
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过 |
-| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**（`27dea25` 修正过期导航断言后连续两次全绿）；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
+| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**（T21 开放「快速记录」链接后同步更新导航断言，仍全绿）；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
 
 集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9)。
 
@@ -87,7 +87,7 @@ pnpm db:status              # 迁移状态
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **9/12 完成**，见下表 |
+| Phase 1 | T12–T23 工作闭环 | **10/12 完成**，见下表 |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -106,7 +106,7 @@ pnpm db:status              # 迁移状态
 | T18 | WorkLog 服务、按用户时区日期范围与项目筛选 | 完成 | `663c39c` |
 | T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` / `cbaa750` / `d18f4e2`（修正） |
 | T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
-| T21 | 快速记录页面、收件箱与导航开放 | 待开始 | — |
+| T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
 | T22 | Capture 转换确认流 | 待开始 | — |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
 
@@ -137,7 +137,7 @@ pnpm db:status              # 迁移状态
 - 五领域枚举 + 5000 字上限；`rawText` 必须原样保存，**任何转换逻辑都不得改写原文**
 - 不写 `suggestionJson`（属 Phase 4）
 
-### T21 — 快速记录页面、收件箱与导航开放
+### T21 — 快速记录页面、收件箱与导航开放（已完成 `dc87798`）
 
 - `/capture` 输入框自动聚焦；390px 下单屏可见"原文 + 领域 + 保存"
 - 保存后文案是"**已保存**"，不是"待同步"（离线状态 Phase 3 才有）
