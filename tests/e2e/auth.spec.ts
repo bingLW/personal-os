@@ -85,14 +85,18 @@ test("导航诚实性：未实现模块不是链接", async ({ page }) => {
   await expect(sidebar.getByRole("link", { name: "今日" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "设置" })).toBeVisible();
 
-  // 「工作」自 T13 起是真实链接 /work/projects，不再列入未实现项；这里正向断言其 href。
+  // 「工作」自 T13 起是真实链接 /work/projects，「快速记录」自 T21 起是真实链接 /capture。
   await expect(sidebar.getByRole("link", { name: "工作", exact: true })).toHaveAttribute(
     "href",
     "/work/projects",
   );
+  await expect(sidebar.getByRole("link", { name: "快速记录", exact: true })).toHaveAttribute(
+    "href",
+    "/capture",
+  );
 
-  // 未实现的 4 项只能是 aria-disabled 的 span，绝不能是 <a>/<Link>
-  for (const label of ["快速记录", "健身", "学习", "复盘"]) {
+  // 未实现的 3 项只能是 aria-disabled 的 span，绝不能是 <a>/<Link>
+  for (const label of ["健身", "学习", "复盘"]) {
     await expect(sidebar.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     await expect(sidebar.locator('[aria-disabled="true"]', { hasText: label })).toBeVisible();
   }

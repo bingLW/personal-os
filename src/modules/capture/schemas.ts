@@ -13,6 +13,13 @@ import { isoDateTimeSchema } from "@/modules/work/schemas/common";
 export const CAPTURE_STATUSES = ["DRAFT", "PENDING_TRIAGE", "CONFIRMED", "ARCHIVED"] as const;
 export type CaptureStatus = (typeof CAPTURE_STATUSES)[number];
 
+export const CAPTURE_STATUS_LABELS: Record<CaptureStatus, string> = {
+  DRAFT: "草稿",
+  PENDING_TRIAGE: "待整理",
+  CONFIRMED: "已确认",
+  ARCHIVED: "已归档",
+};
+
 export const CAPTURE_SOURCES = ["WEB", "PWA_OFFLINE", "IMPORT", "AI_CONVERTED"] as const;
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 

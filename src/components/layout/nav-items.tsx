@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  * `<span aria-disabled>`，**绝不能**是 `<a>` / `<Link>`。一个点了 404 的链接
  * 比一个明确标注"未实现"的占位更糟：前者让人以为功能存在，只是坏了。
  *
- * Phase 1 T13 起「工作」指向 `/work/projects`；快速记录（T21）仍为 null；
+ * Phase 1 T13 起「工作」指向 `/work/projects`，T21 起「快速记录」指向 `/capture`；
  * 健身 / 学习 / 复盘属 Phase 2，保持 null。
  */
 
@@ -47,7 +47,7 @@ export const UPCOMING_PHASE_LABEL = UNIMPLEMENTED_HINT.replace(" 提供", "");
 /** 桌面侧边栏的完整导航（顺序即展示顺序）。 */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", label: "今日", href: "/dashboard", icon: "today" },
-  { key: "capture", label: "快速记录", href: null, icon: "capture" },
+  { key: "capture", label: "快速记录", href: "/capture", icon: "capture" },
   { key: "work", label: "工作", href: "/work/projects", icon: "work" },
   { key: "fitness", label: "健身", href: null, icon: "fitness" },
   { key: "learning", label: "学习", href: null, icon: "learning" },
