@@ -22,9 +22,10 @@ type ProjectOption = { id: string; label: string };
 /**
  * 新建 RAID。
  *
- * 冲突 C1：界面**没有**风险分数输入框。分数只能由严重度 × 可能性算出，
- * 想调分就调这两项；`basis` 由服务端 DTO 给出并在列表中展示。
- * 非 RISK 不渲染 likelihood，也不把它写进请求体。
+ * 风险分默认由严重度 × 可能性算出；代码已拍板支持人工覆盖（schema 的
+ * riskScoreOverride，1–12），因此 RISK 表单提供人工评分输入，最终 score / band /
+ * basis 一律由服务端 DTO 计算并展示。非 RISK 不渲染 likelihood / 人工评分，
+ * 也不把它们写进请求体。
  */
 export function RaidForm({
   projects,
@@ -41,6 +42,7 @@ export function RaidForm({
   const [projectId, setProjectId] = useState(initialProjectId);
   const [severity, setSeverity] = useState<string>("MEDIUM");
   const [likelihood, setLikelihood] = useState<string>("MEDIUM");
+  const [riskScoreOverride, setRiskScoreOverride] = useState("");
   const [ownerLabel, setOwnerLabel] = useState("");
   const [targetLocalDate, setTargetLocalDate] = useState("");
   const [description, setDescription] = useState("");
@@ -70,6 +72,10 @@ export function RaidForm({
     if (projectId !== "") body.projectId = projectId;
     if (severity !== "") body.severity = severity;
     if (isRisk && likelihood !== "") body.likelihood = likelihood;
+    if (isRisk && riskScoreOverride.trim() !== "") {
+      // 传整数即可；越界值交给服务端 zod 返回 fieldErrors，不在前端另写校验规则。
+      body.riskScoreOverride = Number.parseInt(riskScoreOverride, 10);
+    }
     if (ownerLabel.trim() !== "") body.ownerLabel = ownerLabel.trim();
     const targetResolutionAt = toIso(targetLocalDate);
     if (targetResolutionAt !== null) body.targetResolutionAt = targetResolutionAt;
@@ -89,6 +95,7 @@ export function RaidForm({
     }
 
     setTitle("");
+    setRiskScoreOverride("");
     setOwnerLabel("");
     setTargetLocalDate("");
     setDescription("");
@@ -173,6 +180,27 @@ export function RaidForm({
         )}
       </Field>
 
+      {isRisk ? (
+        <Field
+          label="人工评分覆盖"
+          hint="可选，1–12；留空用严重度 × 可能性"
+          error={fieldErrors.riskScoreOverride?.[0]}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              type="number"
+              min={1}
+              max={12}
+              step={1}
+              value={riskScoreOverride}
+              onChange={(event) => setRiskScoreOverride(event.target.value)}
+              placeholder="例如：8"
+            />
+          )}
+        </Field>
+      ) : null}
+
       <Field label="责任方" hint="可选" error={fieldErrors.ownerLabel?.[0]}>
         {(control) => (
           <Input
@@ -223,7 +251,7 @@ export function RaidForm({
       </div>
 
       <p className="text-ink-subtle text-xs sm:col-span-2">
-        风险评分 = 严重度 × 可能性。没有分数输入框：调整评分依据即调整评分；评分公式与依据由服务端计算后展示。
+        风险评分默认为严重度 × 可能性；「风险」可在 1–12 内人工覆盖。最终分数、档位与依据由服务端计算后展示，其它三类不显示评分。
       </p>
 
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

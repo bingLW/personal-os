@@ -7,19 +7,21 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { postJson, type FieldErrors } from "@/lib/api/client";
-import { isValidLocalDate, localTimeToUtc } from "@/lib/dates";
+import { isValidLocalDate } from "@/lib/dates";
 import {
   MILESTONE_STATUSES,
   MILESTONE_STATUS_LABELS,
 } from "@/modules/work/enums";
+import { endOfLocalDayUtc } from "@/modules/work/rules/task-overdue";
 
 type ProjectOption = { id: string; label: string };
 
 /**
  * 新建里程碑。
  *
- * 三个日期都是独立的 `type="date"` 输入：按用户设置页时区取当天零点转成带时区的 ISO
- * 时刻交给服务端。`completedAt` 不在这里写入，只能通过行内的「标记达成」操作写。
+ * 三个日期都是独立的 `type="date"` 输入：复用 `endOfLocalDayUtc` 按用户时区把当天
+ * 23:59:59.999 转成带时区的 ISO 时刻交给服务端。`completedAt` 不在这里写入，
+ * 只能通过行内的「标记达成」操作写。
  * 校验文案全部来自服务端 `fieldErrors`，前端不自带一套 zod。
  */
 export function MilestoneForm({
@@ -45,7 +47,7 @@ export function MilestoneForm({
   const [busy, setBusy] = useState(false);
 
   function toIso(localDate: string): string | null {
-    return isValidLocalDate(localDate) ? localTimeToUtc(localDate, 0, timeZone).toISOString() : null;
+    return isValidLocalDate(localDate) ? endOfLocalDayUtc(localDate, timeZone).toISOString() : null;
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {

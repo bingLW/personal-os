@@ -7,9 +7,10 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { patchJson, postJson, type FieldErrors } from "@/lib/api/client";
-import { isValidLocalDate, localTimeToUtc } from "@/lib/dates";
+import { isValidLocalDate } from "@/lib/dates";
 import type { MilestoneDto } from "@/modules/work/dto/milestone";
 import { MILESTONE_STATUS_LABELS, type MilestoneStatus } from "@/modules/work/enums";
+import { endOfLocalDayUtc } from "@/modules/work/rules/task-overdue";
 
 const STATUS_TONES: Record<MilestoneStatus, StatusTone> = {
   NOT_STARTED: "neutral",
@@ -34,7 +35,7 @@ function MilestoneActions({ milestone, timeZone }: { milestone: MilestoneDto; ti
   const [busy, setBusy] = useState(false);
 
   function toIso(localDate: string): string | null {
-    return isValidLocalDate(localDate) ? localTimeToUtc(localDate, 0, timeZone).toISOString() : null;
+    return isValidLocalDate(localDate) ? endOfLocalDayUtc(localDate, timeZone).toISOString() : null;
   }
 
   async function saveForecast(event: React.FormEvent<HTMLFormElement>): Promise<void> {

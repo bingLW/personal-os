@@ -14,7 +14,6 @@ import { WorkLogRow } from "@/components/work/WorkLogRow";
 import { projectStatusLabel, projectStatusTone } from "@/components/work/project-status";
 import { formatInTimeZone } from "@/lib/dates";
 import { isAppError } from "@/lib/errors/app-error";
-import { paginationSchema } from "@/lib/pagination";
 import type { MilestoneDto } from "@/modules/work/dto/milestone";
 import type { RaidItemDto } from "@/modules/work/dto/raid";
 import type { TaskDto } from "@/modules/work/dto/task";
@@ -58,26 +57,11 @@ function resolveTab(value: string | string[] | undefined): TabKey {
   return TABS.find((tab) => tab.key === value)?.key ?? "overview";
 }
 
-/** `tab` 属于页面状态，交给领域 query schema 之前必须剔除。 */
-function collectQueryParams(
-  raw: Record<string, string | string[] | undefined>,
-): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (key !== "tab" && typeof value === "string") {
-      result[key] = value;
-    }
-  }
-  return result;
-}
-
-function resolvePagination(raw: Record<string, string>): { page: number; pageSize: number } {
-  const parsed = paginationSchema.safeParse({
-    page: raw.page === undefined ? 1 : raw.page,
-    pageSize: raw.pageSize === undefined ? 20 : raw.pageSize,
-  });
-  return parsed.success ? parsed.data : { page: 1, pageSize: 20 };
-}
+/**
+ * 施工图 §11：项目详情的子列表各 take 5，不做深层 include，也不另起分页体系。
+ * 完整列表通过页脚链接跳到对应页面（带 projectId 筛选）。
+ */
+const DETAIL_LIST_PAGE_SIZE = 5;
 
 /** DTO 里的时间都是 UTC ISO 字符串；展示统一走 `@/lib/dates` + owner 时区。 */
 function showInstant(value: string | null, timeZone: string): string {
@@ -98,8 +82,6 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   const { id } = await params;
   const rawParams = await searchParams;
   const tab = resolveTab(rawParams.tab);
-  const queryParams = collectQueryParams(rawParams);
-  const pagination = resolvePagination(queryParams);
   const timeZone = owner.timezone;
   const ctx = createOwnerContext(timeZone);
 
@@ -122,8 +104,8 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
             projectId: detail.id,
             view: "all",
             includeArchived: false,
-            page: pagination.page,
-            pageSize: pagination.pageSize,
+            page: 1,
+            pageSize: DETAIL_LIST_PAGE_SIZE,
             timeZone,
             weekStartsOn: preferences?.weekStartsOn,
           },
@@ -133,29 +115,42 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   const milestonesPage =
     tab === "milestones"
       ? await milestoneService.list(
-          { projectId: detail.id, page: pagination.page, pageSize: pagination.pageSize },
+          { projectId: detail.id, page: 1, pageSize: DETAIL_LIST_PAGE_SIZE },
           ctx,
         )
       : null;
   const raidPage =
     tab === "raid"
       ? await raidService.list(
-          { projectId: detail.id, page: pagination.page, pageSize: pagination.pageSize },
+          { projectId: detail.id, page: 1, pageSize: DETAIL_LIST_PAGE_SIZE },
           ctx,
         )
       : null;
   const workLogsPage =
     tab === "work-logs"
       ? await workLogService.list(
-          { projectId: detail.id, page: pagination.page, pageSize: pagination.pageSize },
+          { projectId: detail.id, page: 1, pageSize: DETAIL_LIST_PAGE_SIZE },
           ctx,
         )
       : null;
 
   const projectOptions = [{ id: detail.id, label: detail.name }];
+  const fullListHref: Record<Exclude<TabKey, "overview">, string> = {
+    tasks: `/work/tasks?projectId=${detail.id}`,
+    milestones: `/work/milestones?projectId=${detail.id}`,
+    raid: `/work/raid?projectId=${detail.id}`,
+    "work-logs": `/work/work-logs?projectId=${detail.id}`,
+  };
 
-  function pageHref(nextTab: TabKey, page: number): string {
-    return `/work/projects/${detail.id}?tab=${nextTab}&page=${page}`;
+  function fullListLink(tabKey: Exclude<TabKey, "overview">) {
+    return (
+      <Link
+        href={fullListHref[tabKey]}
+        className="text-accent inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+      >
+        查看完整列表 →
+      </Link>
+    );
   }
 
   const taskColumns: readonly DataTableColumn<TaskDto>[] = [
@@ -384,15 +379,14 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       {tab === "tasks" && tasksPage !== null ? (
         <Card
           title="任务"
-          description={`共 ${detail.counts.tasks} 条；状态可直接在行内更改，完成时间由服务端写入。`}
+          description={`共 ${detail.counts.tasks} 条，下面最多展示最近 5 条；状态可直接在行内更改。`}
+          footer={fullListLink("tasks")}
         >
           <DataTable
             columns={taskColumns}
             rows={tasksPage.items}
             rowKey={(task) => task.id}
-            caption="本项目任务"
-            meta={tasksPage.meta}
-            pageHref={(page) => pageHref("tasks", page)}
+            caption="本项目任务（最近 5 条）"
             renderMobileCard={(task) => (
               <TaskRow
                 task={task}
@@ -412,15 +406,14 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       {tab === "milestones" && milestonesPage !== null ? (
         <Card
           title="里程碑"
-          description="计划 / 预测 / 实际三个日期相互独立，修改预测不会覆盖计划。"
+          description="最多展示最近 5 条；计划 / 预测 / 实际三个日期相互独立，修改预测不会覆盖计划。"
+          footer={fullListLink("milestones")}
         >
           <DataTable
             columns={milestoneColumns}
             rows={milestonesPage.items}
             rowKey={(milestone) => milestone.id}
-            caption="本项目里程碑"
-            meta={milestonesPage.meta}
-            pageHref={(page) => pageHref("milestones", page)}
+            caption="本项目里程碑（最近 5 条）"
             renderMobileCard={(milestone) => (
               <MilestoneRow milestone={milestone} timeZone={timeZone} variant="card" projectName={detail.name} />
             )}
@@ -435,14 +428,16 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       ) : null}
 
       {tab === "raid" && raidPage !== null ? (
-        <Card title="RAID" description="风险 / 假设 / 问题 / 依赖四类记录；关闭需填写说明。">
+        <Card
+          title="RAID"
+          description="最多展示最近 5 条；风险 / 假设 / 问题 / 依赖四类记录，关闭需填写说明。"
+          footer={fullListLink("raid")}
+        >
           <DataTable
             columns={raidColumns}
             rows={raidPage.items}
             rowKey={(item) => item.id}
-            caption="本项目 RAID"
-            meta={raidPage.meta}
-            pageHref={(page) => pageHref("raid", page)}
+            caption="本项目 RAID（最近 5 条）"
             renderMobileCard={(item) => <RaidRow item={item} variant="card" projectName={detail.name} />}
             emptyState={
               <EmptyState title="暂无 RAID 记录" description="这个项目还没有风险类记录，可在「RAID」页新建。" />
@@ -452,14 +447,16 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       ) : null}
 
       {tab === "work-logs" && workLogsPage !== null ? (
-        <Card title="工作日志" description={`共 ${detail.counts.workLogs} 条，按发生日期倒序分页展示。`}>
+        <Card
+          title="工作日志"
+          description={`共 ${detail.counts.workLogs} 条，下面最多展示最近 5 条；完整列表见页脚链接。`}
+          footer={fullListLink("work-logs")}
+        >
           <DataTable
             columns={workLogColumns}
             rows={workLogsPage.items}
             rowKey={(log) => log.id}
-            caption="本项目工作日志"
-            meta={workLogsPage.meta}
-            pageHref={(page) => pageHref("work-logs", page)}
+            caption="本项目工作日志（最近 5 条）"
             renderMobileCard={(log) => (
               <WorkLogRow log={log} projects={projectOptions} timeZone={timeZone} variant="card" projectName={detail.name} />
             )}

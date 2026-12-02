@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { patchJson, postJson, type FieldErrors } from "@/lib/api/client";
@@ -40,6 +41,9 @@ function RaidActions({ item }: { item: RaidItemDto }) {
   const router = useRouter();
   const [severity, setSeverity] = useState<string>(item.severity ?? "MEDIUM");
   const [likelihood, setLikelihood] = useState<string>(item.likelihood ?? "MEDIUM");
+  const [riskScoreOverride, setRiskScoreOverride] = useState(
+    item.riskScoreOverride === null ? "" : String(item.riskScoreOverride),
+  );
   const [closureNote, setClosureNote] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
@@ -54,9 +58,13 @@ function RaidActions({ item }: { item: RaidItemDto }) {
     if (busy) {
       return;
     }
-    const body: Record<string, string> = { severity };
+    const body: Record<string, unknown> = { severity };
     if (isRisk) {
       body.likelihood = likelihood;
+      // 留空表示不改动人工评分（PATCH 是局部更新）；越界值交给服务端 zod 报错。
+      if (riskScoreOverride.trim() !== "") {
+        body.riskScoreOverride = Number.parseInt(riskScoreOverride, 10);
+      }
     }
     setBusy(true);
     setError("");
@@ -102,7 +110,7 @@ function RaidActions({ item }: { item: RaidItemDto }) {
       <div className="border-border bg-surface mt-2 w-[min(22rem,calc(100vw-4rem))] max-w-full space-y-4 rounded-lg border p-3">
         {isClosed ? null : (
           <form className="space-y-2" onSubmit={saveBasis}>
-            <p className="text-ink-subtle text-xs">调整评分依据（不是直接输入分数）</p>
+            <p className="text-ink-subtle text-xs">调整严重度 / 可能性，或设置 1–12 的人工评分</p>
             <Field label="严重度" error={fieldErrors.severity?.[0]}>
               {(control) => (
                 <Select {...control} value={severity} onChange={(event) => setSeverity(event.target.value)}>
@@ -124,6 +132,25 @@ function RaidActions({ item }: { item: RaidItemDto }) {
                       </option>
                     ))}
                   </Select>
+                )}
+              </Field>
+            ) : null}
+            {isRisk ? (
+              <Field
+                label="人工评分覆盖"
+                hint="可选，1–12；留空表示不改动当前评分"
+                error={fieldErrors.riskScoreOverride?.[0]}
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    type="number"
+                    min={1}
+                    max={12}
+                    step={1}
+                    value={riskScoreOverride}
+                    onChange={(event) => setRiskScoreOverride(event.target.value)}
+                  />
                 )}
               </Field>
             ) : null}
