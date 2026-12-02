@@ -70,7 +70,7 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
       render: (project) => (
         <Link
           href={`/work/projects/${project.id}`}
-          className="text-accent font-medium underline underline-offset-4"
+          className="text-accent inline-flex min-h-11 items-center font-medium underline underline-offset-4"
         >
           {project.name}
         </Link>
@@ -162,7 +162,7 @@ export default async function ProjectsPage({ searchParams }: PageProps) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <Link
                 href={`/work/projects/${project.id}`}
-                className="text-accent min-w-0 break-words font-medium underline underline-offset-4"
+                className="text-accent inline-flex min-h-11 min-w-0 items-center break-words font-medium underline underline-offset-4"
               >
                 {project.name}
               </Link>
