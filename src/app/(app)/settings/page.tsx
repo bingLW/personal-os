@@ -1,17 +1,29 @@
+import { PreferencesForm } from "@/components/settings/PreferencesForm";
 import { Card } from "@/components/ui/Card";
+import { ensureTimeZoneOption, formatInTimeZone, listTimeZones } from "@/lib/dates";
 import { requireOwner } from "@/server/auth/current-owner";
+import { settingsService } from "@/server/services/settings-service";
 
 /** 依赖会话与数据库状态，禁止静态预渲染。 */
 export const dynamic = "force-dynamic";
 
 /**
- * 设置页骨架（T07）。
+ * 设置页：账户只读信息 + 偏好表单（T08 接入 `/api/settings`）。
  *
- * 本阶段只做**只读展示**：时区 / 周起始日 / 主题 / 语言都能看到，但还不能改。
- * 可编辑的表单与 `/api/settings` 由 T08 接入。
+ * 时区候选由**服务端**用 `Intl.supportedValuesOf("timeZone")` 生成后作为 prop 下传：
+ * 客户端与服务端可能持有不同版本的 tzdata，让服务端做唯一权威更安全。
  */
 export default async function SettingsPage() {
   const owner = await requireOwner();
+  const { account, preferences } = await settingsService.getAccount(owner.id);
+
+  const timeZoneOptions = ensureTimeZoneOption(listTimeZones(), preferences.timezone);
+  const createdAtText = formatInTimeZone(
+    new Date(account.createdAtIso),
+    preferences.timezone,
+    { dateStyle: "long" },
+    preferences.locale,
+  );
 
   return (
     <div className="space-y-6">
@@ -23,15 +35,17 @@ export default async function SettingsPage() {
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
           <div className="space-y-1">
             <dt className="text-ink-subtle">邮箱</dt>
-            <dd className="text-ink font-medium break-all">{owner.email}</dd>
+            <dd className="text-ink font-medium break-all">{account.email}</dd>
           </div>
           <div className="space-y-1">
-            <dt className="text-ink-subtle">时区</dt>
-            <dd className="text-ink font-medium">{owner.timezone}</dd>
+            <dt className="text-ink-subtle">显示名</dt>
+            <dd className="text-ink font-medium">
+              {account.displayName === null ? "未设置" : account.displayName}
+            </dd>
           </div>
           <div className="space-y-1">
-            <dt className="text-ink-subtle">周起始日</dt>
-            <dd className="text-ink font-medium">{owner.weekStartsOn}</dd>
+            <dt className="text-ink-subtle">账户创建于</dt>
+            <dd className="text-ink font-medium">{createdAtText}</dd>
           </div>
           <div className="space-y-1">
             <dt className="text-ink-subtle">修改密码</dt>
@@ -40,11 +54,8 @@ export default async function SettingsPage() {
         </dl>
       </Card>
 
-      <Card title="偏好设置" description="修改入口将在 T08 接入。">
-        <p className="text-ink-muted text-sm leading-relaxed">
-          本阶段这些值只能查看、不能修改。时间与时区工具（`src/lib/dates`）与
-          `/api/settings` 落地后，这里会变成可提交的表单。
-        </p>
+      <Card title="偏好设置" description="保存后立即生效，「今天」的边界会按新时区重新计算。">
+        <PreferencesForm initial={preferences} timeZoneOptions={timeZoneOptions} />
       </Card>
     </div>
   );
