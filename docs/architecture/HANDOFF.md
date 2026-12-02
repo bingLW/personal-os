@@ -2,12 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:30 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 21:40 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `f908625` — `feat(T20): QuickCapture 服务与幂等 API` |
-| 提交总数 | 37（截至 `f908625` 的全部提交） |
-| 工作区状态 | T20 代码已提交；QA 的 `tests/e2e/auth.spec.ts` 修改尚未提交，未纳入本次提交 |
+| HEAD | `27dea25` — `test: 修正 Phase 0 导航诚实性过期断言` |
+| 提交总数 | 39（截至 `27dea25` 的全部提交） |
+| 工作区状态 | 干净（`git status` 无改动；T20 代码与 E2E 断言修复均已提交） |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 9/12（T12–T20），剩余 T21–T23** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `f908625` 上实测（T20 收尾全量重跑）：
+最近一次在 HEAD `27dea25` 上实测（T20 收尾 + E2E 断言修复后全量重跑）：
 
 | 项 | 结果 |
 |---|---|
@@ -76,7 +76,7 @@ pnpm db:status              # 迁移状态
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过 |
-| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` 8/8 通过；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
+| `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**（`27dea25` 修正过期导航断言后连续两次全绿）；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
 
 集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9)。
 
@@ -122,7 +122,7 @@ pnpm db:status              # 迁移状态
 
 - 新增三个页面：`src/app/(app)/work/milestones/page.tsx`、`raid/page.tsx`、`work-logs/page.tsx`
 - 新增组件：`MilestoneForm` / `RaidForm` / `WorkLogForm` / `RaidTypeBadge` / `RiskScoreBadge`
-- 改造：`src/app/(app)/work/projects/[id]/page.tsx` 五个标签页全部接真实数据 + 明确空态（当前是占位假数据）
+- 改造：`src/app/(app)/work/projects/[id]/page.tsx` 五个标签页全部接真实数据 + 明确空态（每个子列表最多 5 条，附「查看完整列表」链接）
 - **风格模板是 T15 的 `tasks` 页**：`src/app/(app)/work/tasks/page.tsx` + `TaskForm.tsx` + `TaskRow.tsx` + `task-view-tabs.tsx`，不要另起一套
 - 服务层已全部就绪（milestone / raid / work-log / project / task），**直接注入调用，不要重写服务**
 - 移动端卡片化、桌面端表格（复用 `src/components/ui/DataTable.tsx`），断点策略与 tasks 页一致
@@ -131,7 +131,7 @@ pnpm db:status              # 迁移状态
 
 ### T20 — QuickCapture 服务与幂等 API（已完成 `f908625`）
 
-- 全新模块 `src/modules/capture/`（**当前完全不存在**，需从零创建：`schemas.ts`、`dto.ts`、`rules/idempotency.ts`）
+- 全新模块 `src/modules/capture/`（已从零创建：`schemas.ts`、`dto.ts`、`rules/idempotency.ts`）
 - **幂等是核心**：同一 `clientCaptureId` 连发两次 → DB 只有一行，第二次返回 200 + `created:false`；并发 `Promise.all` 两次也要保证只有一行（唯一索引兜底，捕获 Prisma `P2002` 后转为查询既有记录）
 - `clientCaptureId` 由**客户端 `crypto.randomUUID()` 生成**（决策 §12.2 第 6 条），不要改成服务端生成，Phase 3 离线幂等依赖它
 - 五领域枚举 + 5000 字上限；`rawText` 必须原样保存，**任何转换逻辑都不得改写原文**
