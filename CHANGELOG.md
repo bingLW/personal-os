@@ -32,6 +32,17 @@
 - 工作模块二级导航 `work-nav.tsx`；一级导航「工作」开放为 `/work/projects`，
   快速记录与健身 / 学习 / 复盘仍为 `aria-disabled`，未实现提示改为「Phase 2 提供」
 
+### Added（T14）
+
+- 三组任务规则纯函数：`task-status`（BLOCKED 直连 DONE 拒绝、重开清空 `completedAt`）、
+  `task-overdue`（UTC 时刻严格比较 + owner 时区「今天到期」、DST 与跨午夜）、
+  `task-parent`（只一层子任务、自引用 / 环 / 归档父拒绝）
+- `endOfLocalDayUtc()`：`YYYY-MM-DD` → 当地 23:59:59.999 的 UTC 时刻
+- Task 服务与 API：`GET/POST /api/tasks`、`GET/PATCH /api/tasks/{id}`、
+  `POST /api/tasks/{id}/status`（唯一状态入口）、`POST /api/tasks/{id}/archive`；
+  `view=today/week/all` 按 owner 时区与周起始日计算；状态变化写审计与 ActivityEvent
+- 37 例纯函数单测 + 14 例服务集成测试
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。
