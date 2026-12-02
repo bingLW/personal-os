@@ -43,6 +43,15 @@
   `view=today/week/all` 按 owner 时区与周起始日计算；状态变化写审计与 ActivityEvent
 - 37 例纯函数单测 + 14 例服务集成测试
 
+### Added（T15）
+
+- `/work/tasks`：今天 / 本周 / 全部三视图通过 URL query 切换，链接可分享；
+  筛选、分页、新建任务表单（可选日期 / 项目 / 一层父任务）
+- `DataTable` / `FilterBar` / `PageHeader` 复用；`TaskRow`（状态下拉改完 `router.refresh()`，
+  完成时间按 owner 时区显示）、`TaskStatusBadge`、`OverdueMark`（红色文字 + 「逾期」字样 + 图标）、
+  `TaskViewTabs`；子任务在父行下方缩进并带文字标识
+- 工作二级导航开放「任务」；里程碑 / RAID / 工作日志仍为 `aria-disabled`
+
 ## [0.1.0] — 2026-12-02
 
 **Phase 0 — 工程底座。** 本版本不含任何业务功能（无任务、无记录、无统计、无 AI）。
