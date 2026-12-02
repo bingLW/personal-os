@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  CONVERSION_TARGET_ENTITY_TYPES,
   CONVERTIBLE_CAPTURE_STATUSES,
   convertCaptureSchema,
 } from "@/modules/capture/schemas";
@@ -88,8 +89,13 @@ describe("convertCaptureSchema — 请求体边界", () => {
     ).toBe(false);
   });
 
-  it("可转换状态常量只含草稿与待整理", () => {
+  it("可转换状态常量只含草稿与待整理，目标类型映射与响应/审计同源", () => {
     expect([...CONVERTIBLE_CAPTURE_STATUSES]).toEqual(["DRAFT", "PENDING_TRIAGE"]);
+    expect(CONVERSION_TARGET_ENTITY_TYPES).toEqual({
+      WORKLOG: "WorkLog",
+      TASK: "Task",
+      RAID: "RaidItem",
+    });
   });
 });
 
@@ -108,6 +114,7 @@ describe("conversionService — 三种目标各转一次", () => {
     );
 
     expect(result.target).toBe("WORKLOG");
+    expect(result.entityType).toBe("WorkLog");
     expect(result.capture.status).toBe("CONFIRMED");
     expect(result.capture.rawText).toBe(capture.rawText);
     expect(result.capture.confirmedAt).not.toBeNull();
@@ -142,6 +149,7 @@ describe("conversionService — 三种目标各转一次", () => {
     );
 
     const task = await db.prisma.task.findUniqueOrThrow({ where: { id: result.entityId } });
+    expect(result.entityType).toBe("Task");
     expect(task.sourceCaptureId).toBe(capture.id);
     expect(task.title).toBe("整理周报模板");
     expect(task.priority).toBe("HIGH");
@@ -162,6 +170,7 @@ describe("conversionService — 三种目标各转一次", () => {
     );
 
     const item = await db.prisma.raidItem.findUniqueOrThrow({ where: { id: result.entityId } });
+    expect(result.entityType).toBe("RaidItem");
     expect(item.sourceCaptureId).toBe(capture.id);
     expect(item.type).toBe("RISK");
     expect(item.likelihood).toBe("MEDIUM");

@@ -46,14 +46,16 @@ export type ConvertCaptureInput = {
 /**
  * 转换结果。
  *
- * 与施工图签名的差异（已在交付说明中报备）：施工图写 `entityType / entity: unknown`，
- * 这里收敛为 `target / entityId`——UI 只需要目标引用，返回三种完整 DTO 会让
- * DTO 组装逻辑在这里重复一遍。
+ * 与施工图签名的对齐方式（team-lead 拍板）：保留 `entityType`（与 §2/§3.6 一致，
+ * 取值为 `WorkLog` / `Task` / `RaidItem`），把 `entity: unknown` 收敛为 `entityId`——
+ * UI 只需要目标引用，返回三种完整 DTO 会让 DTO 组装逻辑在这里重复一遍。
  */
 export type ConvertCaptureResult = {
   /** 已置为 CONFIRMED 的 Capture（原文逐字保留）。 */
   capture: QuickCaptureDto;
   target: ConversionTarget;
+  /** 新建目标实体的类型名，与审计 `entityType` 同源（`CONVERSION_TARGET_ENTITY_TYPES`）。 */
+  entityType: string;
   entityId: string;
 };
 
@@ -193,6 +195,8 @@ export const conversionService = {
 
       // 2) 建目标：payload 校验失败 / 外键失败都会把上面的状态更新一起回滚。
       const entityId = await createTarget(tx, input, ctx);
+      // 审计、ActivityEvent、返回体共用同一份类型映射（`WorkLog` / `Task` / `RaidItem`）。
+      const entityType = CONVERSION_TARGET_ENTITY_TYPES[input.target];
 
       // 3) 审计 + ActivityEvent（同一事务，§10 约定）
       await tx.auditEvent.create({
@@ -211,7 +215,7 @@ export const conversionService = {
           // 只写目标类型，不写原文（原文只存在 QuickCapture 一处）。
           summary: `快速记录转为${CONVERSION_TARGET_LABELS[input.target]}`,
           occurredAt: ctx.now,
-          entityType: CONVERSION_TARGET_ENTITY_TYPES[input.target],
+          entityType,
           entityId,
         },
       });
@@ -228,6 +232,7 @@ export const conversionService = {
       return {
         capture: toQuickCaptureDto(stored, ctx.timeZone),
         target: input.target,
+        entityType,
         entityId,
       };
     });
