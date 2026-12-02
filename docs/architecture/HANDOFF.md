@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:10 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:20 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master` |
-| HEAD | `7e5ee88` — `fix(T22): 补全转换响应 entityType` |
-| 提交总数 | 43（截至 `7e5ee88` 的全部提交） |
+| HEAD | `3bff29d` — `fix(T22): 外键错误映射为字段校验错误` |
+| 提交总数 | 44（截至 `3bff29d` 的全部提交） |
 | 工作区状态 | T22 代码与文档已提交；仅 `next-env.d.ts` 被 Next dev 自动改写为 `.next/dev/types` 引用，未纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 11/12（T12–T22），剩余 T23** |
 
@@ -67,18 +67,18 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次在 HEAD `7e5ee88` 上实测（T22 收尾 + `entityType` 增量后全量重跑，含 E2E）：
+最近一次在 HEAD `3bff29d` 上实测（T22 收尾 + `entityType` + 外键错误映射后全量重跑，含 E2E）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **149 passed**，12 个文件 |
-| `pnpm test:integration` | **93 passed**，9 个文件 |
+| `pnpm test:integration` | **94 passed**，9 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 `/api/captures/[id]/convert`） |
 | `pnpm test:e2e` | Phase 0 的 `auth.spec.ts` **8/8 通过**；Phase 1 的 `phase1-work.spec.ts` **尚未创建**（T23 才做） |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(13)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14)。
 
 单元测试文件：`raid-score`(12) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
@@ -107,7 +107,7 @@ pnpm db:status              # 迁移状态
 | T19 | 工作管理 UI 整合（里程碑 / RAID / 日志 + 项目详情接真实数据） | 完成 | `f65ae92` / `cbaa750` / `d18f4e2`（修正） |
 | T20 | QuickCapture 服务与幂等 API | 完成 | `f908625` |
 | T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
-| T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`） |
+| T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`）/ `3bff29d`（外键→400） |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 待开始 | — |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
@@ -144,7 +144,7 @@ pnpm db:status              # 迁移状态
 - 收件箱 `/inbox`：桌面表格 / 移动卡片
 - 同时把 `src/components/layout/nav-items.tsx` 里 `capture` 的 `href` 从 `null` 改成 `/capture`；健身/学习/复盘**保持 `null`**
 
-### T22 — Capture 转换确认流（已完成 `ce28994` / `7e5ee88`）
+### T22 — Capture 转换确认流（已完成 `ce28994` / `7e5ee88` / `3bff29d`）
 
 - `src/server/services/conversion-service.ts` + `POST /api/captures/[id]/convert`（成功 201）
 - 响应体 `{ capture, target, entityType, entityId }`：`entityType` 与审计/ActivityEvent 同源（`WorkLog` / `Task` / `RaidItem`），`entityId` 是目标主键（不返回完整目标 DTO，避免重复 DTO 组装）
@@ -154,6 +154,8 @@ pnpm db:status              # 迁移状态
 - `CAPTURE_CONVERTED` 审计在**同一事务内直写** `tx.auditEvent`（`auditService.record()` 用全局 prisma 且吞异常，进不了事务），`afterJson` 只有 `{target, entityId}`，不含原文
 - `idempotencyKey` 只做 UUID 格式校验、**不落库**（无此列）；真正防重复靠 status 条件更新
 - 转换不支持 `parentTaskId`（一层子任务规则在 `taskService`，不在本事务里复制）
+- **外键失败翻译成字段校验错误**：`projectId` / `relatedTaskId` / `relatedMilestoneId` 指向不存在的记录时，P2003 被映射为 `400 VALIDATION_FAILED` + `details.fieldErrors`（如 `{ projectId: ["关联的项目不存在"] }`），不是 500；事务照常整体回滚。之所以让写入先打到数据库再翻译，是为了少一个"先查后写"的窗口，原子性由外键 + 事务兜底
+- 已知小项（P3，经 team-lead 拍板不修）：① zod 的 `invalid_type` 等缺键提示是英文（前端原样展示 `fieldErrors`）；② 409 的 `role="alert"` 在 `router.refresh()` 后可能一闪而过
 - UI：`ConvertDialog`（原生 `<dialog>`）+ `conversion-forms` 三个最小表单；关闭对话框不发请求；409 时提示「该记录已转换」并 `router.refresh()`
 
 ### T23 — 今日总览 + 整体验收
