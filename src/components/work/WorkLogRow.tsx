@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { WORK_LOG_CATEGORY_LABELS } from "@/modules/work/enums";
 import type { WorkLogDto } from "@/modules/work/dto/work-log";
 import { WorkLogForm } from "./WorkLogForm";
@@ -33,6 +34,20 @@ export function WorkLogRow({
     </details>
   );
 
+  /**
+   * 来源标识：由快速记录转换来的日志必须能回到原文（验收链路 7）。
+   * `sourceCaptureId` 只读，不随编辑变化；原文本身存在 Capture 的 `rawText` 里。
+   */
+  const sourceMark =
+    log.sourceCaptureId === null ? null : (
+      <Link
+        href="/inbox"
+        className="text-accent inline-flex min-h-11 items-center text-xs underline underline-offset-4"
+      >
+        来自快速记录
+      </Link>
+    );
+
   if (variant === "actions") {
     return editor;
   }
@@ -61,10 +76,16 @@ export function WorkLogRow({
             </>
           )}
         </dl>
+        {sourceMark}
         {editor}
       </div>
     );
   }
 
-  return <p className="text-ink min-w-0 break-words text-sm">{log.content}</p>;
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-ink min-w-0 break-words text-sm">{log.content}</p>
+      {sourceMark}
+    </div>
+  );
 }

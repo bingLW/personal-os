@@ -33,7 +33,10 @@ export default async function CapturePage() {
 
       <p className="text-ink-muted text-sm">
         记录可在{" "}
-        <Link href="/inbox" className="text-accent underline underline-offset-4">
+        <Link
+          href="/inbox"
+          className="text-accent inline-flex min-h-11 items-center underline underline-offset-4"
+        >
           收件箱
         </Link>{" "}
         查看。

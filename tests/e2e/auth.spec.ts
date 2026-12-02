@@ -69,8 +69,8 @@ test("dashboard 显示按用户时区计算的今日日期与真实空状态", a
   await expect(page.getByText(/\d{4}年\d{1,2}月\d{1,2}日/)).toBeVisible();
   await expect(page.getByText(/星期[一二三四五六日]/)).toBeVisible();
 
-  // 空状态必须存在，且不出现任何伪统计
-  await expect(page.getByText("暂无内容")).toBeVisible();
+  // 空状态必须存在（T23 起首页是五个分区，每个分区各自显示「暂无记录」），且不出现任何伪统计
+  await expect(page.getByText("暂无记录").first()).toBeVisible();
   const body = await page.locator("body").innerText();
   expect(body).not.toMatch(/\d+\s*分/);
   expect(body).not.toContain("完成率");
@@ -129,7 +129,7 @@ test("错误密码显示提示且不跳转", async ({ page }) => {
 test("正确密码重新登录回到 /dashboard", async ({ page }) => {
   await loginAsOwner(page);
 
-  await expect(page.getByText("暂无内容")).toBeVisible();
+  await expect(page.getByText("暂无记录").first()).toBeVisible();
 });
 
 test("初始化后 /setup 永久关闭（404）", async ({ page }) => {
