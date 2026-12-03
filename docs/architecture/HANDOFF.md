@@ -298,6 +298,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 文档 | 用途 |
 |---|---|
 | `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
+| `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration；任务 T25–T33 与验收标准） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
 | `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制 6 条未解决 + KI-1 已在 T24 关闭、与施工图的偏差） |
