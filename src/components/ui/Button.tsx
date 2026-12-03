@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 /** 两种尺寸都满足 ≥44px 触控高度（WCAG 2.5.5 / T07 验收）。 */
 export type ButtonSize = "md" | "lg";
 
@@ -10,6 +10,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     "border border-transparent bg-accent text-white hover:bg-accent-hover active:bg-accent-hover",
   secondary: "border border-border bg-surface text-ink hover:bg-surface-muted",
   ghost: "border border-transparent bg-transparent text-ink-muted hover:bg-surface-muted",
+  /** 不可逆操作（删除）：只用在确认按钮上，入口按钮仍用 ghost/secondary。 */
+  danger: "border border-transparent bg-danger text-white hover:bg-danger/90 active:bg-danger/80",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

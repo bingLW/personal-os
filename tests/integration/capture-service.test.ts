@@ -9,6 +9,7 @@ import {
 } from "@/modules/capture/schemas";
 import { CAPTURE_DOMAINS } from "@/modules/work/enums";
 import { captureService } from "@/server/services/capture-service";
+import { conversionService } from "@/server/services/conversion-service";
 import { createServiceContext, type ServiceContext } from "@/server/services/context";
 import type { TestDatabase } from "../helpers/test-db";
 import { createTestDatabase } from "../helpers/test-db";
@@ -197,5 +198,75 @@ describe("captures routes — 未登录拒绝", () => {
       const payload = (await response.json()) as { code: string };
       expect(payload.code).toBe("UNAUTHENTICATED");
     }
+  });
+});
+
+describe("captureService.remove — B7 删除与来源解绑", () => {
+  it("删除后记录消失，审计只记元数据、不抄一份原文", async () => {
+    const marker = `QA 要删除的原文 ${randomUUID()}`;
+    const created = await captureService.create(
+      { clientCaptureId: randomUUID(), rawText: marker, domain: "WORK" },
+      ctx,
+    );
+
+    const result = await captureService.remove(created.capture.id, ctx);
+    expect(result.id).toBe(created.capture.id);
+    expect(result.detached).toEqual({ tasks: 0, raidItems: 0, workLogs: 0 });
+
+    const stored = await ctx.prisma.quickCapture.findUnique({
+      where: { id: created.capture.id },
+    });
+    expect(stored).toBeNull();
+
+    const audits = await ctx.prisma.auditEvent.findMany({
+      where: { action: "CAPTURE_DELETED", entityId: created.capture.id },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0]!.entityType).toBe("QuickCapture");
+    // 用户要销毁内容，审计不能把它又抄一份。
+    expect(audits[0]!.beforeJson).not.toContain(marker);
+    expect(JSON.parse(audits[0]!.beforeJson ?? "{}")).toEqual({
+      domain: "WORK",
+      status: "DRAFT",
+      detached: { tasks: 0, raidItems: 0, workLogs: 0 },
+    });
+  });
+
+  it("已转换的记录删除后，派生的 WorkLog 保留但 sourceCaptureId 置空", async () => {
+    const created = await captureService.create(
+      { clientCaptureId: randomUUID(), rawText: "QA 删除已转换记录", domain: "WORK" },
+      ctx,
+    );
+    const converted = await conversionService.convert(
+      {
+        captureId: created.capture.id,
+        target: "WORKLOG",
+        idempotencyKey: randomUUID(),
+        payload: { content: "派生的工作日志" },
+      },
+      ctx,
+    );
+
+    const result = await captureService.remove(created.capture.id, ctx);
+    expect(result.detached).toEqual({ tasks: 0, raidItems: 0, workLogs: 1 });
+
+    // 业务实体不能被连带删除，只是失去来源链接。
+    const log = await ctx.prisma.workLog.findUnique({ where: { id: converted.entityId } });
+    expect(log).not.toBeNull();
+    expect(log!.content).toBe("派生的工作日志");
+    expect(log!.sourceCaptureId).toBeNull();
+  });
+
+  it("删除不存在的记录抛 404，不留审计", async () => {
+    const missingId = `no_such_capture_${randomUUID()}`;
+    await expect(captureService.remove(missingId, ctx)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      status: 404,
+    });
+
+    const audits = await ctx.prisma.auditEvent.findMany({
+      where: { action: "CAPTURE_DELETED", entityId: missingId },
+    });
+    expect(audits).toHaveLength(0);
   });
 });

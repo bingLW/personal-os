@@ -147,7 +147,7 @@ export async function getJson<T>(path: string): Promise<JsonSuccess<T> | JsonFai
   return { ok: true, data: result.data, ...(result.meta === undefined ? {} : { meta: result.meta }) };
 }
 
-/** `DELETE` 包装：Phase 1 暂无删除端点，先补齐请求能力供后续阶段使用。 */
+/** `DELETE` 包装：只回报成功/失败，不解析响应体（删除类接口返回 `{ id }` 即可）。 */
 export async function deleteJson(path: string): Promise<PostResult> {
   const result = await requestJson<unknown>("DELETE", path);
   return result.ok ? { ok: true } : result;

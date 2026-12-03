@@ -33,6 +33,8 @@ const DATA = {
   issueTitle: "E2E 问题：测试环境不稳定",
   logText: "和客户过了一遍验收清单，确认下周开始联调。",
   captureText: "手机里记一条：周四下午三点和客户对齐范围。",
+  /** 链路 9 专用：这条记录会被真的删掉，不要复用链路 7 那条。 */
+  deletableCapture: "记一条待删除的临时想法：验收前清理收件箱。",
 };
 
 /** 上海时区的今天（服务端按 owner 时区解释日期，这条必须对齐）。 */
@@ -444,4 +446,35 @@ test("链路 8：360/390/430px 下核心页面无横向溢出，可点元素 ≥
       expect(metrics.tooSmall, `${path} @${width}px 存在小于 44px 的可点元素`).toEqual([]);
     }
   }
+});
+
+test("链路 9：删除快速记录需二次确认——取消不删，确认后记录消失", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ensureOwner(page);
+
+  // 造一条专用记录（链路 7 那条要留着做来源追溯）
+  await page.goto("/capture");
+  await page.getByLabel("原文").fill(DATA.deletableCapture);
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "已保存" })).toBeVisible();
+
+  await page.goto("/inbox");
+  await expect(cardOf(page, DATA.deletableCapture)).toBeVisible();
+
+  // 取消：确认框关掉，记录与原文都还在
+  await cardOf(page, DATA.deletableCapture).getByRole("button", { name: "删除" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "删除这条快速记录？" })).toBeVisible();
+  await expect(dialog.getByText(DATA.deletableCapture)).toBeVisible();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(cardOf(page, DATA.deletableCapture)).toBeVisible();
+
+  // 确认：记录消失
+  await cardOf(page, DATA.deletableCapture).getByRole("button", { name: "删除" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "确认删除" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator("li").filter({ hasText: DATA.deletableCapture })).toHaveCount(0);
 });

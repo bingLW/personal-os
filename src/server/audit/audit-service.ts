@@ -29,6 +29,8 @@ export const AUDIT_ACTIONS = [
   "RAID_CLOSED",
   // Phase 1：Capture 转换（T22）
   "CAPTURE_CONVERTED",
+  // Phase 1：Capture 删除（T24 / B7 收口）
+  "CAPTURE_DELETED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

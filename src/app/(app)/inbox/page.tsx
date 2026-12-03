@@ -1,4 +1,5 @@
 import { ConvertDialog } from "@/components/capture/ConvertDialog";
+import { DeleteCaptureButton } from "@/components/capture/DeleteCaptureButton";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterBar, type FilterField } from "@/components/ui/FilterBar";
@@ -171,11 +172,14 @@ export default async function InboxPage({ searchParams }: PageProps) {
       header: "操作",
       className: "whitespace-nowrap",
       render: (capture) => (
-        <ConvertAction
-          capture={capture}
-          projects={projectOptions}
-          timeZone={owner.timezone}
-        />
+        <div className="flex flex-wrap items-center gap-1">
+          <ConvertAction
+            capture={capture}
+            projects={projectOptions}
+            timeZone={owner.timezone}
+          />
+          <DeleteCaptureButton capture={{ id: capture.id, rawText: capture.rawText }} />
+        </div>
       ),
     },
   ];
@@ -195,7 +199,7 @@ export default async function InboxPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <PageHeader
         title="收件箱"
-        description="先看原文，再决定转成工作日志、任务或 RAID 条目；转换不改写原文，本阶段不提供删除。"
+        description="先看原文，再决定转成工作日志、任务或 RAID 条目；转换不改写原文，删除需二次确认。"
       />
 
       {parsed.success ? null : (
@@ -240,6 +244,7 @@ export default async function InboxPage({ searchParams }: PageProps) {
                 projects={projectOptions}
                 timeZone={owner.timezone}
               />
+              <DeleteCaptureButton capture={{ id: capture.id, rawText: capture.rawText }} />
             </div>
           </div>
         )}

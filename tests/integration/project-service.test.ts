@@ -289,6 +289,7 @@ describe("projectService — 更新、详情与归档", () => {
       "RAID_STATUS_CHANGED",
       "RAID_CLOSED",
       "CAPTURE_CONVERTED",
+      "CAPTURE_DELETED",
     ] as const;
     for (const action of expected) {
       expect(AUDIT_ACTIONS).toContain(action);
