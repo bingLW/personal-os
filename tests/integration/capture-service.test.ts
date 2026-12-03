@@ -184,16 +184,27 @@ describe("captureService — 筛选与分页", () => {
 });
 
 describe("captures routes — 未登录拒绝", () => {
-  it("无 Cookie 的 GET / POST /api/captures 都返回 401 + UNAUTHENTICATED", async () => {
+  it("无 Cookie 的 GET / POST /api/captures 与 DELETE /api/captures/{id} 都返回 401 + UNAUTHENTICATED", async () => {
     const { GET, POST } = await import("@/app/api/captures/route");
+    const { DELETE } = await import("@/app/api/captures/[id]/route");
     const req = new NextRequest("http://localhost:3000/api/captures", { method: "GET" });
     const postReq = new NextRequest("http://localhost:3000/api/captures", {
       method: "POST",
       headers: { "content-type": "application/json", origin: "http://localhost:3000" },
       body: JSON.stringify({ clientCaptureId: randomUUID(), rawText: "x", domain: "WORK" }),
     });
+    const deleteReq = new NextRequest("http://localhost:3000/api/captures/any-id", {
+      method: "DELETE",
+      // 变更方法先过 CSRF（缺 Origin → 403），带同源 Origin 才轮到鉴权（→ 401）。
+      headers: { origin: "http://localhost:3000" },
+    });
+    const deleteCtx = { params: Promise.resolve({ id: "any-id" }) };
 
-    for (const response of [await GET(req, {}), await POST(postReq, {})]) {
+    for (const response of [
+      await GET(req, {}),
+      await POST(postReq, {}),
+      await DELETE(deleteReq, deleteCtx),
+    ]) {
       expect(response.status).toBe(401);
       const payload = (await response.json()) as { code: string };
       expect(payload.code).toBe("UNAUTHENTICATED");
