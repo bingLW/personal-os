@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-02 22:52 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-03 09:20 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master` |
-| HEAD | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`；其上依次是 `docs: Phase 1 验收报告与 CHANGELOG`（纯文档）与 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正`（1 条 `orderBy` + 文档事实订正，不改业务语义） |
-| 提交总数 | 51（截至最新提交） |
-| 工作区状态 | 干净；`next-env.d.ts` 已用 `git restore` 还原，未纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 12/12（T12–T23），验收结论 READY FOR PERSONAL USE** |
+| 分支 | `master`（`597b42e` 已推送到 origin，T24 待推） |
+| HEAD | `2719ab2` — `test(T24): 未登录 DELETE /api/captures/{id} 断言 401`；T24 主体是 `9769a1a`（删除端点 + 二次确认），其前是 Phase 1 收尾链 `555821f` → `58d8483`（排序修正） |
+| 提交总数 | 55（含本文档提交） |
+| 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,19 +67,19 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（`555821f` + 其后 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正`，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
+最近一次实测（`2719ab2` T24 收口后，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **158 passed**，13 个文件 |
-| `pnpm test:integration` | **100 passed**，10 个文件 |
+| `pnpm test:integration` | **103 passed**，10 个文件 |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过（路由表含 `/api/dashboard/today`） |
-| `pnpm test:e2e` | **16 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 八条链路 |
+| `pnpm build` | 通过（路由表含 `/api/dashboard/today`、`/api/captures/[id]`） |
+| `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 |
 | `pnpm verify` 整体退出码 | **0** |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(9) / `conversion-service`(14) / `dashboard-service`(6)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(**12**，T24 +3) / `conversion-service`(14) / `dashboard-service`(6)。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
 
@@ -88,7 +88,7 @@ pnpm db:status              # 迁移状态
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
-| Phase 1 | T12–T23 工作闭环 | **完成（12/12）**，验收结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
+| Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
@@ -110,12 +110,13 @@ pnpm db:status              # 迁移状态
 | T21 | 快速记录页面、收件箱与导航开放 | 完成 | `dc87798` |
 | T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`）/ `3bff29d`（外键→400） |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 完成 | `555821f` |
+| T24 | 收件箱删除快速记录与二次确认（B7 验收收口） | 完成 | `9769a1a` / `2719ab2`（补 401 断言） |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
 ---
 
-## 6. 各任务要点（T19–T23，均已完成）
+## 6. 各任务要点（T19–T24，均已完成）
 
 施工图 §9 有完整任务表（涉及文件、验收标准、依赖、优先级）。这里只列**开工必须知道的关键点**，细节请去读原文。
 
@@ -177,10 +178,27 @@ pnpm db:status              # 迁移状态
 - 新增 `tests/unit/raid-attention.test.ts`(9)、`tests/integration/dashboard-service.test.ts`(6)、
   `tests/e2e/phase1-work.spec.ts`（施工图 §8.3 的八条链路，串行共用一套数据）
 - 产出 `docs/architecture/phase1-acceptance-report.md`：逐条对应 04 号文档 B/C 两节
-  （19 条：**17 PASS / 1 FAIL / 1 NOT RUN**），E 节中被覆盖的 3 条列在附录，D/F/G/H 整节 NOT RUN
+  （19 条；T24 收口后为 **18 PASS / 0 FAIL / 1 NOT RUN**），E 节中被覆盖的 3 条列在附录，D/F/G/H 整节 NOT RUN
 
-> **Phase 1 到此收尾。** 剩余工作请看验收报告的 §5（未执行范围）与 §6（7 条已知限制），
-> 尤其是 Capture 无删除端点（B7 FAIL）、项目编辑/归档只有 API、WorkLog 无 DELETE。
+### T24 — 收件箱删除快速记录与二次确认（已完成 `9769a1a` / `2719ab2`）
+
+B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（只有归档、没有真删除）。T24 补上删除能力：
+
+- 服务：`captureService.remove(id, ctx)` 在**单事务**内 `delete` + 写 `CAPTURE_DELETED` 审计
+  （`auditService.record()` 用全局 prisma 单例，进不了事务，与 conversion-service 同一处理方式）
+- **删除语义**：只删 `QuickCapture` 本身。三张下游表的 `sourceCaptureId` 都是 `onDelete: SetNull`，
+  已生成的任务 / RAID / 日志**保留**，只是失去来源链接；返回值 `{ id, detached: { tasks, raidItems, workLogs } }`
+  告诉调用方断了多少条。不要改成级联删除
+- 审计 `beforeJson` 只放 `{ domain, status, detached }`，**不记原文**——用户要销毁的内容不该在审计表留副本
+- API：`DELETE /api/captures/[id]`（与 GET/PATCH 同一 route 文件）；不存在 → 404 且不写审计
+- UI：`src/components/capture/DeleteCaptureButton.tsx`（原生 `<dialog>` 二次确认）。
+  取消 / Esc / 点遮罩零请求；提交中禁止关窗；确认页写明"派生记录会保留"。收件箱表格与移动卡片都有入口
+- `Button` 新增 `danger` 变体（只给不可逆操作的确认按钮用）
+- 测试：集成 +3（删除后消失且审计不含原文 / 已转换记录删除后 WorkLog 保留且来源置空 / 404 不留审计），
+  E2E +1（链路 9：取消不删 → 确认后消失）
+
+> **Phase 1 到此收尾。** 剩余工作请看验收报告的「未执行范围」与「已知限制」（KI-2 ~ KI-7），
+> 尤其是项目编辑 / 归档只有 API、WorkLog 无 DELETE、Capture 可选字段缺独立断言。
 
 ---
 
@@ -252,7 +270,7 @@ pnpm db:status              # 迁移状态
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T23 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条 |
+| 之后 | **T13–T24 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表 |
 
 **后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 结束时的库结构 = `init` + 这一条 additive migration。
 
@@ -266,8 +284,8 @@ pnpm db:status              # 迁移状态
 
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
-3. 跑一次 `pnpm verify` 建立基线，确认 **158 单测 + 99 集成**全绿（Phase 1 收尾基线）
-4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**（剩余任务）、**§4 UI 规范**、**§8.3 E2E 八条链路**、**§12 风险与冲突**；Phase 1 已完成，下一步范围看 `phase1-acceptance-report.md` §5/§6
+3. 跑一次 `pnpm verify` 建立基线，确认 **158 单测 + 103 集成**全绿（T24 收口基线）
+4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**、**§4 UI 规范**、**§8.3 E2E 链路**（现为九条：八条业务链路 + T24 删除确认）、**§12 风险与冲突**；Phase 1 已完成，下一步范围看 `phase1-acceptance-report.md` 的「未执行范围」与「已知限制」
 5. 从**当前最小未完成任务**开工（见 §5 台账），一次只做一个 T 编号，做完即提交
 6. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
 
@@ -282,7 +300,7 @@ pnpm db:status              # 迁移状态
 | `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
-| `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、7 条已知限制、与施工图的偏差） |
+| `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制 6 条未解决 + KI-1 已在 T24 关闭、与施工图的偏差） |
 | `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
 | `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |
 | `docs/product/03_Personal_OS_v0.1_AI_Agent_Development_Prompt.md` | AI 协作提示词约定 |

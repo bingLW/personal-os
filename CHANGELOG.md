@@ -13,7 +13,8 @@
 - Project 垂直切片：`GET/POST /api/projects`、`GET/PATCH /api/projects/{id}`、
   `POST /api/projects/{id}/archive`；归档只改状态与 `archivedAt`，不级联子实体
 - 审计动作补齐 Phase 1 全部 9 项（T12 使用 `PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`；
-  `AUDIT_ACTIONS` 合计 14 条 = 5 条 Phase 0 认证动作 + 9 条 Phase 1 业务动作，测试里断言的就是 14）
+  当时 `AUDIT_ACTIONS` 合计 14 条 = 5 条 Phase 0 认证动作 + 9 条 Phase 1 业务动作；
+  T24 增加 `CAPTURE_DELETED` 后为 15 条，测试断言同步为 `5 + 10`）
 - 客户端请求扩展 `getJson<T>()` / `deleteJson()`；分页 `meta` 可直接读取；
   401 文案按请求方法区分（登录失败 vs 会话失效），**不新增错误码**
 
@@ -143,6 +144,21 @@
   而「无目标日」正是常见的入选原因；不写 `nulls: "last"` 时，一条目标日已过的逾期高风险
   会被 10 条无日期条目挤出前 10——恰好挤掉最该被看见的那条
 - 补回归集成测试：11 条无目标日 + 1 条目标日已过 → 后者仍排第一，`counts` 仍为 12（改前该用例失败）
+
+### Added（T24，B7 收口）
+
+- `DELETE /api/captures/{id}` → `captureService.remove`：单事务内删除记录 + 写
+  `CAPTURE_DELETED` 审计。**只删 Capture 本身**，`Task` / `RaidItem` / `WorkLog` 的
+  `sourceCaptureId` 由 `onDelete: SetNull` 置空，已生成的工作成果不连带删除；
+  返回值 `{ id, detached: { tasks, raidItems, workLogs } }` 告知解除了多少条来源链接
+- 审计 `beforeJson` 只含 `{ domain, status, detached }`，**不抄原文**——用户想销毁的内容
+  不该在审计表里留副本
+- 收件箱新增 `DeleteCaptureButton`（原生 `<dialog>` 二次确认）：取消 / Esc / 点遮罩零请求，
+  提交中禁止关窗；确认页写明"派生记录会保留"
+- `Button` 增加 `danger` 变体（仅用于不可逆操作的确认按钮）
+- `AUDIT_ACTIONS` 由 14 条增至 **15 条**（= 5 条 Phase 0 + 10 条 Phase 1）
+- 集成测试 3 例（删除后消失且审计不含原文 / 已转换记录删除后 WorkLog 保留但来源置空 /
+  不存在抛 404 且不留审计）；E2E 新增链路 9（取消不删 → 确认后消失）
 
 ## [0.1.0] — 2026-12-02
 

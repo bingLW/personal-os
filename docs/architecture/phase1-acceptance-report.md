@@ -2,14 +2,14 @@
 
 | 项 | 内容 |
 |---|---|
-| 验收范围 | **Phase 1（T12–T23）**：快速记录闭环 + 工作交付管理闭环 |
+| 验收范围 | **Phase 1（T12–T23）**：快速记录闭环 + 工作交付管理闭环；**T24** 为 B7 删除能力的验收补口 |
 | 对应清单 | `docs/product/04_Personal_OS_v0.1_Acceptance_Checklist.md` 的 **B 节（快速记录，8 条）** 与 **C 节（工作交付管理，11 条）**，共 19 条；E 节中被 Phase 1 覆盖的 3 条列在附录，不计入统计 |
 | 施工图 | `docs/architecture/phase1-design.md` v1.0 |
-| 代码基线 | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`；其后 `fix(T23): 需关注 RAID 空目标日排序与验收文档事实修正` 只动一条 `orderBy` 与本报告 / CHANGELOG / HANDOFF 的事实表述，不改任何业务语义 |
-| 执行时间 | 2026-12-02 22:31–22:52（UTC+8，含排序修正后的全量复跑） |
+| 代码基线 | `555821f` — `feat(T23): 今日总览接真实数据 + Phase 1 验收`；`58d8483` 修 `orderBy` 空目标日排序；**T24** 补 `DELETE /api/captures/{id}` 与二次确认（B7 由 FAIL 转 PASS） |
+| 执行时间 | 2026-12-02 22:31–22:52（UTC+8，Phase 1 主体）；2026-12-03 09:10 起为 T24 收口后全量复跑 |
 | 运行环境 | macOS，Node v22.22.2，pnpm 9.15.9，系统 Chrome（Playwright `channel: "chrome"`，未下载浏览器），`Asia/Shanghai`，E2E 每次新建临时 SQLite |
-| **结论统计** | **PASS 17 / FAIL 1 / NOT RUN 1（共 19 条）** |
-| **发布状态** | **READY FOR PERSONAL USE（限于 Phase 1 范围）**，附 §7 的 7 条已知限制 |
+| **结论统计** | **PASS 18 / FAIL 0 / NOT RUN 1（共 19 条）** |
+| **发布状态** | **READY FOR PERSONAL USE（限于 Phase 1 范围）**，附 §7 的 6 条未解决限制（另有 1 条已在 T24 关闭） |
 
 > 本报告只写三种状态：**PASS / FAIL / NOT RUN**。没有执行过的项一律 NOT RUN，不写 PASS。
 > 每条 PASS 的证据都是可复现的：文件路径 + 用例名，或 §1 里两次门禁的真实输出。
@@ -20,21 +20,21 @@
 
 | 命令 | 退出码 | 输出摘要 |
 |---|---|---|
-| `pnpm verify` | **0** | `eslint .` 无输出；`tsc --noEmit` 无输出；`pnpm test` **158 passed（13 个文件）**；`pnpm test:integration` **100 passed（10 个文件）**；`next build` 「✓ Compiled successfully」，路由表含 `ƒ /api/dashboard/today` |
-| `pnpm test:e2e` | **0** | `Running 16 tests using 1 worker` → **16 passed (25.5s)**：`auth.spec.ts` 8 条 + `phase1-work.spec.ts` 8 条全部 ✓，0 failed / 0 skipped |
+| `pnpm verify` | **0** | `eslint .` 无输出；`tsc --noEmit` 无输出；`pnpm test` **158 passed（13 个文件）**；`pnpm test:integration` **103 passed（10 个文件）**；`next build` 「✓ Compiled successfully」，路由表含 `ƒ /api/dashboard/today`、`ƒ /api/captures/[id]`（DELETE 与 GET/PATCH 同文件导出） |
+| `pnpm test:e2e` | **0** | `Running 17 tests using 1 worker` → **17 passed (31.4s)**：`auth.spec.ts` 8 条 + `phase1-work.spec.ts` 9 条全部 ✓，0 failed / 0 skipped |
 
 基线对比（施工图 §11 与 HANDOFF §4 的既有基线，只许升不许降）：
 
-| 项 | 旧基线（`3bff29d`） | 本次（`555821f` + 排序修正） | 变化 |
+| 项 | 旧基线（`3bff29d`） | 本次（T24 收口后） | 变化 |
 |---|---|---|---|
-| 单测 | 149 | **158** | +9（新增 `tests/unit/raid-attention.test.ts`） |
-| 集成测试 | 94 | **100** | +6（新增 `dashboard-service` 5 例 + 空目标日排序回归 1 例） |
-| E2E | 8 | **16** | +8（`tests/e2e/phase1-work.spec.ts` 八条链路） |
+| 单测 | 149 | **158** | +9（`tests/unit/raid-attention.test.ts`） |
+| 集成测试 | 94 | **103** | +9（`dashboard-service` 5 例 + 空目标日排序回归 1 例 + T24 删除 3 例） |
+| E2E | 8 | **17** | +9（`phase1-work.spec.ts` 九条链路） |
 | lint / typecheck / build | 通过 | 通过 | 无回退 |
 
-### 1.1 八条 E2E 链路逐条结果
+### 1.1 九条 E2E 链路逐条结果
 
-| # | 链路（施工图 §8.3） | 结果 |
+| # | 链路（施工图 §8.3 + T24） | 结果 |
 |---|---|---|
 | 1 | 登录 → 创建项目 → 项目列表出现 | ✓ 1.1s |
 | 2 | 建任务（设截止日）→ 建子任务 → IN_PROGRESS → DONE | ✓ 2.0s |
@@ -44,6 +44,7 @@
 | 6 | 首页看到今日任务、逾期任务、近期里程碑、需关注 RAID、最近日志 | ✓ 1.4s |
 | 7 | 390px 快速记录 → 收件箱 → 转 WorkLog → 原文仍可见且带来源关联 | ✓ 2.5s |
 | 8 | 360 / 390 / 430px 下新页面无横向溢出 | ✓ 2.8s |
+| 9 | 390px 删除快速记录 → 取消不删 → 确认后记录消失（B7） | ✓ 1.9s |
 
 链路 8 的判定不只看宽度：每个页面还遍历 `a[href] / button / summary`，要求渲染出来的可点元素高度 **≥43.5px**（即 44px 触控目标），三段视口 × 8 个页面 = 24 次检查全部为空违规列表。
 
@@ -59,7 +60,7 @@
 | B4 | 支持发生时间和可选项目关联 | **PASS** | `createCaptureSchema` 接受 `occurredAt`（ISO 时刻）与 `projectId`，`CaptureForm` 有「可选：项目 / 发生日期」折叠区；`PATCH` 明确**不接受** `occurredAt`（原文与发生时间不可改）。**这两个可选字段没有独立集成断言，E2E 也只填了领域**（KI-2） |
 | B5 | AI 关闭时仍可创建记录 | **PASS** | Phase 1 **没有任何 AI 代码路径**（无 provider 客户端、无 Key 读取、不写 `suggestionJson`）——"AI 未配置"就是唯一形态，创建照常可用；`capture-service.test.ts`「PATCH 归档写 archivedAt；详情含转换目标引用且**不含 suggestionJson**」 |
 | B6 | AI 失败时原始记录仍保留 | **NOT RUN** | Phase 1 不含 AI 调用，没有可触发的失败路径。原文不丢这一能力由 B2 / B7 / B8 的证据覆盖，但"AI 失败"这一条本期无法执行，故不写 PASS |
-| B7 | 可编辑、归档、搜索和删除（删除有确认） | **FAIL** | 编辑（`PATCH /api/captures/{id}`）、归档（`status=ARCHIVED` + `archivedAt`）、搜索（`q` 只搜 `rawText`）三项已实现并有集成断言；**删除未实现**：`src/app/api/captures/` 下只有 `route.ts` 与 `[id]/route.ts`、`[id]/convert/route.ts`，**无 DELETE 端点**，收件箱也没有删除按钮。Phase 1 以「归档」替代删除（与 WorkLog 同一取舍，见 KI-1 / KI-4） |
+| B7 | 可编辑、归档、搜索和删除（删除有确认） | **PASS** | 编辑（`PATCH /api/captures/{id}`）、归档（`status=ARCHIVED` + `archivedAt`）、搜索（`q` 只搜 `rawText`）三项有集成断言；**删除见 T24 收口**：`DELETE /api/captures/{id}`（`src/app/api/captures/[id]/route.ts`）→ `captureService.remove` 在单事务内删记录 + 写 `CAPTURE_DELETED` 审计。二次确认在 `src/components/capture/DeleteCaptureButton.tsx`（原生 `<dialog>`，取消 / Esc / 点遮罩零请求）。`tests/integration/capture-service.test.ts`（「删除后记录消失，审计只记元数据、不抄一份原文」「已转换的记录删除后，派生的 WorkLog 保留但 sourceCaptureId 置空」「删除不存在的记录抛 404，不留审计」）；E2E 链路 9 实测「取消后记录仍在 → 确认后记录消失」，服务端日志 `DELETE /api/captures/... 200` |
 | B8 | Capture 转结构化记录后保留来源关联 | **PASS** | 链路 7：转换后工作日志行出现「来自快速记录」链接，点击回到 `/inbox` 且原文仍在；`conversion-service.test.ts` 断言三种目标的 `sourceCaptureId` 由**服务端注入**、`entityType` 分别为 `WorkLog` / `Task` / `RaidItem`；`sourceCaptureId` 唯一索引 + 事务内 `status` 条件更新保证一条 Capture 只能转一次（第二次 409） |
 
 ---
@@ -78,7 +79,7 @@
 | C8 | 风险评分不套用到 Assumption/Issue/Dependency | **PASS** | 链路 4：ISSUE 行的「评分 / 依据」列只显示 `—`；`raid-service.test.ts`「非 RISK 传 likelihood / override → schema 400」「非 RISK 更新时传评分字段 → service 400」「RISK 缺 likelihood 且无 override → risk 为 null（不套用评分）」；`tests/unit/raid-score.test.ts`（12 例） |
 | C9 | 高风险、逾期、无责任方 RAID 能在首页被发现 | **PASS** | 链路 6：首页「需关注 RAID」出现该 ISSUE 且带「无责任方」徽章；`tests/unit/raid-attention.test.ts`（9 例）覆盖三种命中条件、人工评分优先于公式分、CLOSED/ACCEPTED 排除、原因顺序、阈值按权重表推导；`tests/integration/dashboard-service.test.ts`（6 例）覆盖三条原因同时命中时的排序与 `counts` 准确，并用「11 条无目标日 + 1 条目标日已过的高风险」证明**空目标日不会把有日期的逾期高风险挤出前 10**（排序显式 `nulls: "last"`，`counts` 仍为 12）。E2E 只直接覆盖「无责任方」一种（KI-7） |
 | C10 | 工作日志按日期/项目筛选 | **PASS** | 链路 5：区间 [今天,今天] 可见、[昨天,昨天] 不可见，URL 带 `fromLocalDate=...` 可分享；`work-log-service.test.ts`（6 例）覆盖上海时区 `from=to` 的 UTC 半开区间、纽约 DST 春季前跳日（23 小时）不漏最后一小时、项目 + 关键词组合筛选、改正文后来源原文仍可追溯；筛选条另有分类 / 关键词 |
-| C11 | 关键状态变化产生 AuditEvent | **PASS** | `task-service.test.ts`（`TASK_STATUS_CHANGED`，含 before/after、重开保留旧 `completedAt`）、`project-service.test.ts`（`PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`，并断言 Phase 1 的 **9 个**业务动作全部在册，`AUDIT_ACTIONS` 共 **14 条** = 5 条 Phase 0 + 9 条 Phase 1，测试里就是 `toHaveLength(5 + 9)`）、`milestone-service.test.ts`（`MILESTONE_DATE_CHANGED` / `MILESTONE_COMPLETED`）、`raid-service.test.ts`（`RAID_CLOSED` 两条审计）、`conversion-service.test.ts`（`CAPTURE_CONVERTED` 的 `afterJson` **只含** `{target, entityId}`、不含原文，且与目标实体在同一事务内提交） |
+| C11 | 关键状态变化产生 AuditEvent | **PASS** | `task-service.test.ts`（`TASK_STATUS_CHANGED`，含 before/after、重开保留旧 `completedAt`）、`project-service.test.ts`（`PROJECT_STATUS_CHANGED` / `PROJECT_ARCHIVED`，并断言 Phase 1 的 **10 个**业务动作全部在册，`AUDIT_ACTIONS` 共 **15 条** = 5 条 Phase 0 + 10 条 Phase 1，测试里就是 `toHaveLength(5 + 10)`）、`milestone-service.test.ts`（`MILESTONE_DATE_CHANGED` / `MILESTONE_COMPLETED`）、`raid-service.test.ts`（`RAID_CLOSED` 两条审计）、`conversion-service.test.ts`（`CAPTURE_CONVERTED` 的 `afterJson` **只含** `{target, entityId}`、不含原文，且与目标实体在同一事务内提交）、`capture-service.test.ts`（`CAPTURE_DELETED` 与删除同事务，`beforeJson` 只含领域 / 状态 / 断开的关联数，**不含原文**） |
 
 ---
 
@@ -130,13 +131,13 @@
 
 | 编号 | 限制 | 影响 | 处置 |
 |---|---|---|---|
-| KI-1 | **Capture 无删除端点**（B7 因此 FAIL），只有归档（`status=ARCHIVED`） | 收件箱里的记录只能归档，不能真正销毁；原文仍在库里 | Phase 2 若需要真删除，要新增 `DELETE /api/captures/{id}` + 二次确认对话框，并决定是否连带目标实体 |
+| KI-1 | ~~Capture 无删除端点~~ → **已在 T24 关闭**：新增 `DELETE /api/captures/{id}` 与收件箱二次确认 | 原限制：记录只能归档、不能销毁。现可真正删除，原文从库里移除 | 保留此行仅作历史记录。删除只删 Capture 本身；下游 `sourceCaptureId` 由 `onDelete: SetNull` 置空，已生成的任务 / RAID / 日志**不连带删除** |
 | KI-2 | Capture 的 `occurredAt` / `projectId` 两个可选字段没有独立集成断言，E2E 链路 7 也只填了领域 | 这两个字段的落库值目前只有"类型与映射正确"级别的保证 | 建议补 1 例集成测试（建记录时给 `occurredAt` + `projectId`，断言 DTO 字段与 UTC 换算） |
 | KI-3 | 项目编辑（`PATCH`）与归档（`POST /archive`）**只有 API，页面无入口** | 归档只能靠 curl / 脚本，移动端无法归档项目 | 按 T13 范围有意留白；补一个「项目设置」区域即可，服务层无需改动 |
 | KI-4 | WorkLog **不提供删除**（表无 `archivedAt`，冲突 C4） | 日志只能改不能删 | 施工图已定；`work-log-service.test.ts`「update schema 不接受 sourceCaptureId；无 DELETE 端点」把这条固化成了断言。真要删需加列 + migration，本期明确不做 |
 | KI-5 | 英文搜索**大小写敏感**（Prisma SQLite 不支持 `mode: "insensitive"`，冲突 C6） | `q=API` 搜不到 `api`；中文不受影响 | 已记录在施工图冲突表；需要时改成 `lower()` 归一或 FTS |
 | KI-6 | zod 的 `invalid_type` 等缺键提示是**英文**，前端原样展示 `fieldErrors`；409 的 `role="alert"` 在 `router.refresh()` 后可能一闪而过 | 少填字段时的文案不够友好；冲突提示停留时间短 | T22 的 P3 小项，经拍板不修，记录在案 |
-| KI-7 | E2E 八条链路串行共用一套数据；链路 2 的任务在 `/work/tasks` 创建（项目详情页只有预览 + 跳转，没有新建入口），"项目下"由「所属项目」体现；链路 4 只建 RISK / ISSUE 两类；B1 的「桌面端创建」没有单独的 1280px 用例（创建流程本身由链路 7 覆盖） | E2E 覆盖面比施工图文字略窄 | 属实现与文字的表述差（见 §8），未降低任何断言强度 |
+| KI-7 | E2E 九条链路串行共用一套数据（T24 新增链路 9）；链路 2 的任务在 `/work/tasks` 创建（项目详情页只有预览 + 跳转，没有新建入口），"项目下"由「所属项目」体现；链路 4 只建 RISK / ISSUE 两类；B1 的「桌面端创建」没有单独的 1280px 用例（创建流程本身由链路 7 覆盖） | E2E 覆盖面比施工图文字略窄 | 属实现与文字的表述差（见 §8），未降低任何断言强度 |
 
 ---
 
@@ -147,6 +148,7 @@
 | 链路 2 入口 | 「项目详情 → 添加任务」 | 在 `/work/tasks` 上创建，任务「所属项目」= 链路 1 的项目；子任务缩进关系在列表上验证 | 项目详情页按 T19 设计只做五分区预览（每区 ≤5 条 + 「查看完整列表」），**没有新建入口**；任务表单需要项目下拉，放到列表页更合理 |
 | 链路 4 四类 | 「RAID 四类可建」 | E2E 建 RISK + ISSUE；ASSUMPTION / DEPENDENCY 由 `raid-service.test.ts`「四类均可创建」覆盖 | 四类共用同一表单同一服务，E2E 逐个建会让链路变长而不增加信息量；四类的完整性由集成测试保证 |
 | 首页「需关注」阈值 | §3.7 只给「高风险 / 目标日已过 / 无责任方」 | 抽出 `src/modules/work/rules/raid-attention.ts`，由权重表 + `riskBand()` 推导「高风险」组合，数据库条件与页面徽章共用 | 避免 SQL 里硬编码 8/9/12 导致"列表里有、原因说不出"或阈值漂移；施工图未规定实现位置，属实现细节 |
+| Capture 删除的连带范围（T24） | 清单 B7 只要求「删除有确认」，未定义删到哪一层 | 只删 Capture 本身；`Task` / `RaidItem` / `WorkLog` 的 `sourceCaptureId` 由 `onDelete: SetNull` 置空，业务实体保留 | 用户删的是收件箱里的草稿，不是已经投入工作的成果。级联删除会让"清理收件箱"变成高风险动作；确认页明确写出"派生记录会保留" |
 
 ---
 
@@ -157,8 +159,8 @@ cd /Users/bing/personal-os
 git checkout HEAD               # 排序修正与报告在同一条提交里
 
 pnpm install                    # 若 node_modules 不存在
-pnpm verify                     # 期望退出码 0：158 单测 + 100 集成 + build
-pnpm test:e2e                   # 期望退出码 0：16 passed（8 auth + 8 链路）
+pnpm verify                     # 期望退出码 0：158 单测 + 103 集成 + build
+pnpm test:e2e                   # 期望退出码 0：17 passed（8 auth + 9 链路）
 ```
 
 两条执行环境注意（与代码无关，都是本机沙箱的坑）：
@@ -170,4 +172,4 @@ pnpm test:e2e                   # 期望退出码 0：16 passed（8 auth + 8 链
 
 ---
 
-_本报告的每一条 PASS 都能在 §1 的命令输出或括号里的文件 / 用例名上找到落点。FAIL 与 NOT RUN 各 1 条，未做任何"看起来应该没问题"的推断。_
+_本报告的每一条 PASS 都能在 §1 的命令输出或括号里的文件 / 用例名上找到落点。FAIL 已清零（B7 由 T24 关闭），NOT RUN 1 条（B6，Phase 1 无 AI 路径），未做任何"看起来应该没问题"的推断。_
