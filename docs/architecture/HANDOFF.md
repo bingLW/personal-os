@@ -5,7 +5,7 @@
 | 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-03 09:20 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master`（`597b42e` 已推送到 origin，T24 待推） |
-| HEAD | `2719ab2` — `test(T24): 未登录 DELETE /api/captures/{id} 断言 401`；T24 主体是 `9769a1a`（删除端点 + 二次确认），其前是 Phase 1 收尾链 `555821f` → `58d8483`（排序修正） |
+| HEAD（代码） | `2719ab2` — `test(T24): 未登录 DELETE /api/captures/{id} 断言 401`；T24 主体是 `9769a1a`（删除端点 + 二次确认），其前是 Phase 1 收尾链 `555821f` → `58d8483`（排序修正）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
 | 提交总数 | 55（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE** |
