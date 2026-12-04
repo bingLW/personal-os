@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { paginationFields, paginationSchema } from "@/lib/pagination";
-import { localDateSchema } from "@/lib/schemas/common";
+import { localDateRangeIsOrdered, localDateSchema } from "@/lib/schemas/common";
 
 /** 共享 Zod 片段（phase1-design.md §1.1 `schemas/common.ts`）。 */
 
 export const idSchema = z.string().min(1, "id 不能为空");
 export const idParamSchema = z.object({ id: idSchema }).strict();
 
-export { paginationFields, paginationSchema, localDateSchema };
+export { paginationFields, paginationSchema, localDateRangeIsOrdered, localDateSchema };
 
 /**
  * ISO 8601 **带时区**的时刻。

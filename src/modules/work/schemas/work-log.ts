@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { paginationFields } from "@/lib/pagination";
 import { WORK_LOG_CATEGORIES } from "@/modules/work/enums";
-import { idSchema, isoDateTimeSchema, localDateSchema } from "./common";
+import {
+  idSchema,
+  isoDateTimeSchema,
+  localDateRangeIsOrdered,
+  localDateSchema,
+} from "./common";
 
 /**
  * WorkLog 请求 schema（phase1-design.md §3.5 / §5）。
@@ -42,10 +47,7 @@ export const listWorkLogsQuerySchema = z
   })
   .strict()
   .refine(
-    (value) =>
-      value.fromLocalDate === undefined ||
-      value.toLocalDate === undefined ||
-      value.fromLocalDate <= value.toLocalDate,
+    localDateRangeIsOrdered,
     { path: ["toLocalDate"], message: "结束日期不能早于开始日期" },
   );
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidTimeZone } from "@/lib/dates/local-date";
+import { isValidLocalDate, isValidTimeZone } from "@/lib/dates/local-date";
 
 /**
  * 跨模块共享的 Zod 片段（phase0-design.md §11.9）。
@@ -35,8 +35,55 @@ export const localeSchema = z
   .string()
   .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "无效的语言标签");
 
-/** YYYY-MM-DD 本地日期字符串。 */
-export const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式必须为 YYYY-MM-DD");
+/**
+ * `YYYY-MM-DD` 本地日期字符串。**两道校验故意分开**：
+ *
+ * 1. 格式：`2026-1-1`、`2026/12/01`、`2026-12-01T00:00:00Z` 一律拒；
+ * 2. 日历有效性：`2026-02-30`、`2025-02-29`、`2026-13-01` 格式对但日子不存在。
+ *
+ * 第 2 条的 refine 在**格式本身非法时必须返回 `true`**：zod 的 `.refine` 是在
+ * `.regex` 之后独立跑的，若不短路，`2026-1-1` 会同时收到「格式必须为 YYYY-MM-DD」
+ * 与「日期不存在」两条错误——同一字段两条互相矛盾的话，用户不知道该改哪个。
+ */
+const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export const localDateSchema = z
+  .string()
+  .regex(LOCAL_DATE_PATTERN, "日期格式必须为 YYYY-MM-DD")
+  .refine(
+    (value) => !LOCAL_DATE_PATTERN.test(value) || isValidLocalDate(value),
+    "日期不存在（例如 2 月 30 日）",
+  );
+
+/**
+ * 日期区间的先后判定**守卫**。
+ *
+ * 只在两端都是"真正存在的日期"时才比较先后：
+ * - 任一端缺省 → 本来就没有区间，通过；
+ * - 任一端格式或日历非法 → 通过，把报错留给该字段自己的校验。
+ *
+ * 为什么必须先守一道：`?fromLocalDate=2026-02-30&toLocalDate=2026-01-01` 若直接比字符串，
+ * 会同时报「日期不存在」和「结束日期不能早于开始日期」——后者是拿一个**不存在的日期**
+ * 推出来的结论，两条错误分属两个字段却互相矛盾。
+ *
+ * 各领域 schema 直接 `.refine(localDateRangeIsOrdered, { path: ["toLocalDate"], ... })`，
+ * 保证"先后"这件事全项目只有一份实现。
+ */
+export function localDateRangeIsOrdered(range: {
+  fromLocalDate?: string | undefined;
+  toLocalDate?: string | undefined;
+}): boolean {
+  const from = range.fromLocalDate;
+  const to = range.toLocalDate;
+  if (from === undefined || to === undefined) {
+    return true;
+  }
+  // isValidLocalDate 内部先测格式，格式错直接 false —— 所以这一行同时覆盖两种情况
+  if (!isValidLocalDate(from) || !isValidLocalDate(to)) {
+    return true;
+  }
+  return from <= to;
+}
 
 /** JSON 文本字段解析辅助：解析失败一律返回 null，禁止裸 `JSON.parse`。 */
 export function parseJsonText<T>(text: string | null, schema: z.ZodType<T>): T | null {

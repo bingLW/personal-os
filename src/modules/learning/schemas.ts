@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { paginationFields } from "@/lib/pagination";
-import { idSchema, localDateSchema } from "@/modules/work/schemas/common";
+import {
+  idSchema,
+  localDateRangeIsOrdered,
+  localDateSchema,
+} from "@/modules/work/schemas/common";
 
 /**
  * 学习领域枚举与请求 schema（phase2-design.md §2.1 / §3.2 / T27）。
@@ -115,10 +119,7 @@ export const listStudySessionsQuerySchema = z
   })
   .strict()
   .refine(
-    (value) =>
-      value.fromLocalDate === undefined ||
-      value.toLocalDate === undefined ||
-      value.fromLocalDate <= value.toLocalDate,
+    localDateRangeIsOrdered,
     { path: ["toLocalDate"], message: "结束日期不能早于开始日期" },
   );
 export type ListStudySessionsQuery = z.infer<typeof listStudySessionsQuerySchema>;

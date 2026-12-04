@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localDateSchema } from "@/lib/schemas/common";
+import { localDateRangeIsOrdered, localDateSchema } from "@/lib/schemas/common";
 
 /**
  * 时间线查询 schema（phase2-design.md §3.3 / T29）。
@@ -65,12 +65,9 @@ export const listTimelineQuerySchema = z
       .default(TIMELINE_DEFAULT_PAGE_SIZE),
   })
   .strict()
-  .refine(
-    (value) =>
-      value.fromLocalDate === undefined ||
-      value.toLocalDate === undefined ||
-      value.fromLocalDate <= value.toLocalDate,
-    { path: ["toLocalDate"], message: "结束日期不能早于开始日期" },
-  );
+  .refine(localDateRangeIsOrdered, {
+    path: ["toLocalDate"],
+    message: "结束日期不能早于开始日期",
+  });
 
 export type ListTimelineQuery = z.infer<typeof listTimelineQuerySchema>;
