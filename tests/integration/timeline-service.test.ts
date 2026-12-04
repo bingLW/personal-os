@@ -338,6 +338,65 @@ describe("timelineService — 以天为单位的分页", () => {
       page: 3,
     });
     expect(page3.days).toEqual([]);
+    // 越界页没有窗口：必须是 null，不能是"起点被钳到 from、终点还在区间外"的倒挂区间
+    expect(page3.meta.windowFromLocalDate).toBeNull();
+    expect(page3.meta.windowToLocalDate).toBeNull();
+
+    // 远越界页（page=99，与 QA 报的形态一致）同样只能是 null
+    const farPage = await list({
+      fromLocalDate: "2026-11-30",
+      toLocalDate: "2026-12-03",
+      types: "CAPTURE",
+      pageSize: 2,
+      page: 99,
+    });
+    expect(farPage.days).toEqual([]);
+    expect(farPage.meta.totalPages).toBe(2);
+    expect(farPage.meta.windowFromLocalDate).toBeNull();
+    expect(farPage.meta.windowToLocalDate).toBeNull();
+  });
+
+  it("不变量：正常页（首 / 中 / 末）的 window 不倒挂，且都落在请求区间内", async () => {
+    const fromLocalDate = "2026-10-01";
+    const toLocalDate = "2026-10-31";
+    const pageSize = 14;
+    // 31 天 / 每页 14 天 → 3 页；末页只有 3 天，是最容易被"钳起点"逻辑写坏的一页
+    const expectedTotalPages = 3;
+
+    for (const page of [1, 2, expectedTotalPages]) {
+      const result = await list({
+        fromLocalDate,
+        toLocalDate,
+        types: "TASK",
+        pageSize,
+        page,
+      });
+      const { windowFromLocalDate, windowToLocalDate } = result.meta;
+
+      expect(result.meta.totalPages).toBe(expectedTotalPages);
+      expect(windowFromLocalDate).not.toBeNull();
+      expect(windowToLocalDate).not.toBeNull();
+      // 收窄类型：上面两行只是断言，这里让 TS 也知道不是 null
+      if (windowFromLocalDate === null || windowToLocalDate === null) {
+        throw new Error(`第 ${page} 页是正常页，window 不应为 null`);
+      }
+
+      // 不变量 1：区间不倒挂
+      expect(windowFromLocalDate <= windowToLocalDate).toBe(true);
+      // 不变量 2：窗口两端都落在请求区间内
+      expect(windowFromLocalDate >= fromLocalDate).toBe(true);
+      expect(windowToLocalDate <= toLocalDate).toBe(true);
+      // 不变量 3：两端各自贴边——第 1 页的终点顶在 toLocalDate，
+      // 末页的起点被钳到 fromLocalDate（只有这一页会被钳，钳的也只该是起点）
+      if (page === 1) {
+        expect(windowToLocalDate).toBe(toLocalDate);
+        expect(windowFromLocalDate).toBe("2026-10-18");
+      }
+      if (page === expectedTotalPages) {
+        expect(windowFromLocalDate).toBe(fromLocalDate);
+        expect(windowToLocalDate).toBe("2026-10-03");
+      }
+    }
   });
 
   it("缺省区间：to = owner 今天，from = to - (pageSize - 1)", async () => {

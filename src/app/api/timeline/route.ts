@@ -17,6 +17,11 @@ import { timelineService } from "@/server/services/timeline-service";
  * 的精确总条数（`{ TASK: 260 }`），未截断的类型不出现。注意口径：它**不是**
  * `fromLocalDate..toLocalDate` 的总数 —— 查 30 天而 `pageSize=14` 时，这里只统计最近 14 天。
  * T30 可以据此显示「仅显示最近 200 条，共 260 条」。
+ *
+ * `windowFromLocalDate` / `windowToLocalDate` 在**越界页**（`page > totalPages`，或窗口整个
+ * 落在 `fromLocalDate` 之前）是 `null`：那一页没有窗口，不要读成区间端点。正常页保证
+ * `windowFromLocalDate <= windowToLocalDate` 且两者都落在 `fromLocalDate..toLocalDate` 内，
+ * 所以文案里的括号区间在遇到 `null` 时就该整段省掉。
  */
 export const GET = withOwner(async ({ req, owner }) => {
   const query = listTimelineQuerySchema.parse(

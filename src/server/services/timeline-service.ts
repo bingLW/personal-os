@@ -50,9 +50,17 @@ export type TimelineMeta = {
   /** 解析默认值后的实际区间（`fromLocalDate` 缺省 = `to - (pageSize - 1)`）。 */
   fromLocalDate: string;
   toLocalDate: string;
-  /** 当前页实际查询的日期窗口（会被区间裁剪）。 */
-  windowFromLocalDate: string;
-  windowToLocalDate: string;
+  /**
+   * 当前页实际查询的日期窗口（会被区间裁剪）。
+   *
+   * **越界页是 `null`**：`page > totalPages`、或窗口整个落在 `fromLocalDate` 之前时，
+   * 这一页没有"窗口"这回事。早先的实现会把窗口起点钳到 `fromLocalDate` 却不动终点，
+   * 于是越界页拿到的是**区间倒挂**的假区间（`2026-12-01..2026-08-27`）——
+   * 那比直接承认"没有窗口"更糟，因为调用方没法判断它是不是真的。
+   * 因此这里放宽成可空，越界页显式给 `null`。
+   */
+  windowFromLocalDate: string | null;
+  windowToLocalDate: string | null;
   /** 命中超过 200 条而被截断的类型（快速判断用）。 */
   truncatedTypes: TimelineType[];
   /**
@@ -366,6 +374,7 @@ export const timelineService = {
     const rawWindowStart = addLocalDays(windowEnd, -(query.pageSize - 1));
     const windowStart = rawWindowStart < fromLocalDateValue ? fromLocalDateValue : rawWindowStart;
 
+    // 与"窗口"无关的部分：越界页也要原样带回去，前端靠 totalPages / page 判断翻页按钮
     const metaBase = {
       page: query.page,
       pageSize: query.pageSize,
@@ -373,15 +382,20 @@ export const timelineService = {
       totalPages,
       fromLocalDate: fromLocalDateValue,
       toLocalDate: toLocalDateValue,
-      windowFromLocalDate: windowStart,
-      windowToLocalDate: windowEnd,
     };
 
     // 页数越界或窗口整个落在区间之前：返回空列表，不补空天、不造假数据
     if (query.page > totalPages || windowEnd < fromLocalDateValue) {
       return {
         days: [],
-        meta: { ...metaBase, truncatedTypes: [], truncatedWindowCounts: {} },
+        meta: {
+          ...metaBase,
+          // 越界页没有窗口：显式 null，不要钳一个倒挂的区间出来
+          windowFromLocalDate: null,
+          windowToLocalDate: null,
+          truncatedTypes: [],
+          truncatedWindowCounts: {},
+        },
       };
     }
 
@@ -425,7 +439,13 @@ export const timelineService = {
 
     return {
       days: groupByDay(items),
-      meta: { ...metaBase, truncatedTypes, truncatedWindowCounts },
+      meta: {
+        ...metaBase,
+        windowFromLocalDate: windowStart,
+        windowToLocalDate: windowEnd,
+        truncatedTypes,
+        truncatedWindowCounts,
+      },
     };
   },
 };
