@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 20:35 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 21:20 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25 / T26 / T27 相关提交 `c80b7e5` → … → `963282e` → `fcfa9b1` 待推送） |
-| HEAD（代码） | `fcfa9b1` — `test(T27): 并入学习独立验证套件（15 例）`，其前是 T27 功能提交 `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 67（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25–T28 相关提交 `c80b7e5` → … → `963282e` → `fcfa9b1` → `4b4c400` 待推送） |
+| HEAD（代码） | `4b4c400` — `feat(T28): 学习目标与学习记录页面`，其前是 T27 链 `fcfa9b1`（QA 独立验证套件）/ `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 69（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API 完成，T28–T33 待做）** |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API、T28 学习 UI 完成，T29–T33 待做）** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（在 `fcfa9b1` 并入 T27 独立验证套件后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test:integration`；`src/` 与 `prisma/` 未改动，单测 170、`pnpm build` 与 `pnpm test:e2e`(17) 的结果与 `963282e` 一致）：
+最近一次实测（在 `4b4c400` T28 收口后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build` / `pnpm test:e2e`；T28 只加页面与组件，测试数量与 T27 基线持平）：
 
 | 项 | 结果 |
 |---|---|
@@ -75,8 +75,8 @@ pnpm db:status              # 迁移状态
 | `pnpm test:integration` | **168 passed**，14 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`，以及页面 `/fitness`、`/fitness/metrics`） |
-| `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路（T26 / T27 均未新增 E2E） |
+| `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`，以及页面 `/fitness`、`/fitness/metrics`、`/learning`） |
+| `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路（T26 / T27 / T28 均未新增 E2E） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
 集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1)。
@@ -92,7 +92,7 @@ pnpm db:status              # 迁移状态
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
-| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **进行中**：T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API 完成，T28–T33 待做 |
+| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **进行中**：T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API、T28 学习 UI 完成，T29–T33 待做 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
@@ -122,6 +122,7 @@ pnpm db:status              # 迁移状态
 | T25 | 健身服务与 API（会话/动作组、动作库、身体指标、7 条路由） | 完成 | `c80b7e5` |
 | T26 | 健身 UI（`/fitness`、`/fitness/metrics`、SessionForm / SetEditor / MetricForm / TrendChart、复制与删除二次确认） | 完成 | `65fd2de` |
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
+| T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
@@ -271,6 +272,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **学习目标状态只能走 `POST /api/learning/goals/[id]/status`**：`PATCH` 的 schema 是 `.strict()`，带 `status` 直接 400；同状态重复变更也 400（"无需重复变更"），不做幂等吞掉
 - **学习目标只有 `LEARNING_GOAL_STATUS_CHANGED` 一条审计**，且必须在 `$transaction` 内用 `tx.auditEvent` 写（`auditService.record()` 走全局单例，无法加入事务）；其余学习 CRUD（含归档）**不写审计**
 - **后端仍是唯一事实源，但 UI 层原生约束是第二道防线，不能因此省掉前端提示**
+- **`/learning` 两个列表各自分页**：目标用 `page`、学习记录用 `sessionPage`，互不干扰；目标列表用 `<ul>` 而不是 `DataTable`——`DataTable` 会同时渲染桌面表格与移动卡片，同一组状态按钮会在 DOM 里出现两次，自动化点击和读屏都会被干扰。同理，表单字段的可访问名必须互不相同（`所属目标` vs `按目标筛选`、`开始日期` vs `记录开始日期`），否则 `getByLabel` 会撞车
 
 ---
 
