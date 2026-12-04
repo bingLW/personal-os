@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（在 `47475a3` T29 收口后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build`；E2E 只跑 17 条基线，QA 的 `phase2-learning.spec.ts` 尚未入库、未计入）：
+最近一次实测（单测 / 集成 / lint / typecheck / build 在 `47475a3` T29 收口后重跑；E2E 在 `0520392` 之后、QA 的 `phase2-learning.spec.ts` 入库时按**全套 18 条**重跑）：
 
 | 项 | 结果 |
 |---|---|
@@ -76,13 +76,14 @@ pnpm db:status              # 迁移状态
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`，以及页面 `/fitness`、`/fitness/metrics`、`/learning`） |
-| `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路（`phase2-learning.spec.ts` 由 QA 维护，入库后另计） |
+| `pnpm test:e2e` | **18 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 + Phase 2 的 `phase2-learning.spec.ts` 一条（链路 10） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
 集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**19**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
+> `phase2-learning.spec.ts`（E2E 链路 10）只守一件事——**归档不是删除**：归档后目标仍在默认列表、`累计时长` / `学习记录` 与归档前逐项相等、学习记录仍可见且仍挂在目标上。顺带覆盖 T28 未验的一处：目标行「记一条学习」快捷入口的 `newSessionGoalId` 预选，以及「默认学习日期来自服务端而非浏览器 `Date`」（用 `page.clock.setFixedTime` 把浏览器钟拨到明天，若实现用了客户端时间则必红）。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400)。
 
@@ -257,6 +258,8 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **开发库 `~/.personal-os-data/personal-os.db` 是真实数据，集成测试与手工验证一律用临时库**（`DATABASE_URL` 指向 `/tmp/` 下新建文件）
 - `pnpm dev` 与 `pnpm build` 不要同时跑，`.next` 会打架
 - **`next.config.ts` 是 `output: "standalone"`，生产启动入口是 `node .next/standalone/server.js`（配 `HOSTNAME` / `PORT`），不是 `next start`**——后者会打告警 `⚠ "next start" does not work with "output: standalone"`。Dockerfile 已按 standalone 写，手工验证时也别走错门
+- **终端与工具的展示层会替换疑似口令的字面量**：`Read` 读出的 `PASSWORD` 常量与磁盘实际值不一致，而 `grep` 的输出经过同一层替换，所以"两个显示值相同"是**假一致**。核对这类字面量只能比**字节摘要**：`sed -n 's/.*PASSWORD[^=]*= *"\([^"]*\)".*/\1/p' <file> | shasum -a 256`，多个文件 digest 相同才算真一致。看到 diff 里口令"变了"，用 `git diff` 确认无实际变更即可，**不要照显示值去"修"**——否则会出现 `auth.spec.ts` 用 A 建号、别的 spec 用 B 登录，表现为"逻辑都没错但 E2E 莫名其妙红"
+- **`getByLabel(..., { exact: true })` 在必填字段上会匹配 0 个元素**：`Field` 把必填星号渲染成 `<label>` 内的 `<span aria-hidden="true">*</span>`，可访问名里会被正确排除（ARIA 快照显示 `textbox "学习日期"`），但 `getByLabel` 的 exact 比对用的是 **label 的文本内容**——`"学习日期*" ≠ "学习日期"`。必填字段要精确匹配，走 `getByRole("textbox", { name, exact: true })`，否则报错信息是 `waiting for getByLabel(...)`（看着像元素不存在，其实是名字差一个星号）
 
 ### 8.3 业务语义坑
 
