@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 21:40 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 21:55 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25–T29 相关提交 `c80b7e5` → … → `fcfa9b1` → `4b4c400` → `209b27e` → `8acd849` 待推送） |
-| HEAD（代码） | `8acd849` — `fix(T29): 截断补精确总数 truncatedCounts`，其前是 T29 主体 `209b27e`（docs `5017870`）与 T28 链 `4b4c400`（docs `cd4852e`）、T27 链 `fcfa9b1`（QA 独立验证套件）/ `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 73（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25–T29 相关提交 `c80b7e5` → … → `fcfa9b1` → `4b4c400` → `209b27e` → `8acd849` → `47475a3` 待推送） |
+| HEAD（代码） | `47475a3` — `fix(T29): 截断计数改名 truncatedWindowCounts 并并行统计`，其前是 T29 主体 `209b27e`（docs `5017870`）/ `8acd849`（补截断计数）与 T28 链 `4b4c400`（docs `cd4852e`）、T27 链 `fcfa9b1`（QA 独立验证套件）/ `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 75（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API、T28 学习 UI、T29 时间线服务与 API 完成，T30–T33 待做）** |
 
@@ -67,19 +67,19 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（在 `8acd849` T29 收口后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build`；E2E 只跑 17 条基线，QA 的 `phase2-learning.spec.ts` 尚未入库、未计入）：
+最近一次实测（在 `47475a3` T29 收口后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build`；E2E 只跑 17 条基线，QA 的 `phase2-learning.spec.ts` 尚未入库、未计入）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **170 passed**，15 个文件（T27 +5） |
-| `pnpm test:integration` | **186 passed**，15 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +18） |
+| `pnpm test:integration` | **187 passed**，15 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +19） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`，以及页面 `/fitness`、`/fitness/metrics`、`/learning`） |
 | `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路（`phase2-learning.spec.ts` 由 QA 维护，入库后另计） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**18**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedCounts` 精确总数)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**19**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
@@ -123,7 +123,7 @@ pnpm db:status              # 迁移状态
 | T26 | 健身 UI（`/fitness`、`/fitness/metrics`、SessionForm / SetEditor / MetricForm / TrendChart、复制与删除二次确认） | 完成 | `65fd2de` |
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
-| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedCounts` 给出精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849`（补 truncatedCounts） |
+| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849` / `47475a3`（改名 + 并行计数） |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
@@ -275,6 +275,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **学习目标只有 `LEARNING_GOAL_STATUS_CHANGED` 一条审计**，且必须在 `$transaction` 内用 `tx.auditEvent` 写（`auditService.record()` 走全局单例，无法加入事务）；其余学习 CRUD（含归档）**不写审计**
 - **后端仍是唯一事实源，但 UI 层原生约束是第二道防线，不能因此省掉前端提示**
 - **`/learning` 两个列表各自分页**：目标用 `page`、学习记录用 `sessionPage`，互不干扰；目标列表用 `<ul>` 而不是 `DataTable`——`DataTable` 会同时渲染桌面表格与移动卡片，同一组状态按钮会在 DOM 里出现两次，自动化点击和读屏都会被干扰。同理，表单字段的可访问名必须互不相同（`所属目标` vs `按目标筛选`、`开始日期` vs `记录开始日期`），否则 `getByLabel` 会撞车
+- **时间线的截断计数是「窗口内」不是「区间内」**：`meta.truncatedWindowCounts[type]` 只统计当前页窗口（`windowFromLocalDate..windowToLocalDate`），与 `fromLocalDate..toLocalDate` 可能不是一回事——查 30 天、`pageSize=14` 时第 1 页只覆盖最近 14 天。字段名里的 `Window` 就是这个口径，别按「区间总数」写文案
 - **时间线里 TASK 的「生效时间 = `dueAt ?? createdAt`」是本阶段唯一一处派生时间字段**：没有截止时间的任务不能从时间线上消失，也不能被塞到"创建当天"以外的地方。Prisma 的 `orderBy` 排不了 `COALESCE`，所以服务层拆成两次查询（`dueAt` 落在区间 / `dueAt` 为空且 `createdAt` 落在区间）再归并排序；看到 TASK 有两条查询是**有意为之**，不是 N+1
 
 ---
