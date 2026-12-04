@@ -4,9 +4,9 @@
 |---|---|
 | 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 20:35 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25 / T26 / T27 相关提交 `c80b7e5` → `65fd2de` → `963282e` 待推送） |
-| HEAD（代码） | `963282e` — `feat(T27): 学习目标与学习记录服务与 API`，其前是 T26 链 `65fd2de`（docs `947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba` 为 T25 基线 docs）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 65（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25 / T26 / T27 相关提交 `c80b7e5` → … → `963282e` → `fcfa9b1` 待推送） |
+| HEAD（代码） | `fcfa9b1` — `test(T27): 并入学习独立验证套件（15 例）`，其前是 T27 功能提交 `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 67（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API 完成，T28–T33 待做）** |
 
@@ -67,21 +67,22 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（`963282e` T27 收口后，`pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build` / `pnpm test:e2e` 全量重跑；T27 只加服务层与 API，页面与组件未动）：
+最近一次实测（在 `fcfa9b1` 并入 T27 独立验证套件后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test:integration`；`src/` 与 `prisma/` 未改动，单测 170、`pnpm build` 与 `pnpm test:e2e`(17) 的结果与 `963282e` 一致）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **170 passed**，15 个文件（T27 +5） |
-| `pnpm test:integration` | **153 passed**，13 个文件（T25 +16、T25 QA +17、T27 +17） |
+| `pnpm test:integration` | **168 passed**，14 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`，以及页面 `/fitness`、`/fitness/metrics`） |
 | `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路（T26 / T27 均未新增 E2E） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
+> `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400)。
 
