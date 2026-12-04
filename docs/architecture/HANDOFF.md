@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-03 09:20 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 19:40 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`597b42e` 已推送到 origin，T24 待推） |
-| HEAD（代码） | `2719ab2` — `test(T24): 未登录 DELETE /api/captures/{id} 断言 401`；T24 主体是 `9769a1a`（删除端点 + 二次确认），其前是 Phase 1 收尾链 `555821f` → `58d8483`（排序修正）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 55（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25 代码提交 `c80b7e5` 待推送） |
+| HEAD（代码） | `c80b7e5` — `feat(T25): 健身服务与 API（会话/动作组、动作库、身体指标与七条路由）`，其前是 Phase 2 施工图 `6f29d57`。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 57（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE** |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API 完成，T26–T33 待做）** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,21 +67,21 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（`2719ab2` T24 收口后，`pnpm verify` 与 `pnpm test:e2e` 全量重跑）：
+最近一次实测（`c80b7e5` T25 收口后，`pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build` 全量重跑）：
 
 | 项 | 结果 |
 |---|---|
-| `pnpm test`（单测） | **158 passed**，13 个文件 |
-| `pnpm test:integration` | **103 passed**，10 个文件 |
+| `pnpm test`（单测） | **165 passed**，14 个文件 |
+| `pnpm test:integration` | **119 passed**，11 个文件（T25 +16） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过（路由表含 `/api/dashboard/today`、`/api/captures/[id]`） |
+| `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`：sessions、sessions/[id]、sessions/[id]/duplicate、exercises、metrics、metrics/[id]、metrics/trend） |
 | `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 |
-| `pnpm verify` 整体退出码 | **0** |
+| 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(**12**，T24 +3) / `conversion-service`(14) / `dashboard-service`(6)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25)。
 
-单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2)。
+单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25)。
 
 ## 5. 阶段进度总览
 
@@ -89,7 +89,7 @@ pnpm db:status              # 迁移状态
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
-| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | 未开始 |
+| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **进行中**：T25 健身服务与 API 完成，T26–T33 待做 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
@@ -111,6 +111,12 @@ pnpm db:status              # 迁移状态
 | T22 | Capture 转换确认流 | 完成 | `ce28994` / `7e5ee88`（补 `entityType`）/ `3bff29d`（外键→400） |
 | T23 | 今日总览接真实数据 + Phase 1 整体验收 | 完成 | `555821f` |
 | T24 | 收件箱删除快速记录与二次确认（B7 验收收口） | 完成 | `9769a1a` / `2719ab2`（补 401 断言） |
+
+### Phase 2 任务台账
+
+| 任务 | 内容 | 状态 | 提交 |
+|---|---|---|---|
+| T25 | 健身服务与 API（会话/动作组、动作库、身体指标、7 条路由） | 完成 | `c80b7e5` |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
