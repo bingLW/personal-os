@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 19:45 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 20:10 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25 相关提交 `c80b7e5` / `fefdac3` / `eef03db` 待推送） |
-| HEAD（代码） | `eef03db` — `test(T25): 并入健身独立验证套件（17 例）`，其前是 T25 功能提交 `c80b7e5` 与 Phase 2 施工图 `6f29d57`。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 61（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25 / T26 相关提交 `c80b7e5` → `65fd2de` 待推送） |
+| HEAD（代码） | `65fd2de` — `feat(T26): 健身页面与训练/指标表单`，其前是 T25 功能/验证链 `c80b7e5` → `eef03db`（`15011ba` 为 T25 基线 docs）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 63（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API 完成，T26–T33 待做）** |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI 完成，T27–T33 待做）** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图是 `docs/architecture/phase1-design.md`（v1.0，约 1030 行）。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -67,7 +67,7 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（在 `eef03db` 并入独立验证套件后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test:integration`；`src/` 与 `prisma/` 未改动，单测 165 与 `pnpm build` 的结果与 `c80b7e5` 一致）：
+最近一次实测（`65fd2de` T26 收口后，`pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build` / `pnpm test:e2e` 全量重跑；T26 只加页面与组件，测试数量与 T25 基线持平）：
 
 | 项 | 结果 |
 |---|---|
@@ -75,7 +75,7 @@ pnpm db:status              # 迁移状态
 | `pnpm test:integration` | **136 passed**，12 个文件（T25 +16，QA 独立验证 +17） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`：sessions、sessions/[id]、sessions/[id]/duplicate、exercises、metrics、metrics/[id]、metrics/trend） |
+| `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`，以及页面 `/fitness`、`/fitness/metrics`） |
 | `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 |
 | 五道门禁合并执行 | 全部退出码 0 |
 
@@ -91,7 +91,7 @@ pnpm db:status              # 迁移状态
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
-| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **进行中**：T25 健身服务与 API 完成，T26–T33 待做 |
+| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **进行中**：T25 健身服务与 API、T26 健身 UI 完成，T27–T33 待做 |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
@@ -119,6 +119,7 @@ pnpm db:status              # 迁移状态
 | 任务 | 内容 | 状态 | 提交 |
 |---|---|---|---|
 | T25 | 健身服务与 API（会话/动作组、动作库、身体指标、7 条路由） | 完成 | `c80b7e5` |
+| T26 | 健身 UI（`/fitness`、`/fitness/metrics`、SessionForm / SetEditor / MetricForm / TrendChart、复制与删除二次确认） | 完成 | `65fd2de` |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
