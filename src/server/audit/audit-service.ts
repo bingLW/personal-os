@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
   "CAPTURE_CONVERTED",
   // Phase 1：Capture 删除（T24 / B7 收口）
   "CAPTURE_DELETED",
+  // Phase 2：Learning 目标状态迁移（T27）
+  "LEARNING_GOAL_STATUS_CHANGED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

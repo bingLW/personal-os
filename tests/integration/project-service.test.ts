@@ -290,6 +290,8 @@ describe("projectService — 更新、详情与归档", () => {
       "RAID_CLOSED",
       "CAPTURE_CONVERTED",
       "CAPTURE_DELETED",
+      // Phase 2：Learning（T27）
+      "LEARNING_GOAL_STATUS_CHANGED",
     ] as const;
     for (const action of expected) {
       expect(AUDIT_ACTIONS).toContain(action);
