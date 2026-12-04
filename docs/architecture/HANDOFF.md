@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 21:55 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 21:45 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25–T29 相关提交 `c80b7e5` → … → `fcfa9b1` → `4b4c400` → `209b27e` → `8acd849` → `47475a3` 待推送） |
-| HEAD（代码） | `47475a3` — `fix(T29): 截断计数改名 truncatedWindowCounts 并并行统计`，其前是 T29 主体 `209b27e`（docs `5017870`）/ `8acd849`（补截断计数）与 T28 链 `4b4c400`（docs `cd4852e`）、T27 链 `fcfa9b1`（QA 独立验证套件）/ `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 75（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25–T29 相关提交 `c80b7e5` → … → `fcfa9b1` → `4b4c400` → `209b27e` → `8acd849` → `47475a3` → `84895b6`（T28 学习链路 E2E）→ 本文档提交（T29 QA 独立验证套件）待推送） |
+| HEAD（代码） | `47475a3` — `fix(T29): 截断计数改名 truncatedWindowCounts 并并行统计`（其后的 `84895b6` 与本文档提交只动 `tests/` 与 `docs/`，`src/` 未变），其前是 T29 主体 `209b27e`（docs `5017870`）/ `8acd849`（补截断计数）与 T28 链 `4b4c400`（docs `cd4852e`）、T27 链 `fcfa9b1`（QA 独立验证套件）/ `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 77（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API、T26 健身 UI、T27 学习服务与 API、T28 学习 UI、T29 时间线服务与 API 完成，T30–T33 待做）** |
 
@@ -67,22 +67,27 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（单测 / 集成 / lint / typecheck / build 在 `47475a3` T29 收口后重跑；E2E 在 `0520392` 之后、QA 的 `phase2-learning.spec.ts` 入库时按**全套 18 条**重跑）：
+最近一次实测（单测 / 集成 / lint / typecheck / build 在 `47475a3` T29 收口后重跑；集成在 QA 的 `timeline-qa-verify.test.ts` 入库时按**含该套件的 200 条**再复跑一次；E2E 在 `0520392` 之后、QA 的 `phase2-learning.spec.ts` 入库时按**全套 18 条**重跑）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **170 passed**，15 个文件（T27 +5） |
-| `pnpm test:integration` | **187 passed**，15 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +19） |
+| `pnpm test:integration` | **200 passed**，16 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +19、T29 QA +13） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`，以及页面 `/fitness`、`/fitness/metrics`、`/learning`） |
 | `pnpm test:e2e` | **18 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 + Phase 2 的 `phase2-learning.spec.ts` 一条（链路 10） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**19**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**19**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数) / `timeline-qa-verify`(**13**，T29 独立验证：`dueAt ?? createdAt` 的 A/B/C 三元组不可伪造、DST 23h/25h 三日左右边界、页并集顺序敏感深等、200/201 边界、TASK 双路径 203 及反向、六类全爆并行不错配、查询次数守恒)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
+> `timeline-qa-verify` 与 `timeline-service` 同理，且这一对的分工要更严格些——时间线的错法几乎都是**静默**的（少一条、错一天、顺序颠倒），不会抛异常：
+> - 不可伪造的三元组：三行 TASK——`C(dueAt=05-06)`、`A(dueAt=null, createdAt=05-05)`、`B(dueAt=05-04)`，期望顺序是 `C, A, B`。**`A` 必须落在中间**，而任何"纯 `dueAt` 排序"只能把 NULL 放首或尾，**凑不出中间态**——所以这条用例既能抓"没做回落"，也能抓"回落到 `new Date(0)`"（后者会把 `A` 排到最后）。判"假绿"的直接依据是「NULL 行排在非 NULL 行之前」，不是 `ASC`/`DESC` 方向。
+> - DST 只测单向会漏一半：`America/New_York` 的春季切换日是 23 小时、秋季是 25 小时，只测一种就有一半的"按天切"分支永远跑不到；同时断言 `addLocalDays`/`diffLocalDays`/`localDayRange` 在切换日的实际跨度（23h/25h/24h）与"秒数相加 ≠ 加一天"。
+> - 分页与截断的期望值一律由**测试侧独立计算**（自己用 `Intl` 反推每个本地日的 UTC 半开区间，刻意不复用 `@/lib/dates`），否则"实现与被测同错"会一起绿。
+> - 查询次数用同步 `Proxy` 计数（断言 7 次 `findMany` / 0 次 `count`），T29 之后的任何"顺手再查一次"都会立刻红。
 > `phase2-learning.spec.ts`（E2E 链路 10）只守一件事——**归档不是删除**：归档后目标仍在默认列表、`累计时长` / `学习记录` 与归档前逐项相等、学习记录仍可见且仍挂在目标上。顺带覆盖 T28 未验的一处：目标行「记一条学习」快捷入口的 `newSessionGoalId` 预选，以及「默认学习日期来自服务端而非浏览器 `Date`」（用 `page.clock.setFixedTime` 把浏览器钟拨到明天，若实现用了客户端时间则必红）。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400)。
@@ -124,7 +129,7 @@ pnpm db:status              # 迁移状态
 | T26 | 健身 UI（`/fitness`、`/fitness/metrics`、SessionForm / SetEditor / MetricForm / TrendChart、复制与删除二次确认） | 完成 | `65fd2de` |
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
-| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849` / `47475a3`（改名 + 并行计数） |
+| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849` / `47475a3`（改名 + 并行计数）；QA 独立验证 `tests/integration/timeline-qa-verify.test.ts`（13 例） |
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
@@ -280,6 +285,8 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **`/learning` 两个列表各自分页**：目标用 `page`、学习记录用 `sessionPage`，互不干扰；目标列表用 `<ul>` 而不是 `DataTable`——`DataTable` 会同时渲染桌面表格与移动卡片，同一组状态按钮会在 DOM 里出现两次，自动化点击和读屏都会被干扰。同理，表单字段的可访问名必须互不相同（`所属目标` vs `按目标筛选`、`开始日期` vs `记录开始日期`），否则 `getByLabel` 会撞车
 - **时间线的截断计数是「窗口内」不是「区间内」**：`meta.truncatedWindowCounts[type]` 只统计当前页窗口（`windowFromLocalDate..windowToLocalDate`），与 `fromLocalDate..toLocalDate` 可能不是一回事——查 30 天、`pageSize=14` 时第 1 页只覆盖最近 14 天。字段名里的 `Window` 就是这个口径，别按「区间总数」写文案
 - **时间线里 TASK 的「生效时间 = `dueAt ?? createdAt`」是本阶段唯一一处派生时间字段**：没有截止时间的任务不能从时间线上消失，也不能被塞到"创建当天"以外的地方。Prisma 的 `orderBy` 排不了 `COALESCE`，所以服务层拆成两次查询（`dueAt` 落在区间 / `dueAt` 为空且 `createdAt` 落在区间）再归并排序；看到 TASK 有两条查询是**有意为之**，不是 N+1
+- **越界页（`page` 超出 `totalPages`）的 `meta` 里 `windowFromLocalDate > windowToLocalDate`，区间是倒挂的**：`windowStart` 会被夹回 `fromLocalDateValue`，而 `windowEnd` 仍是按 `page` 推算出的很早的日期；同一分支下 `truncatedTypes` 为空数组、`truncatedWindowCounts` 为空对象（硬编码清空）。`days` 返回 `[]` 是**正确**行为，但 T30 渲染「本次展示区间」时**不能**直接拼这两个字段，否则界面上会出现「2026-12-01 – 2026-08-27」这种自相矛盾的一行。要显示就把 `days: []` 当空态（`EmptyState`），或先判 `windowFrom > windowTo` 再降级成 `null`
+- **时间线响应里「三个数」的基准各不相同，文案别混用**：`meta.totalDays` = 请求区间覆盖的**日历天**（含没有内容的天）；`days` 逐页 `length` 的合计 = **实际有内容的天**（空天不产生 `days` 项，只占一页）；`meta.truncatedWindowCounts[type]` = **当前页窗口内**该类源数据的总条数（含被截断掉的）。任何「共 N 条 / 共 N 天」的文案要么标明基准，要么由展示层自己从 `days` 求和
 
 ---
 
