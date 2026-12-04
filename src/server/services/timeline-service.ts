@@ -53,8 +53,15 @@ export type TimelineMeta = {
   /** 当前页实际查询的日期窗口（会被区间裁剪）。 */
   windowFromLocalDate: string;
   windowToLocalDate: string;
-  /** 命中超过 200 条而被截断的类型。 */
+  /** 命中超过 200 条而被截断的类型（快速判断用）。 */
   truncatedTypes: TimelineType[];
+  /**
+   * 被截断类型在区间内的**精确总条数**（没被截断的类型不出现，不填 0）。
+   *
+   * 只有 `truncatedTypes` 里出现的类型才会算，因此常态下是 0 次 count 查询；
+   * T30 可以据此显示「仅显示最近 200 条，共 N 条」。
+   */
+  truncatedCounts: Partial<Record<TimelineType, number>>;
 };
 
 export type TimelineResult = {
@@ -62,12 +69,28 @@ export type TimelineResult = {
   meta: TimelineMeta;
 };
 
-type LoadResult = { items: TimelineItemDto[]; truncated: boolean };
+/**
+ * 单类装载结果。
+ *
+ * `countTotal` 是"精确总数"的惰性查询：只在 `truncated === true` 时才会被调用，
+ * 且它的 where **必须与 `findMany` 完全同口径**（同区间、同 `dueAt`/`createdAt` 分流），
+ * 否则会出现"数了但数错"。
+ */
+type LoadResult = {
+  items: TimelineItemDto[];
+  truncated: boolean;
+  countTotal: () => Promise<number>;
+};
 
-function finish(items: TimelineItemDto[], fetchedCount: number): LoadResult {
+function finish(
+  items: TimelineItemDto[],
+  fetchedCount: number,
+  countTotal: () => Promise<number>,
+): LoadResult {
   return {
     items: items.slice(0, TYPE_ITEM_LIMIT),
     truncated: fetchedCount > TYPE_ITEM_LIMIT,
+    countTotal,
   };
 }
 
@@ -93,6 +116,8 @@ type WindowRange = { startUtc: Date; endUtcExclusive: Date };
  * - 因为每个子集都是按自己的生效时间排好序的，**全局前 200 必然落在"各子集前 200"的并集里**
  *   （若某条不在子集前 200，则它在本子集内已有 200 条更晚的，全局也进不了前 200）；
  * - 归并后再统一 `slice(0, 200)`，截断判断看合并后长度是否 > 200。
+ * - 被截断时补一次 `count()`：两个分流条件互斥（`dueAt` 非空 / 为空），
+ *   所以 `count(有截止) + count(无截止)` 就是该类的精确总数，与 `findMany` 同口径。
  */
 async function loadTasks(prisma: PrismaClient, range: WindowRange, timeZone: string): Promise<LoadResult> {
   const select = {
@@ -103,18 +128,19 @@ async function loadTasks(prisma: PrismaClient, range: WindowRange, timeZone: str
     createdAt: true,
   } as const;
 
+  const rangeFilter = { gte: range.startUtc, lt: range.endUtcExclusive };
+  const scheduledWhere = { dueAt: rangeFilter };
+  const unscheduledWhere = { dueAt: null, createdAt: rangeFilter };
+
   const [scheduled, unscheduled] = await Promise.all([
     prisma.task.findMany({
-      where: { dueAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+      where: scheduledWhere,
       select,
       orderBy: [{ dueAt: "desc" }, { id: "asc" }],
       take: TYPE_ITEM_PROBE,
     }),
     prisma.task.findMany({
-      where: {
-        dueAt: null,
-        createdAt: { gte: range.startUtc, lt: range.endUtcExclusive },
-      },
+      where: unscheduledWhere,
       select,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: TYPE_ITEM_PROBE,
@@ -133,9 +159,18 @@ async function loadTasks(prisma: PrismaClient, range: WindowRange, timeZone: str
     return left.id < right.id ? -1 : 1;
   });
 
+  const countTotal = async (): Promise<number> => {
+    const [scheduledCount, unscheduledCount] = await Promise.all([
+      prisma.task.count({ where: scheduledWhere }),
+      prisma.task.count({ where: unscheduledWhere }),
+    ]);
+    return scheduledCount + unscheduledCount;
+  };
+
   return finish(
     merged.map((row) => taskTimelineItem(row, timeZone)),
     merged.length,
+    countTotal,
   );
 }
 
@@ -144,8 +179,9 @@ async function loadMilestones(
   range: WindowRange,
   timeZone: string,
 ): Promise<LoadResult> {
+  const where = { plannedAt: { gte: range.startUtc, lt: range.endUtcExclusive } };
   const rows = await prisma.milestone.findMany({
-    where: { plannedAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+    where,
     select: {
       id: true,
       name: true,
@@ -163,7 +199,7 @@ async function loadMilestones(
       : [milestoneTimelineItem({ ...row, plannedAt: row.plannedAt }, timeZone)],
   );
 
-  return finish(items, rows.length);
+  return finish(items, rows.length, () => prisma.milestone.count({ where }));
 }
 
 async function loadWorkLogs(
@@ -171,8 +207,9 @@ async function loadWorkLogs(
   range: WindowRange,
   timeZone: string,
 ): Promise<LoadResult> {
+  const where = { occurredAt: { gte: range.startUtc, lt: range.endUtcExclusive } };
   const rows = await prisma.workLog.findMany({
-    where: { occurredAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+    where,
     select: {
       id: true,
       content: true,
@@ -186,6 +223,7 @@ async function loadWorkLogs(
   return finish(
     rows.map((row) => workLogTimelineItem(row, timeZone)),
     rows.length,
+    () => prisma.workLog.count({ where }),
   );
 }
 
@@ -211,6 +249,10 @@ async function loadWorkouts(
   return finish(
     rows.map((row) => workoutTimelineItem(row, timeZone)),
     rows.length,
+    () =>
+      prisma.workoutSession.count({
+        where: { occurredAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+      }),
   );
 }
 
@@ -235,6 +277,10 @@ async function loadStudySessions(
   return finish(
     rows.map((row) => studyTimelineItem(row, timeZone)),
     rows.length,
+    () =>
+      prisma.studySession.count({
+        where: { occurredAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+      }),
   );
 }
 
@@ -253,6 +299,10 @@ async function loadCaptures(
   return finish(
     rows.map((row) => captureTimelineItem(row, timeZone)),
     rows.length,
+    () =>
+      prisma.quickCapture.count({
+        where: { occurredAt: { gte: range.startUtc, lt: range.endUtcExclusive } },
+      }),
   );
 }
 
@@ -324,7 +374,7 @@ export const timelineService = {
 
     // 页数越界或窗口整个落在区间之前：返回空列表，不补空天、不造假数据
     if (query.page > totalPages || windowEnd < fromLocalDateValue) {
-      return { days: [], meta: { ...metaBase, truncatedTypes: [] } };
+      return { days: [], meta: { ...metaBase, truncatedTypes: [], truncatedCounts: {} } };
     }
 
     const range: WindowRange = {
@@ -350,12 +400,24 @@ export const timelineService = {
       selectedTypes.map((type) => loaders[type](ctx.prisma, range, ctx.timeZone)),
     );
 
-    const truncatedTypes = selectedTypes.filter((_, index) => results[index]?.truncated === true);
+    const truncatedTypes: TimelineType[] = [];
+    const truncatedCounts: Partial<Record<TimelineType, number>> = {};
+    for (let index = 0; index < selectedTypes.length; index += 1) {
+      const type = selectedTypes[index];
+      const result = results[index];
+      if (type === undefined || result === undefined || !result.truncated) {
+        continue;
+      }
+      truncatedTypes.push(type);
+      // 只有被截断的类型才补一次精确计数（常态 0 次），与 findMany 同口径
+      truncatedCounts[type] = await result.countTotal();
+    }
+
     const items = results.flatMap((result) => result.items).sort(compareItems);
 
     return {
       days: groupByDay(items),
-      meta: { ...metaBase, truncatedTypes },
+      meta: { ...metaBase, truncatedTypes, truncatedCounts },
     };
   },
 };

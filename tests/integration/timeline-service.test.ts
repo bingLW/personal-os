@@ -290,6 +290,7 @@ describe("timelineService — types 过滤与空区间", () => {
     expect(result.days).toEqual([]);
     expect(result.meta.totalDays).toBe(3);
     expect(result.meta.truncatedTypes).toEqual([]);
+    expect(result.meta.truncatedCounts).toEqual({});
   });
 });
 
@@ -404,15 +405,44 @@ describe("timelineService — 单类截断", () => {
     });
     expect(result.meta.truncatedTypes).toEqual(["TASK"]);
     expect(result.days[0]?.items).toHaveLength(200);
+    // 精确总数必须是 201，而不是「> 200」这种模糊值
+    expect(result.meta.truncatedCounts).toEqual({ TASK: 201 });
   });
 
-  it("未超过上限的类型不进 truncatedTypes", async () => {
+  it("计数与 findMany 同口径：有截止 + 无截止（createdAt 兜底）两路都要计进总数", async () => {
+    const occurredAt = new Date("2026-11-23T02:00:00.000Z");
+    await db.prisma.task.createMany({
+      data: Array.from({ length: 201 }, (_, index) => ({
+        title: `计数任务-${index}`,
+        status: "TODO",
+        dueAt: occurredAt,
+      })),
+    });
+    // 同一天再放 2 条「没有截止时间、靠 createdAt 兜底」的任务：
+    // 只按 dueAt 计数的实现会把它们漏掉，总数就会变成 201 而不是 203
+    await seedTask("无截止-1", { dueAt: null, createdAt: occurredAt });
+    await seedTask("无截止-2", { dueAt: null, createdAt: occurredAt });
+
+    const result = await list({
+      fromLocalDate: "2026-11-23",
+      toLocalDate: "2026-11-23",
+      types: "TASK,MILESTONE",
+    });
+
+    expect(result.meta.truncatedTypes).toEqual(["TASK"]);
+    expect(result.meta.truncatedCounts).toEqual({ TASK: 203 });
+    expect(result.days[0]?.items).toHaveLength(200);
+  });
+
+  it("未超过上限的类型不进 truncatedTypes，也不进 truncatedCounts（不填 0）", async () => {
     const result = await list({
       fromLocalDate: "2026-12-03",
       toLocalDate: "2026-12-03",
       types: "MILESTONE",
     });
     expect(result.meta.truncatedTypes).toEqual([]);
+    expect(result.meta.truncatedCounts).toEqual({});
+    expect(result.meta.truncatedCounts.MILESTONE).toBeUndefined();
   });
 });
 
