@@ -11,9 +11,11 @@ import { timelineService } from "@/server/services/timeline-service";
  * 查询参数：`fromLocalDate` / `toLocalDate` / `types=TASK,WORKOUT` / `page` / `pageSize`（天数，≤31）。
  * 响应：`{ data: { days: [{ localDate, items }] }, meta: { page, pageSize, totalDays,
  * totalPages, fromLocalDate, toLocalDate, windowFromLocalDate, windowToLocalDate,
- * truncatedTypes, truncatedCounts } }`。
+ * truncatedTypes, truncatedWindowCounts } }`。
  *
- * `truncatedCounts` 是被截断类型的**精确总条数**（`{ TASK: 260 }`），未截断的类型不出现；
+ * `truncatedWindowCounts` 是被截断类型在**当前页窗口内**（`windowFromLocalDate..windowToLocalDate`）
+ * 的精确总条数（`{ TASK: 260 }`），未截断的类型不出现。注意口径：它**不是**
+ * `fromLocalDate..toLocalDate` 的总数 —— 查 30 天而 `pageSize=14` 时，这里只统计最近 14 天。
  * T30 可以据此显示「仅显示最近 200 条，共 260 条」。
  */
 export const GET = withOwner(async ({ req, owner }) => {

@@ -290,7 +290,7 @@ describe("timelineService — types 过滤与空区间", () => {
     expect(result.days).toEqual([]);
     expect(result.meta.totalDays).toBe(3);
     expect(result.meta.truncatedTypes).toEqual([]);
-    expect(result.meta.truncatedCounts).toEqual({});
+    expect(result.meta.truncatedWindowCounts).toEqual({});
   });
 });
 
@@ -406,7 +406,7 @@ describe("timelineService — 单类截断", () => {
     expect(result.meta.truncatedTypes).toEqual(["TASK"]);
     expect(result.days[0]?.items).toHaveLength(200);
     // 精确总数必须是 201，而不是「> 200」这种模糊值
-    expect(result.meta.truncatedCounts).toEqual({ TASK: 201 });
+    expect(result.meta.truncatedWindowCounts).toEqual({ TASK: 201 });
   });
 
   it("计数与 findMany 同口径：有截止 + 无截止（createdAt 兜底）两路都要计进总数", async () => {
@@ -430,19 +430,68 @@ describe("timelineService — 单类截断", () => {
     });
 
     expect(result.meta.truncatedTypes).toEqual(["TASK"]);
-    expect(result.meta.truncatedCounts).toEqual({ TASK: 203 });
+    expect(result.meta.truncatedWindowCounts).toEqual({ TASK: 203 });
     expect(result.days[0]?.items).toHaveLength(200);
   });
 
-  it("未超过上限的类型不进 truncatedTypes，也不进 truncatedCounts（不填 0）", async () => {
+  it("未超过上限的类型不进 truncatedTypes，也不进 truncatedWindowCounts（不填 0）", async () => {
     const result = await list({
       fromLocalDate: "2026-12-03",
       toLocalDate: "2026-12-03",
       types: "MILESTONE",
     });
     expect(result.meta.truncatedTypes).toEqual([]);
-    expect(result.meta.truncatedCounts).toEqual({});
-    expect(result.meta.truncatedCounts.MILESTONE).toBeUndefined();
+    expect(result.meta.truncatedWindowCounts).toEqual({});
+    expect(result.meta.truncatedWindowCounts.MILESTONE).toBeUndefined();
+  });
+
+  it("truncatedWindowCounts 只数当前页窗口，不是整个请求区间", async () => {
+    // 31 天区间、pageSize=14 → 第 1 页只覆盖最近 14 天（10-18..10-31）
+    await db.prisma.quickCapture.createMany({
+      data: Array.from({ length: 205 }, (_, index) => ({
+        clientCaptureId: randomUUID(),
+        rawText: `窗口内记录-${index}`,
+        occurredAt: new Date("2026-10-20T02:00:00.000Z"),
+      })),
+    });
+    // 窗口外的 3 条：属于请求区间（10-01..10-31），但不属于第 1 页的窗口
+    await db.prisma.quickCapture.createMany({
+      data: Array.from({ length: 3 }, (_, index) => ({
+        clientCaptureId: randomUUID(),
+        rawText: `窗口外记录-${index}`,
+        occurredAt: new Date("2026-10-01T02:00:00.000Z"),
+      })),
+    });
+
+    const page1 = await list({
+      fromLocalDate: "2026-10-01",
+      toLocalDate: "2026-10-31",
+      types: "CAPTURE",
+      pageSize: 14,
+      page: 1,
+    });
+    expect(page1.meta.totalDays).toBe(31);
+    expect(page1.meta.totalPages).toBe(3);
+    expect(page1.meta.windowFromLocalDate).toBe("2026-10-18");
+    expect(page1.meta.windowToLocalDate).toBe("2026-10-31");
+    expect(page1.meta.truncatedTypes).toEqual(["CAPTURE"]);
+    // 205 而不是 208：口径是"当前页窗口内"，不是 fromLocalDate..toLocalDate
+    expect(page1.meta.truncatedWindowCounts).toEqual({ CAPTURE: 205 });
+    expect(page1.days[0]?.items).toHaveLength(200);
+
+    // 第 3 页窗口 10-01..10-03（31 - 2×14 = 3）：只有 3 条，未截断 → 计数对象为空
+    const page3 = await list({
+      fromLocalDate: "2026-10-01",
+      toLocalDate: "2026-10-31",
+      types: "CAPTURE",
+      pageSize: 14,
+      page: 3,
+    });
+    expect(page3.meta.windowFromLocalDate).toBe("2026-10-01");
+    expect(page3.meta.windowToLocalDate).toBe("2026-10-03");
+    expect(page3.meta.truncatedTypes).toEqual([]);
+    expect(page3.meta.truncatedWindowCounts).toEqual({});
+    expect(page3.days[0]?.items).toHaveLength(3);
   });
 });
 

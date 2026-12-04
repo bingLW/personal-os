@@ -56,12 +56,17 @@ export type TimelineMeta = {
   /** 命中超过 200 条而被截断的类型（快速判断用）。 */
   truncatedTypes: TimelineType[];
   /**
-   * 被截断类型在区间内的**精确总条数**（没被截断的类型不出现，不填 0）。
+   * 被截断类型在**当前页窗口内**（`windowFromLocalDate..windowToLocalDate`）的精确总条数；
+   * 没被截断的类型不出现，也不填 0。
    *
-   * 只有 `truncatedTypes` 里出现的类型才会算，因此常态下是 0 次 count 查询；
-   * T30 可以据此显示「仅显示最近 200 条，共 N 条」。
+   * 口径特别说明：这是**窗口内**的总数，**不是** `fromLocalDate..toLocalDate` 的总数。
+   * 例如查 30 天、`pageSize=14` 时第 1 页只覆盖最近 14 天，某类在 14 天内 260 条、
+   * 30 天内共 400 条，这里给的是 260 —— 与"仅显示最近 200 条，共 260 条"这句提示对得上，
+   * 不会让人误读成"30 天一共 260 条"。字段名里的 `Window` 就是为了让这个口径不用靠注释传播。
+   *
+   * 只有 `truncatedTypes` 里出现的类型才会算，因此常态下是 0 次 count 查询。
    */
-  truncatedCounts: Partial<Record<TimelineType, number>>;
+  truncatedWindowCounts: Partial<Record<TimelineType, number>>;
 };
 
 export type TimelineResult = {
@@ -374,7 +379,10 @@ export const timelineService = {
 
     // 页数越界或窗口整个落在区间之前：返回空列表，不补空天、不造假数据
     if (query.page > totalPages || windowEnd < fromLocalDateValue) {
-      return { days: [], meta: { ...metaBase, truncatedTypes: [], truncatedCounts: {} } };
+      return {
+        days: [],
+        meta: { ...metaBase, truncatedTypes: [], truncatedWindowCounts: {} },
+      };
     }
 
     const range: WindowRange = {
@@ -400,24 +408,24 @@ export const timelineService = {
       selectedTypes.map((type) => loaders[type](ctx.prisma, range, ctx.timeZone)),
     );
 
-    const truncatedTypes: TimelineType[] = [];
-    const truncatedCounts: Partial<Record<TimelineType, number>> = {};
-    for (let index = 0; index < selectedTypes.length; index += 1) {
-      const type = selectedTypes[index];
+    // 只有被截断的类型才补精确计数（常态 0 次）；六类全爆时并行，不串行往返
+    const truncatedEntries = selectedTypes.flatMap((type, index) => {
       const result = results[index];
-      if (type === undefined || result === undefined || !result.truncated) {
-        continue;
-      }
-      truncatedTypes.push(type);
-      // 只有被截断的类型才补一次精确计数（常态 0 次），与 findMany 同口径
-      truncatedCounts[type] = await result.countTotal();
-    }
+      return result === undefined || !result.truncated ? [] : [{ type, result }];
+    });
+    const truncatedCounts = await Promise.all(
+      truncatedEntries.map(async ({ type, result }) => [type, await result.countTotal()] as const),
+    );
+
+    const truncatedTypes = truncatedEntries.map((entry) => entry.type);
+    const truncatedWindowCounts: Partial<Record<TimelineType, number>> =
+      Object.fromEntries(truncatedCounts);
 
     const items = results.flatMap((result) => result.items).sort(compareItems);
 
     return {
       days: groupByDay(items),
-      meta: { ...metaBase, truncatedTypes, truncatedCounts },
+      meta: { ...metaBase, truncatedTypes, truncatedWindowCounts },
     };
   },
 };
