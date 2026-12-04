@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 19:40 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 19:45 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`（`6f29d57` 已推送到 origin；T25 代码提交 `c80b7e5` 待推送） |
-| HEAD（代码） | `c80b7e5` — `feat(T25): 健身服务与 API（会话/动作组、动作库、身体指标与七条路由）`，其前是 Phase 2 施工图 `6f29d57`。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
-| 提交总数 | 57（含本文档提交） |
+| 分支 | `master`（`6f29d57` 已推送到 origin；T25 相关提交 `c80b7e5` / `fefdac3` / `eef03db` 待推送） |
+| HEAD（代码） | `eef03db` — `test(T25): 并入健身独立验证套件（17 例）`，其前是 T25 功能提交 `c80b7e5` 与 Phase 2 施工图 `6f29d57`。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
+| 提交总数 | 61（含本文档提交） |
 | 工作区状态 | 干净；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（T12–T23 + T24 收口），验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 进行中（T25 健身服务与 API 完成，T26–T33 待做）** |
 
@@ -67,19 +67,21 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（`c80b7e5` T25 收口后，`pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:integration` / `pnpm build` 全量重跑）：
+最近一次实测（在 `eef03db` 并入独立验证套件后重跑 `pnpm lint` / `pnpm typecheck` / `pnpm test:integration`；`src/` 与 `prisma/` 未改动，单测 165 与 `pnpm build` 的结果与 `c80b7e5` 一致）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **165 passed**，14 个文件 |
-| `pnpm test:integration` | **119 passed**，11 个文件（T25 +16） |
+| `pnpm test:integration` | **136 passed**，12 个文件（T25 +16，QA 独立验证 +17） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`：sessions、sessions/[id]、sessions/[id]/duplicate、exercises、metrics、metrics/[id]、metrics/trend） |
 | `pnpm test:e2e` | **17 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 |
 | 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径)。
+
+> `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 
 单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25)。
 
