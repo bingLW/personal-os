@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS = [
   "LEARNING_GOAL_STATUS_CHANGED",
   // Phase 2：复盘（T31）
   "DAILY_REVIEW_SAVED",
+  "WEEKLY_REVIEW_SAVED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -11,7 +11,8 @@ import { localDateSchema } from "@/lib/schemas/common";
  *    否则用户只改一个框会把其它三个框清空。
  * 2. `aiDraft` **不在任何输入 schema 里**：本期不生成 AI 草稿，
  *    该列永远为 `null`（`finalText` 是用户写的，两者不混）。
- * 3. 所有对象 `.strict()`：未知字段直接 400，不做"猜测纠正"。
+ * 3. 周复盘的 `factsJson` 允许客户端传，但**只是对照用**：
+ *    服务端一律重算后写入（§8 D4），伪造数字不入库。
  */
 
 // ---------------------------------------------------------------------------
@@ -20,6 +21,8 @@ import { localDateSchema } from "@/lib/schemas/common";
 
 /** 日复盘单个文本框上限。四个框都是"随手写"的量级，4000 足够。 */
 export const DAILY_REVIEW_TEXT_MAX = 4000;
+/** 周复盘正文上限：一周的总结比一天长。 */
+export const WEEKLY_REVIEW_TEXT_MAX = 8000;
 
 const optionalText = (max: number, label: string) =>
   z.string().max(max, `${label}最多 ${max} 字`).optional();
@@ -53,3 +56,28 @@ export const dailyReviewQuerySchema = z
   .object({ localDate: localDateSchema.optional() })
   .strict();
 export type DailyReviewQuery = z.infer<typeof dailyReviewQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// 周复盘
+// ---------------------------------------------------------------------------
+
+export const saveWeeklyReviewSchema = z
+  .object({
+    /** 按 owner `weekStartsOn` 算出的周首日。非周首日 → 400。 */
+    weekStartLocalDate: localDateSchema,
+    finalText: optionalText(WEEKLY_REVIEW_TEXT_MAX, "周复盘正文"),
+    /**
+     * 客户端算出来的事实统计，**只用于对照**。
+     * 类型故意放宽成 `unknown`：形状不对也不该 400 —— 它本来就不被采信，
+     * 服务端会用数据库重算一遍覆盖掉。
+     */
+    factsJson: z.unknown().optional(),
+  })
+  .strict();
+export type SaveWeeklyReviewInput = z.infer<typeof saveWeeklyReviewSchema>;
+
+/** `GET /api/reviews/weekly?weekStartLocalDate=`：缺省 → 本周首日。 */
+export const weeklyReviewQuerySchema = z
+  .object({ weekStartLocalDate: localDateSchema.optional() })
+  .strict();
+export type WeeklyReviewQuery = z.infer<typeof weeklyReviewQuerySchema>;

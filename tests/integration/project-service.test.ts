@@ -294,6 +294,7 @@ describe("projectService — 更新、详情与归档", () => {
       "LEARNING_GOAL_STATUS_CHANGED",
       // Phase 2：复盘（T31）
       "DAILY_REVIEW_SAVED",
+      "WEEKLY_REVIEW_SAVED",
     ] as const;
     for (const action of expected) {
       expect(AUDIT_ACTIONS).toContain(action);

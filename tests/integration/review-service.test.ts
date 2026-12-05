@@ -1,23 +1,28 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AppError } from "@/lib/errors/app-error";
 import { AUDIT_ACTIONS } from "@/server/audit/audit-service";
 import { createServiceContext, type ServiceContext } from "@/server/services/context";
 import { dailyReviewService } from "@/server/services/daily-review-service";
-import { saveDailyReviewSchema } from "@/modules/review/schemas";
+import { weeklyReviewService } from "@/server/services/weekly-review-service";
+import { saveDailyReviewSchema, saveWeeklyReviewSchema } from "@/modules/review/schemas";
 import type { TestDatabase } from "../helpers/test-db";
 import { createTestDatabase } from "../helpers/test-db";
 
 /**
- * Phase 2 T31：日复盘服务与 API（phase2-design.md §3.4 / §7 T31）。
+ * Phase 2 T31：复盘服务与 API（phase2-design.md §3.4 / §7 T31）。
  *
  * 覆盖：
  * - 日复盘 upsert 幂等（同日两次仍 1 行）、文本三态、`aiDraft` 恒 `null`；
  * - `facts` 与库一致（完成任务 / 新建 / 逾期 / 日志 / 训练 / 学习 / 快速记录）；
  * - 时区边界：当地 00:00 与 23:59:59.999 各落正确日期，前后一毫秒被排除；
  * - 逾期口径：当日未结束时只算到 `now`（当天晚些时候到期的任务不算逾期）；
- * - 审计 `DAILY_REVIEW_SAVED` 写进同一事务且不记整段文本；
- * - 3 个端点未登录 401。
+ * - 周键：`weekStartsOn=1` 得周一、`=0` 得周日（纯函数的跨月 / 跨年 / 与 `localWeekRange()`
+ *   一致性在 `tests/unit/review-week.test.ts`；这里只测"周区间取数对不对"与"非周首日 400"）；
+ * - `PUT /weekly` 的 `factsJson` 由服务端重算，客户端伪造数字不入库；
+ * - 审计 `DAILY_REVIEW_SAVED` / `WEEKLY_REVIEW_SAVED` 写进同一事务且不记整段文本；
+ * - 6 个端点未登录 401。
  *
  * 全部用临时 SQLite 库（`tests/helpers/test-db.ts`），不碰真实库。
  */
@@ -54,6 +59,19 @@ beforeAll(async () => {
 afterAll(async () => {
   await db?.cleanup();
 });
+
+function fieldErrorsOf(error: unknown): Record<string, string[]> {
+  expect(error).toBeInstanceOf(AppError);
+  const details = (error as AppError).details as
+    | { fieldErrors?: Record<string, string[]> }
+    | undefined;
+  return details?.fieldErrors ?? {};
+}
+
+async function newProject(name = `项目-${randomUUID()}`): Promise<string> {
+  const project = await db.prisma.project.create({ data: { name } });
+  return project.id;
+}
 
 /** 建任务：默认把 `createdAt` 挪到区间外，避免污染 `createdTasks`。 */
 async function newTask(data: {
@@ -279,6 +297,228 @@ describe("日复盘 facts — 与库一致（只数数）", () => {
 });
 
 // ---------------------------------------------------------------------------
+// 周复盘
+// ---------------------------------------------------------------------------
+
+describe("周复盘 facts — 周区间与数字", () => {
+  /** 2027-03-01 是周一；该周跨 03-01..03-07，全在未来（逾期恒 0）。 */
+  const weekStart = "2027-03-01";
+
+  beforeAll(async () => {
+    const projectId = await newProject("复盘周项目");
+
+    await newTask({
+      title: "周内完成 1",
+      status: "DONE",
+      completedAt: new Date("2027-03-01T02:00:00.000Z"),
+    });
+    await newTask({
+      title: "周内完成 2",
+      status: "DONE",
+      completedAt: new Date("2027-03-07T15:00:00.000Z"),
+    });
+    // 周外完成：不该计入
+    await newTask({
+      title: "周外完成",
+      status: "DONE",
+      completedAt: new Date("2027-03-08T02:00:00.000Z"),
+    });
+
+    await db.prisma.milestone.create({
+      data: {
+        projectId,
+        name: "周内达成",
+        status: "ACHIEVED",
+        completedAt: new Date("2027-03-05T02:00:00.000Z"),
+      },
+    });
+    await db.prisma.milestone.create({
+      data: {
+        projectId,
+        name: "周外达成",
+        status: "ACHIEVED",
+        completedAt: new Date("2027-03-10T02:00:00.000Z"),
+      },
+    });
+
+    await db.prisma.raidItem.create({
+      data: {
+        projectId,
+        type: "RISK",
+        title: "周内新增并关闭",
+        identifiedAt: new Date("2027-03-02T02:00:00.000Z"),
+        closedAt: new Date("2027-03-06T02:00:00.000Z"),
+      },
+    });
+    await db.prisma.raidItem.create({
+      data: {
+        projectId,
+        type: "ISSUE",
+        title: "周内新增未关闭",
+        identifiedAt: new Date("2027-03-03T02:00:00.000Z"),
+      },
+    });
+    await db.prisma.raidItem.create({
+      data: {
+        projectId,
+        type: "RISK",
+        title: "周外新增",
+        identifiedAt: new Date("2027-03-09T02:00:00.000Z"),
+      },
+    });
+
+    for (const day of ["2027-03-01", "2027-03-04", "2027-03-07"]) {
+      await newWorkLog(new Date(`${day}T02:00:00.000Z`), `周内日志 ${day}`);
+    }
+    await newWorkLog(new Date("2027-03-08T02:00:00.000Z"), "周外日志");
+
+    await newWorkout(new Date("2027-03-02T02:00:00.000Z"), 60);
+    await newStudy(new Date("2027-03-02T02:00:00.000Z"), 20);
+    await newStudy(new Date("2027-03-06T02:00:00.000Z"), 40);
+  });
+
+  it("九个数字与库一致，区间是周首日到 +6 天", async () => {
+    const facts = await weeklyReviewService.facts(weekStart, ctx, { weekStartsOn: 1 });
+
+    expect(facts.weekStartLocalDate).toBe("2027-03-01");
+    expect(facts.weekEndLocalDate).toBe("2027-03-07");
+    expect(facts.completedTasks).toBe(2);
+    expect(facts.overdueTasks).toBe(0);
+    expect(facts.milestonesAchieved).toBe(1);
+    expect(facts.raidOpened).toBe(2);
+    expect(facts.raidClosed).toBe(1);
+    expect(facts.workLogs).toBe(3);
+    expect(facts.workoutCount).toBe(1);
+    expect(facts.workoutMinutes).toBe(60);
+    expect(facts.studyMinutes).toBe(60);
+  });
+
+  it("weekStartsOn=0 时同一批数据落在另一周（周首日变周日）", async () => {
+    // 按周日切，2027-03-01 属于 2027-02-28 那一周
+    const facts = await weeklyReviewService.facts("2027-02-28", ctx, { weekStartsOn: 0 });
+    expect(facts.weekStartLocalDate).toBe("2027-02-28");
+    expect(facts.weekEndLocalDate).toBe("2027-03-06");
+    // 该周只包含 03-01..03-06：完成 1 条、日志 2 条、里程碑 1 个、RAID 新增 2 / 关闭 1
+    expect(facts.completedTasks).toBe(1);
+    expect(facts.workLogs).toBe(2);
+    expect(facts.milestonesAchieved).toBe(1);
+    expect(facts.raidOpened).toBe(2);
+    expect(facts.raidClosed).toBe(1);
+  });
+
+  it("currentWeekStart 按 owner 的 weekStartsOn 算本周首日", () => {
+    // FIXED_NOW → 2026-12-03（周四）
+    expect(weeklyReviewService.currentWeekStart(ctx, { weekStartsOn: 1 })).toBe("2026-11-30");
+    expect(weeklyReviewService.currentWeekStart(ctx, { weekStartsOn: 0 })).toBe("2026-11-29");
+  });
+
+  it("非周首日 → 400 字段错误，且不静默纠正", async () => {
+    // 2026-12-03 是周四，weekStartsOn=1 时不是周首日
+    const error = await weeklyReviewService
+      .facts("2026-12-03", ctx, { weekStartsOn: 1 })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).code).toBe("VALIDATION_FAILED");
+    expect((error as AppError).status).toBe(400);
+    const fieldErrors = fieldErrorsOf(error);
+    expect(Object.keys(fieldErrors)).toEqual(["weekStartLocalDate"]);
+    expect(fieldErrors.weekStartLocalDate?.[0]).toContain("2026-11-30");
+  });
+});
+
+describe("周复盘 upsert — factsJson 服务端重算", () => {
+  const weekStart = "2027-03-01";
+
+  it("客户端伪造数字不入库，库里的快照是服务端算的", async () => {
+    const saved = await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({
+        weekStartLocalDate: weekStart,
+        finalText: "本周重点：把复盘口径定死",
+        // 伪造：真实值是 completedTasks=2 / studyMinutes=60
+        factsJson: {
+          completedTasks: 9999,
+          studyMinutes: 123456,
+          weekStartLocalDate: "1999-01-01",
+        },
+      }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+
+    expect(saved.weekStartLocalDate).toBe(weekStart);
+    expect(saved.weekEndLocalDate).toBe("2027-03-07");
+    expect(saved.finalText).toBe("本周重点：把复盘口径定死");
+    expect(saved.aiDraft).toBeNull();
+    expect(saved.facts).not.toBeNull();
+    expect(saved.facts?.completedTasks).toBe(2);
+    expect(saved.facts?.studyMinutes).toBe(60);
+    expect(saved.facts?.weekStartLocalDate).toBe(weekStart);
+
+    // 直接读库确认：落盘的就是重算结果
+    const row = await db.prisma.weeklyReview.findUnique({ where: { weekStartLocalDate: weekStart } });
+    expect(row).not.toBeNull();
+    const stored = JSON.parse(row?.factsJson ?? "{}") as { completedTasks?: number };
+    expect(stored.completedTasks).toBe(2);
+    expect(row?.factsJson).not.toContain("9999");
+    expect(row?.aiDraft).toBeNull();
+  });
+
+  it("同一周保存两次仍 1 行，重新读取仍是重算快照", async () => {
+    const second = await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({ weekStartLocalDate: weekStart, finalText: "改过的正文" }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+    expect(second.finalText).toBe("改过的正文");
+    expect(second.facts?.completedTasks).toBe(2);
+
+    expect(await db.prisma.weeklyReview.count({ where: { weekStartLocalDate: weekStart } })).toBe(1);
+
+    const fetched = await weeklyReviewService.get(weekStart, ctx);
+    expect(fetched?.id).toBe(second.id);
+    expect(fetched?.facts?.workLogs).toBe(3);
+    expect(await weeklyReviewService.get("2027-03-08", ctx)).toBeNull();
+  });
+
+  it("空串清空正文，未传则保留", async () => {
+    const cleared = await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({ weekStartLocalDate: weekStart, finalText: "" }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+    expect(cleared.finalText).toBeNull();
+
+    await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({ weekStartLocalDate: weekStart, finalText: "重新写" }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+    const kept = await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({ weekStartLocalDate: weekStart }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+    expect(kept.finalText).toBe("重新写");
+  });
+
+  it("非周首日保存 → 400，且库里不会多出一行", async () => {
+    const before = await db.prisma.weeklyReview.count();
+    const error = await weeklyReviewService
+      .upsert(
+        saveWeeklyReviewSchema.parse({ weekStartLocalDate: "2026-12-03", finalText: "x" }),
+        ctx,
+        { weekStartsOn: 1 },
+      )
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).status).toBe(400);
+    expect(await db.prisma.weeklyReview.count()).toBe(before);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 审计
 // ---------------------------------------------------------------------------
 
@@ -311,9 +551,38 @@ describe("复盘审计", () => {
     expect(second.id).toBe(first.id);
   });
 
-  it("审计动作常量精确 17 条，且含日复盘动作", () => {
-    expect(AUDIT_ACTIONS).toHaveLength(17);
+  it("周复盘写 WEEKLY_REVIEW_SAVED，且每次保存都有（重算也算一次保存）", async () => {
+    const weekStart = "2027-03-01";
+    const row = await db.prisma.weeklyReview.findUnique({ where: { weekStartLocalDate: weekStart } });
+    expect(row).not.toBeNull();
+
+    const where = { action: "WEEKLY_REVIEW_SAVED", entityId: row?.id ?? "" };
+    const before = await db.prisma.auditEvent.count({ where });
+
+    await weeklyReviewService.upsert(
+      saveWeeklyReviewSchema.parse({ weekStartLocalDate: weekStart, finalText: "再存一次" }),
+      ctx,
+      { weekStartsOn: 1 },
+    );
+
+    const events = await db.prisma.auditEvent.findMany({
+      where,
+      orderBy: { createdAt: "asc" },
+    });
+    // 每保存一次就多一条，不多不少
+    expect(events).toHaveLength(before + 1);
+    // 首次保存没有 before（此前这一行不存在），之后每次 before 都只有日期
+    expect(events[0]?.beforeJson).toBeNull();
+    expect(events[0]?.afterJson).toBe(JSON.stringify({ weekStartLocalDate: weekStart }));
+    expect(events[events.length - 1]?.beforeJson).toBe(
+      JSON.stringify({ weekStartLocalDate: weekStart }),
+    );
+  });
+
+  it("审计动作常量精确 18 条，且含两个复盘动作", () => {
+    expect(AUDIT_ACTIONS).toHaveLength(18);
     expect(AUDIT_ACTIONS).toContain("DAILY_REVIEW_SAVED");
+    expect(AUDIT_ACTIONS).toContain("WEEKLY_REVIEW_SAVED");
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
 });
@@ -323,9 +592,11 @@ describe("复盘审计", () => {
 // ---------------------------------------------------------------------------
 
 describe("review routes — 未登录拒绝", () => {
-  it("2 条路由（3 个端点）未登录都返回 401 + UNAUTHENTICATED", async () => {
+  it("4 条路由（6 个端点）未登录都返回 401 + UNAUTHENTICATED", async () => {
     const daily = await import("@/app/api/reviews/daily/route");
     const dailyFacts = await import("@/app/api/reviews/daily/facts/route");
+    const weekly = await import("@/app/api/reviews/weekly/route");
+    const weeklyFacts = await import("@/app/api/reviews/weekly/facts/route");
 
     const base = "http://localhost:3000";
     const get = (path: string) => new NextRequest(`${base}${path}`, { method: "GET" });
@@ -342,6 +613,12 @@ describe("review routes — 未登录拒绝", () => {
       daily.GET(get("/api/reviews/daily?localDate=2026-12-03"), emptyCtx),
       daily.PUT(put("/api/reviews/daily", { localDate: "2026-12-03", highlights: "x" }), emptyCtx),
       dailyFacts.GET(get("/api/reviews/daily/facts?localDate=2026-12-03"), emptyCtx),
+      weekly.GET(get("/api/reviews/weekly?weekStartLocalDate=2027-03-01"), emptyCtx),
+      weekly.PUT(
+        put("/api/reviews/weekly", { weekStartLocalDate: "2027-03-01", finalText: "x" }),
+        emptyCtx,
+      ),
+      weeklyFacts.GET(get("/api/reviews/weekly/facts?weekStartLocalDate=2027-03-01"), emptyCtx),
     ]);
 
     for (const response of responses) {
