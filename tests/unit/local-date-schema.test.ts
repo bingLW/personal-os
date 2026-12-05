@@ -33,9 +33,22 @@ describe("localDateSchema — 格式 + 日历有效性", () => {
   });
 
   it("真日期都通过（含闰年 2 月 29 日与年末月末）", () => {
-    for (const ok of ["2024-02-29", "2026-12-31", "2026-01-01", "2026-04-30"]) {
+    for (const ok of ["2024-02-29", "2026-12-31", "2026-01-01", "2026-04-30", "1000-01-01"]) {
       expect(localDateSchema.safeParse(ok).success).toBe(true);
     }
+  });
+
+  it("年份 < 1000 判非法，且仍然只报一条（不会同时命中年份与日历两条）", () => {
+    // `Date.UTC` 把 0–99 年重映射成 19xx，所以 0000/0012 由往返比对挡；
+    // 100–999 不会被重映射，要靠年份下界挡——这类值在应用里只可能是少敲了一位
+    for (const bad of ["0000-01-01", "0012-12-04", "0100-01-01", "0999-12-31"]) {
+      const result = localDateSchema.safeParse(bad);
+      expect(result.success).toBe(false);
+      const issues = result.success ? [] : result.error.issues;
+      expect(issues).toHaveLength(1);
+      expect(issues[0]?.message).toContain("年份超出范围");
+    }
+    expect(localDateSchema.safeParse("1000-01-01").success).toBe(true);
   });
 });
 
@@ -69,6 +82,15 @@ describe("localDateRangeIsOrdered — 顺序判定守卫", () => {
     ).toBe(true);
   });
 
+  it("年份 < 1000 的端点同样算「不可用」，守卫不表态", () => {
+    expect(
+      localDateRangeIsOrdered({ fromLocalDate: "0999-01-01", toLocalDate: "0001-01-01" }),
+    ).toBe(true);
+    expect(
+      localDateRangeIsOrdered({ fromLocalDate: "0999-01-01", toLocalDate: "2026-01-01" }),
+    ).toBe(true);
+  });
+
   it("落到真实 query schema 上：坏日期只报字段错，不叠加顺序错", () => {
     const badDate = listTimelineQuerySchema.safeParse({
       fromLocalDate: "2026-02-30",
@@ -89,5 +111,21 @@ describe("localDateRangeIsOrdered — 顺序判定守卫", () => {
     expect(invertedIssues).toHaveLength(1);
     expect(invertedIssues[0]?.path).toEqual(["toLocalDate"]);
     expect(invertedIssues[0]?.message).toBe("结束日期不能早于开始日期");
+
+    // 两端年份都不可用：各自报一条字段错，且**不**出现第四条「结束日期不能早于开始日期」
+    const badYears = listTimelineQuerySchema.safeParse({
+      fromLocalDate: "0999-01-01",
+      toLocalDate: "0001-01-01",
+    });
+    expect(badYears.success).toBe(false);
+    const badYearIssues = badYears.success ? [] : badYears.error.issues;
+    expect(badYearIssues).toHaveLength(2);
+    expect(badYearIssues.map((issue) => issue.path[0]).sort()).toEqual([
+      "fromLocalDate",
+      "toLocalDate",
+    ]);
+    expect(badYearIssues.some((issue) => issue.message === "结束日期不能早于开始日期")).toBe(
+      false,
+    );
   });
 });
