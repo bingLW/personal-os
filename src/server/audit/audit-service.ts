@@ -33,6 +33,8 @@ export const AUDIT_ACTIONS = [
   "CAPTURE_DELETED",
   // Phase 2：Learning 目标状态迁移（T27）
   "LEARNING_GOAL_STATUS_CHANGED",
+  // Phase 2：复盘（T31）
+  "DAILY_REVIEW_SAVED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
