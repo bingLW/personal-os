@@ -30,14 +30,14 @@ export type PostResult = { ok: true } | JsonFailure;
  * 注意：**不要**手工设置或删除 `Origin` 头——浏览器会自己带上，
  * 服务端依赖它做 CSRF 同源校验（见 `src/server/auth/origin.ts`）。
  *
- * GET / DELETE 不带 body 与 content-type；POST / PATCH 必带。
+ * GET / DELETE 不带 body 与 content-type；POST / PATCH / PUT 必带。
  */
 async function requestJson<T>(
   method: ApiHttpMethod,
   path: string,
   body?: unknown,
 ): Promise<JsonSuccess<T | undefined> | JsonFailure> {
-  const hasBody = method === "POST" || method === "PATCH";
+  const hasBody = method === "POST" || method === "PATCH" || method === "PUT";
   let response: Response;
   try {
     response = await fetch(path, {
@@ -121,6 +121,27 @@ export async function patchJson<T>(
   body: unknown,
 ): Promise<JsonSuccess<T> | JsonFailure> {
   const result = await requestJson<T>("PATCH", path, body);
+  if (!result.ok) {
+    return result;
+  }
+  if (result.data === undefined) {
+    return { ok: false, status: 500, message: "服务器返回了空响应，请稍后重试" };
+  }
+  return { ok: true, data: result.data };
+}
+
+/**
+ * `PUT` 包装：必须拿到 `data` 才算成功。
+ *
+ * 与 `patchJson` 唯一的差别是 HTTP 方法。复盘接口用 `PUT` 表达"按日期整体 upsert"
+ * （同一个 `localDate` / `weekStartLocalDate` 反复保存只会有一行），
+ * 语义上比 `PATCH` 更准确，所以服务端就是这么定的（phase2-design.md §3.4）。
+ */
+export async function putJson<T>(
+  path: string,
+  body: unknown,
+): Promise<JsonSuccess<T> | JsonFailure> {
+  const result = await requestJson<T>("PUT", path, body);
   if (!result.ok) {
     return result;
   }

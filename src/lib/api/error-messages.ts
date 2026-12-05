@@ -23,7 +23,7 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
 };
 
 /** 客户端请求方法集合，与 `api/client.ts` 共用，避免两处各写一份。 */
-export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 /**
  * 同一错误码在不同请求方法下的语义差异。

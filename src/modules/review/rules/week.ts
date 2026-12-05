@@ -22,6 +22,13 @@ import {
  * - 两者必须一致，`tests/integration/review-service.test.ts` 有一条断言直接比对二者。
  */
 
+/**
+ * 周起始日类型在本模块 re-export：
+ * 调用方（服务层、周复盘页的导航组件）都只关心"周"的语义，不该为了一个类型
+ * 再去 `@/lib/dates` 引一次——那是两处口径可能漂移的入口。
+ */
+export type { WeekStartsOn };
+
 /** 一周的天数。 */
 export const WEEK_LENGTH_DAYS = 7;
 
