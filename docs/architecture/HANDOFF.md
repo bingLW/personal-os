@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-04 22:20 (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 2026-12-05 22:06 (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master`（`6f29d57` 已推送到 origin；T25–T30 相关提交 `c80b7e5` → … → `4b4c400` → `209b27e` → `8acd849` → `47475a3` → `84895b6`（T28 学习链路 E2E）→ `70b61e2`（T29 QA 独立验证套件）→ `95a19b4`（T29 越界页 window 改 null）→ `e7e561a`（T30 时间线页）→ `037a938`（日期校验收紧）→ 本文档提交（待推送） |
 | HEAD（代码） | `037a938` — `fix(dates): localDateSchema 校日历有效性 + 顺序判定守卫`；其前是 T30 页面 `e7e561a`、T29 前置修复 `95a19b4`，更早为 T29 主体 `209b27e`（docs `5017870`）/ `8acd849`（补截断计数）/ `47475a3`（改名 + 并行计数）与 T28 链 `4b4c400`（docs `cd4852e`）、T27 链 `fcfa9b1` / `963282e`（docs `f9e0e23`）、T26 链 `65fd2de`（`947c7d8`）与 T25 链 `c80b7e5` → `eef03db`（`15011ba`）。**本文档由随后的 docs 提交落库，仓库 HEAD 以 `git log -1` 为准** |
@@ -67,19 +67,19 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（`037a938` 之后重跑全套；集成那一行的**已入库**基线是 200 + T30 新增 1 条不变量用例 = 201 / 16 文件，本地实测跑出 224 / 17 文件是因为工作区里还躺着一份 QA **尚未入库**的 `tests/integration/timeline-contract.test.ts`（23 例）——报告门禁数字时必须写明含不含它）：
+最近一次实测（`fd68818` = `04b85e8` + 年份下限 fix，重跑全套）：集成 **17 个文件全部入库**，合计 **224**。QA 的契约套件 `timeline-contract`(23) 已随 `04b85e8` 入库，**不再是"工作区里的额外文件"**——报门禁数字时直接报 224 / 17，不需要再注明含不含：
 
 | 项 | 结果 |
 |---|---|
-| `pnpm test`（单测） | **184 passed**，17 个文件（T27 +5、T30 +7、日期校验收紧 +7） |
-| `pnpm test:integration` | **201 passed**，16 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +20、T29 QA +13）；含 QA 未入库的 `timeline-contract`(23) 时实测 **224 / 17 文件** |
+| `pnpm test`（单测） | **186 passed**，17 个文件（T27 +5、T30 +7、日期校验收紧 +7、年份下限 +2） |
+| `pnpm test:integration` | **224 passed**，17 个文件（T25 +16、T25 QA +17、T27 +17、T27 QA +15、T29 +20、T29 QA +13、T29 契约 +23） |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
 | `pnpm build` | 通过（路由表含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`，以及页面 `/fitness`、`/fitness/metrics`、`/learning`、`/timeline`） |
 | `pnpm test:e2e` | **18 passed**：Phase 0 的 `auth.spec.ts` 8 条 + Phase 1 的 `phase1-work.spec.ts` 九条链路 + Phase 2 的 `phase2-learning.spec.ts` 一条（链路 10） |
 | 五道门禁合并执行 | 全部退出码 0 |
 
-集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**20**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数；T30 前置补 1 条「正常页 window 不倒挂且落在区间内」不变量) / `timeline-qa-verify`(**13**，T29 独立验证：`dueAt ?? createdAt` 的 A/B/C 三元组不可伪造、DST 23h/25h 三日左右边界、页并集顺序敏感深等、200/201 边界、TASK 双路径 203 及反向、六类全爆并行不错配、查询次数守恒)。
+集成测试文件分布：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(**16**，T25) / `fitness-qa-verify`(**17**，T25 独立验证：故障注入回滚、零审计、跨日时区、totalVolume 口径) / `learning-service`(**17**，T27：状态机与审计、累计统计、外键 400、日期区间、401) / `learning-qa-verify`(**15**，T27 独立验证：九条迁移逐条审计、同状态零审计、审计常量精确 16、无 N+1) / `timeline-service`(**20**，T29：六类聚合、时区切日、`dueAt ?? createdAt`、天分页、区间上限、单类截断 + `truncatedWindowCounts` 窗口内精确总数；T30 前置补 1 条「正常页 window 不倒挂且落在区间内」不变量) / `timeline-qa-verify`(**13**，T29 独立验证：`dueAt ?? createdAt` 的 A/B/C 三元组不可伪造、DST 23h/25h 三日左右边界、页并集顺序敏感深等、200/201 边界、TASK 双路径 203 及反向、六类全爆并行不错配、查询次数守恒) / `timeline-contract`(**23**，T29 契约不变量：A1–A11 + B1/B3/B4，编号与清单见 `04b85e8` 的提交说明；一条用例 = 一句承诺，`it()` 标题即断言句，B1 明写「不是 bug」)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
@@ -88,9 +88,10 @@ pnpm db:status              # 迁移状态
 > - DST 只测单向会漏一半：`America/New_York` 的春季切换日是 23 小时、秋季是 25 小时，只测一种就有一半的"按天切"分支永远跑不到；同时断言 `addLocalDays`/`diffLocalDays`/`localDayRange` 在切换日的实际跨度（23h/25h/24h）与"秒数相加 ≠ 加一天"。
 > - 分页与截断的期望值一律由**测试侧独立计算**（自己用 `Intl` 反推每个本地日的 UTC 半开区间，刻意不复用 `@/lib/dates`），否则"实现与被测同错"会一起绿。
 > - 查询次数用同步 `Proxy` 计数（断言 7 次 `findMany` / 0 次 `count`），T29 之后的任何"顺手再查一次"都会立刻红。
+> - 第三份文件 `timeline-contract`(23) 是**契约层**，与前两份的覆盖不重叠：它只写"拍板过的对外行为"，一条用例 = 一句承诺，`it()` 标题即断言句（A1–A11 + B1/B3/B4，编号见 `04b85e8` 提交说明）。其中 B1「只传 `page` 不传 `from` 时 `totalPages` 恒为 1、第 2 页必然为空」的标题里**明写「不是 bug」**——这是被冻结的契约，看到"第 2 页是空的"不要当缺陷去改实现。
 > `phase2-learning.spec.ts`（E2E 链路 10）只守一件事——**归档不是删除**：归档后目标仍在默认列表、`累计时长` / `学习记录` 与归档前逐项相等、学习记录仍可见且仍挂在目标上。顺带覆盖 T28 未验的一处：目标行「记一条学习」快捷入口的 `newSessionGoalId` 预选，以及「默认学习日期来自服务端而非浏览器 `Date`」（用 `page.clock.setFixedTime` 把浏览器钟拨到明天，若实现用了客户端时间则必红）。
 
-单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400) / `timeline-view`(**7**，T30：URL 解析、链接拼装（`append` 出重复 `types`）、翻页状态取 `meta` 而非 `query`、空态措辞、截断行序与 `null` 窗口) / `local-date-schema`(**7**，日期校验收紧：格式错只报一条、日历错被拒、闰年通过、区间顺序守卫、真实 schema 上的错误条数)。
+单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400) / `timeline-view`(**7**，T30：URL 解析、链接拼装（`append` 出重复 `types`）、翻页状态取 `meta` 而非 `query`、空态措辞、截断行序与 `null` 窗口) / `local-date-schema`(**9**，日期校验收紧 + 年份下限：格式错只报一条、日历错被拒、闰年通过、区间顺序守卫、年份下限 1000（`0999-12-31` 被拒且只报一条「年份超出范围」、`1000-01-01` 通过）、真实 schema 上的错误条数)。
 
 ## 5. 阶段进度总览
 
@@ -130,7 +131,14 @@ pnpm db:status              # 迁移状态
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
 | T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849` / `47475a3`（改名 + 并行计数）/ `95a19b4`（越界页 `window*` 改 `null`，修区间倒挂）；QA 独立验证 `tests/integration/timeline-qa-verify.test.ts`（13 例） |
-| T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | 完成 | `e7e561a` |
+| T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | **待验**（代码完成 `e7e561a`，独立验证结论未回，**不要先标 PASS**） | `e7e561a` / `037a938`（日期校验收紧，UI 的非法参数降级依赖它） |
+| T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ Phase 2 验收报告 | 未开始 | — |
+
+> **T33 的导航缺口（照这里改，别凭"应该只是漏了个 href"的印象动手）**：`src/components/layout/nav-items.tsx` 里现在**没有** `timeline` 这一项，而且不是加一行就完：
+> - `NavIconName`（`:15-22`，七个值）里没有 `timeline`，而 `ICON_CONTENT: Record<NavIconName, ReactNode>`（`:73`）是**穷尽映射**——新增一项必须同时补图标，否则 `pnpm typecheck` 直接红。注意 `NavItem.key` 是 `string`（`:26` 附近），**不是**联合类型，加项不需要动 key 的类型
+> - `NAV_ITEMS`（`:48-56`）里「健身 / 学习 / 复盘」三项仍是 `href: null`（`:52-54`），渲染成 `aria-disabled` 的 `<span>`
+> - 所以 T33 要做三件事：① `NavIconName` + `ICON_CONTENT` + `NAV_ITEMS` **三处**都加 `timeline` 项（`/timeline` 已经能按 URL 访问，缺的只是入口）；② 三项 `href` 改成 `/fitness`、`/learning`、`/review`；③ **`tests/e2e/auth.spec.ts:80`「导航诚实性：未实现模块不是链接」必红**——它断言这三项是 `aria-disabled` 的 span 且 `getByRole("link")` 计数为 0，改 `href` 时必须同步改成"是真链接 + 断言 `href` 值"，否则 E2E 会以"功能做对了却报错"的方式失败
+> - `MOBILE_TAB_KEYS`（`:59`）固定 5 个位置，桌面侧栏加项不影响移动端 Tab；要动移动端底部栏是另一个决定，别顺手改
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
@@ -323,6 +331,10 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **越界页（`page` 超出 `totalPages`）的 `meta.windowFromLocalDate` / `windowToLocalDate` 是 `null`**：那一页没有窗口可言，`days` 返回 `[]`、`truncatedTypes` 为空数组、`truncatedWindowCounts` 为空对象（硬编码清空）。T29 最初把窗口起点夹回 `fromLocalDateValue` 却不动终点，于是 `page=99` 得到 `2026-12-01..2026-08-27`——**区间倒挂**；`95a19b4` 改成显式 `null`，因为"钳一个倒挂区间出来"是更精致的谎。正常页保证 `windowFromLocalDate <= windowToLocalDate` 且两端都落在 `fromLocalDate..toLocalDate` 内（有集成用例守着）。渲染时遇到 `null` 就把区间整段省掉，不要 `?? ""` 之后拼出「（ – ）」
 - **时间线响应里「三个数」的基准各不相同，文案与分页都不许混用**：`meta.totalDays` = 请求区间覆盖的**日历天**（含没有内容的天）；`days` 逐页 `length` 的合计 = **实际有内容的天**（空天不产生 `days` 项，只占一页）；`meta.truncatedWindowCounts[type]` = **当前页窗口内**该类源数据的总条数（含被截断掉的）。分母必须取 `meta`：`DayPager` 用 `days.length` 做分母会让"第 2 页只有 1 天"变成"共 1 页"，越界页 `days: []` 更会直接把分页条算没。任何「共 N 条 / 共 N 天」的文案要么标明基准，要么由展示层自己从 `days` 求和
 - **别用「这一天几条」的计数**：单类被截断时（上限 200）按 `day.items.length` 数出来的数会偏小，一条"看起来精确其实偏小"的计数比没有计数更糟。要数量就给截断提示里的窗口总数
+- **`meta.truncatedTypes` 的顺序 = 请求里 `types` 参数的顺序，消费方不得依赖它做展示**：服务层是 `selectedTypes.flatMap(...)` 原样映射出来的（没传 `types` 时才按 `TIMELINE_TYPES` 常量序），**没有**按类型字典序排过。`TimelineTruncationNotice` 因此用 `Set` 判成员、行序另按 `TIMELINE_TYPES` 固定（`src/components/timeline/rules.ts`）。也别为了"让顺序稳定"去改服务层排序：契约测试没冻结这个顺序，改了等于两边都没保护
+- **末页窗口可以比 `pageSize` 短，禁止用窗口长度反推页数或剩余量**：92 天 / `pageSize=31` 时第 3 页窗口只有 30 天（起点被 `fromLocalDate` 夹住），三页窗口天数之和恰为 92。`totalPages` 只由 `ceil(totalDays / pageSize)` 得出；拿 `windowTo - windowFrom + 1`、`days.length` 去反推页数/剩余天数，在末页一定算错（`timeline-contract` 有一条专门钉这个）
+- **`addLocalDays` 不做边界检查，溢出会产出垃圾串——潜伏隐患，不是当前 bug**：它把日期换成 UTC 零点毫秒再加减，`utcMidnightToLocalDate` 的年份用 `padStart(4, "0")` 补位，所以 `addLocalDays("9999-12-31", 1)` 得到 `"10000-01-01"`，偏移量大到越出 `Date` 范围时得到 `"0NaN-NaN-NaN"`（两种都实测过）。当前唯一能把它推过界的是**无上限的 `page`**（`listTimelineQuerySchema` 的 `page` 只有 `min(1)`，`pageSize` 才有 31 的上限），而 `page > totalPages` 的早退会把窗口换成 `null`，垃圾串到不了响应里。**新代码若要给 `addLocalDays` 传可能溢出的偏移量（例如按用户输入的天数滚），先自己加范围守卫**，别指望它报错
+- **T30 的非法筛选参数用「通用警告文案」，不指明具体字段**：`listTimelineQuerySchema.safeParse` 失败时页面固定显示「筛选条件不合法，已按默认条件（最近 14 天、全部类型）显示。」，**不**渲染 zod 的 `fieldErrors`；只有服务层抛 `AppError` 的那一路才原样渲染 `message`（如「时间线区间最多 92 天」）。后果是用户把 `from` 写成 `2026-02-30` 时只知道"条件不合法"，不知道是哪一项。改法 = 在页面加一张 `TIMELINE_FIELD_LABELS`（`fromLocalDate` → 「开始日期」…）把 `fieldErrors` 的 key 翻成人话再拼文案；**做不做留 T33 之后再决定**——目前只影响手改 URL 的场景，UI 里原生 `type="date"` 控件产不出非法值
 
 ---
 
