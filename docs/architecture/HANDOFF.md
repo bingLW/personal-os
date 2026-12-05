@@ -130,7 +130,7 @@ pnpm db:status              # 迁移状态
 | T26 | 健身 UI（`/fitness`、`/fitness/metrics`、SessionForm / SetEditor / MetricForm / TrendChart、复制与删除二次确认） | 完成 | `65fd2de` |
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
-| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849` / `47475a3`（改名 + 并行计数）/ `95a19b4`（越界页 `window*` 改 `null`，修区间倒挂）；QA 独立验证 `tests/integration/timeline-qa-verify.test.ts`（13 例） |
+| T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849`（截断补精确总数）/ `47475a3`（改名 `truncatedWindowCounts` + 并行计数）/ `0520392`（docs：同步口径与基线）/ `70b61e2`（并入 QA 独立验证套件 `timeline-qa-verify.test.ts`，13 例）/ `95a19b4`（越界页 `window*` 改 `null`，修区间倒挂）/ `04b85e8`（契约测试 `timeline-contract.test.ts`，23 例） |
 | T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | **待验**（代码完成 `e7e561a`，独立验证结论未回，**不要先标 PASS**） | `e7e561a` / `037a938`（日期校验收紧，UI 的非法参数降级依赖它） |
 | T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ Phase 2 验收报告 | 未开始 | — |
 
@@ -256,8 +256,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
   locale/ICU 下退化成 h24，会把午夜显示成「24:00」
 - 截断提示：`role="status"` 一块 + 每类一行，行序固定按 `TIMELINE_TYPES`，数量取 `truncatedWindowCounts`，
   窗口 `null` 时整段括号区间省掉，没有截断就整块不渲染
-- 页面目前**没有导航入口**（`nav-items.tsx` 里没有 timeline 项，`/learning` 也仍是 `href: null`），
-  只能按 URL 访问——是否加导航由后续任务决定
+- 导航入口属 **T33**（`/timeline` 现在只能按 URL 访问）；缺口清单与"必撞的 E2E 断言"见 **§5 的 T33 行**，本节不再重复
 
 ---
 
@@ -301,6 +300,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **集成测试必须带 `--config vitest.integration.config.ts`**，否则报 "No test files found"
 - **远端仓库是 SHA-256 object format**，本地若为 SHA-1，push 会报 `receiving end does not support this repository's hash algorithm`。当前本地与远端**均为 sha256**，已解决。旧 SHA-1 的 `.git` 备份在 `/tmp/pos-sha1-backup.git`（临时目录，可能已被清理）
 - **开发库 `~/.personal-os-data/personal-os.db` 是真实数据，集成测试与手工验证一律用临时库**（`DATABASE_URL` 指向 `/tmp/` 下新建文件）
+- **仓库根 `.env` 的 `DATABASE_URL` 直接指向真实库**（当前值 `file:/Users/bing/.personal-os-data/personal-os.db`）——上一条讲的是纪律，这一条讲**为什么那么容易不小心踩到**：`.env` 被 `.gitignore` 忽略（`.gitignore:10`），所以它在仓库里看不见、review 时也不会出现；而任何忘了覆盖该变量的东西都会静默读写真实数据——手工 `node .next/standalone/server.js`、`next start`、一次性 curl 验证脚本、临时 Playwright 配置，全都默认继承这个值。**正确做法：一次性脚本一律在命令前显式覆盖**，如 `DATABASE_URL=file:/tmp/<name>.db pnpm …`，或在 worktree / 子目录里放一份独立 `.env`；集成测试与 Playwright 已各自 `mkdtemp` 建临时库，别绕过它们手搓。**自查有没有踩到**：跑完 `ls -l ~/.personal-os-data/personal-os.db`，mtime 变了就是写进去了。注意 `.env.example` 给的是 `file:./storage/personal-os.db`（新 clone 安全），风险只出在**已经存在的本地 `.env`** 上
 - `pnpm dev` 与 `pnpm build` 不要同时跑，`.next` 会打架
 - **`next.config.ts` 是 `output: "standalone"`，生产启动入口是 `node .next/standalone/server.js`（配 `HOSTNAME` / `PORT`），不是 `next start`**——后者会打告警 `⚠ "next start" does not work with "output: standalone"`。Dockerfile 已按 standalone 写，手工验证时也别走错门
 - **终端与工具的展示层会替换疑似口令的字面量**：`Read` 读出的 `PASSWORD` 常量与磁盘实际值不一致，而 `grep` 的输出经过同一层替换，所以"两个显示值相同"是**假一致**。核对这类字面量只能比**字节摘要**：`sed -n 's/.*PASSWORD[^=]*= *"\([^"]*\)".*/\1/p' <file> | shasum -a 256`，多个文件 digest 相同才算真一致。看到 diff 里口令"变了"，用 `git diff` 确认无实际变更即可，**不要照显示值去"修"**——否则会出现 `auth.spec.ts` 用 A 建号、别的 spec 用 B 登录，表现为"逻辑都没错但 E2E 莫名其妙红"
@@ -348,9 +348,9 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T24 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表 |
+| 之后 | **T13–T30 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表。**Phase 2（T25–T30：健身 / 学习 / 时间线）同样零 migration**——那 8 张表早在 `init` 里就建好了；`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过（`git log --oneline -- prisma/schema.prisma` 只有 `80ddb45` / `8495f77` / `e9ef695` 三条，`-- prisma/migrations` 同理） |
 
-**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 结束时的库结构 = `init` + 这一条 additive migration。
+**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 与 Phase 2 结束时的库结构都是 `init` + 这一条 additive migration（Phase 2 零 migration，见上表最后一行）。
 
 其余待拍板事项（原 7 条，其中"是否允许直接输入任意分数"已随 C1 关闭）见施工图 §12.2，都有默认建议且不阻塞开工。
 
@@ -362,7 +362,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
-3. 跑一次 `pnpm verify` 建立基线，确认 **158 单测 + 103 集成**全绿（T24 收口基线）
+3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
 4. 读 `docs/architecture/phase1-design.md` 的 **§9 任务列表**、**§4 UI 规范**、**§8.3 E2E 链路**（现为九条：八条业务链路 + T24 删除确认）、**§12 风险与冲突**；Phase 1 已完成，下一步范围看 `phase1-acceptance-report.md` 的「未执行范围」与「已知限制」
 5. 从**当前最小未完成任务**开工（见 §5 台账），一次只做一个 T 编号，做完即提交
 6. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
