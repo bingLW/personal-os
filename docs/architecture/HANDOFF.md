@@ -131,8 +131,10 @@ pnpm db:status              # 迁移状态
 | T27 | 学习服务与 API（目标状态机、学习记录、累计统计、6 条路由 / 10 个端点、`LEARNING_GOAL_STATUS_CHANGED` 审计） | 完成 | `963282e` |
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
 | T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849`（截断补精确总数）/ `47475a3`（改名 `truncatedWindowCounts` + 并行计数）/ `0520392`（docs：同步口径与基线）/ `70b61e2`（并入 QA 独立验证套件 `timeline-qa-verify.test.ts`，13 例）/ `95a19b4`（越界页 `window*` 改 `null`，修区间倒挂）/ `04b85e8`（契约测试 `timeline-contract.test.ts`，23 例） |
-| T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | **待验**（代码完成 `e7e561a`，独立验证结论未回，**不要先标 PASS**） | `e7e561a` / `037a938`（日期校验收紧，UI 的非法参数降级依赖它） |
+| T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | **完成 + 已独立验证**（基线 `04b85e8`，9 条冻结口径产品侧全 PASS；唯一 RISK 在验证脚本自身，见下表后说明） | `e7e561a` / `037a938`（日期校验收紧，UI 的非法参数降级依赖它） |
 | T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ Phase 2 验收报告 | 未开始 | — |
+
+> **T30 独立验证（基线 `04b85e8`）**：验证者用 `git worktree` 隔离副本 + `next start -p 3202` + 临时库 `/tmp/t30-qa/qa.db`，**9 条冻结口径逐条验**（7 个正式 spec / 27 例），**产品侧全部 PASS**。唯一 RISK 在**验证脚本自身**的断言竞态——`expect(page.url())` 在 click 后同步读取，而 Next 客户端导航尚未 commit，于是偶发假红；**产品无缺陷**，不要拿这条 RISK 去改实现。
 
 > **T33 的导航缺口（照这里改，别凭"应该只是漏了个 href"的印象动手）**：`src/components/layout/nav-items.tsx` 里现在**没有** `timeline` 这一项，而且不是加一行就完：
 > - `NavIconName`（`:15-22`，七个值）里没有 `timeline`，而 `ICON_CONTENT: Record<NavIconName, ReactNode>`（`:73`）是**穷尽映射**——新增一项必须同时补图标，否则 `pnpm typecheck` 直接红。注意 `NavItem.key` 是 `string`（`:26` 附近），**不是**联合类型，加项不需要动 key 的类型
@@ -305,6 +307,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **`next.config.ts` 是 `output: "standalone"`，生产启动入口是 `node .next/standalone/server.js`（配 `HOSTNAME` / `PORT`），不是 `next start`**——后者会打告警 `⚠ "next start" does not work with "output: standalone"`。Dockerfile 已按 standalone 写，手工验证时也别走错门
 - **终端与工具的展示层会替换疑似口令的字面量**：`Read` 读出的 `PASSWORD` 常量与磁盘实际值不一致，而 `grep` 的输出经过同一层替换，所以"两个显示值相同"是**假一致**。核对这类字面量只能比**字节摘要**：`sed -n 's/.*PASSWORD[^=]*= *"\([^"]*\)".*/\1/p' <file> | shasum -a 256`，多个文件 digest 相同才算真一致。看到 diff 里口令"变了"，用 `git diff` 确认无实际变更即可，**不要照显示值去"修"**——否则会出现 `auth.spec.ts` 用 A 建号、别的 spec 用 B 登录，表现为"逻辑都没错但 E2E 莫名其妙红"
 - **`getByLabel(..., { exact: true })` 在必填字段上会匹配 0 个元素**：`Field` 把必填星号渲染成 `<label>` 内的 `<span aria-hidden="true">*</span>`，可访问名里会被正确排除（ARIA 快照显示 `textbox "学习日期"`），但 `getByLabel` 的 exact 比对用的是 **label 的文本内容**——`"学习日期*" ≠ "学习日期"`。必填字段要精确匹配，走 `getByRole("textbox", { name, exact: true })`，否则报错信息是 `waiting for getByLabel(...)`（看着像元素不存在，其实是名字差一个星号）
+- **一次性验证件验完即删，`tests/qa-t30/` 那种目录不要入库**（该目录已从主仓库移除）。三条理由：① 里面是**一次性**脚本，且含竞态断言（`expect(page.url())` 在 click 后同步读，Next 客户端导航还没 commit，会制造**假红**），入库等于把假红留给后人；② 主仓库 `tsconfig.json` 的 `include` 是 `["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"]`，`exclude` 只有 `node_modules` 与 `src/generated`——所以该目录若留在主仓库会**进 `next build` 的类型检查**，之前一个未使用 import 就直接让 build 失败（`noUnusedLocals: true`）；③ 验证件交付的是**结论**，不是文件。**若要留档，先修两处**：G5 的 URL 断言改成 `await expect(page).toHaveURL(...)`、删掉未使用 import
 
 ### 8.3 业务语义坑
 
@@ -335,6 +338,8 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **末页窗口可以比 `pageSize` 短，禁止用窗口长度反推页数或剩余量**：92 天 / `pageSize=31` 时第 3 页窗口只有 30 天（起点被 `fromLocalDate` 夹住），三页窗口天数之和恰为 92。`totalPages` 只由 `ceil(totalDays / pageSize)` 得出；拿 `windowTo - windowFrom + 1`、`days.length` 去反推页数/剩余天数，在末页一定算错（`timeline-contract` 有一条专门钉这个）
 - **`addLocalDays` 不做边界检查，溢出会产出垃圾串——潜伏隐患，不是当前 bug**：它把日期换成 UTC 零点毫秒再加减，`utcMidnightToLocalDate` 的年份用 `padStart(4, "0")` 补位，所以 `addLocalDays("9999-12-31", 1)` 得到 `"10000-01-01"`，偏移量大到越出 `Date` 范围时得到 `"0NaN-NaN-NaN"`（两种都实测过）。当前唯一能把它推过界的是**无上限的 `page`**（`listTimelineQuerySchema` 的 `page` 只有 `min(1)`，`pageSize` 才有 31 的上限），而 `page > totalPages` 的早退会把窗口换成 `null`，垃圾串到不了响应里。**新代码若要给 `addLocalDays` 传可能溢出的偏移量（例如按用户输入的天数滚），先自己加范围守卫**，别指望它报错
 - **T30 的非法筛选参数用「通用警告文案」，不指明具体字段**：`listTimelineQuerySchema.safeParse` 失败时页面固定显示「筛选条件不合法，已按默认条件（最近 14 天、全部类型）显示。」，**不**渲染 zod 的 `fieldErrors`；只有服务层抛 `AppError` 的那一路才原样渲染 `message`（如「时间线区间最多 92 天」）。后果是用户把 `from` 写成 `2026-02-30` 时只知道"条件不合法"，不知道是哪一项。改法 = 在页面加一张 `TIMELINE_FIELD_LABELS`（`fromLocalDate` → 「开始日期」…）把 `fieldErrors` 的 key 翻成人话再拼文案；**做不做留 T33 之后再决定**——目前只影响手改 URL 的场景，UI 里原生 `type="date"` 控件产不出非法值
+- **验 B1（「翻页链接必须带 `fromLocalDate` / `toLocalDate`」）不能按字面「无 query 进页面 → 点下一页」去做——默认视图里根本没有下一页**：默认 `totalDays = pageSize = 14` → `totalPages = 1`，而 `DayPager` 在 `!hasPages && page <= 1` 时**整块 `return null`**（连 `nav[aria-label="时间线分页"]` 都不渲染，不是 `aria-disabled` 的占位）。所以这条口径照字面**不可复现**——不是"没通过"，是**口径本身写法有误**。正确验法：用**显式宽区间**进页面（例如 `fromLocalDate`..`toLocalDate` 跨 21 天、`pageSize` 用默认 14 → `totalPages = 2`），点「下一页」，断言第 2 页**有数据**、且链接 `href` 里 `fromLocalDate` 与 `toLocalDate` 都还在。**下一轮验证者别再照字面去点一个不存在的按钮**
+- **年份下限 `fd68818`（`MIN_LOCAL_DATE_YEAR = 1000` + `isUsableLocalDate`）**未被 T30 验证轮覆盖——**明确记为「未覆盖」，留 T33 抽查，不要写成"应该没问题"**：T30 的验证基线是 `04b85e8`，而这个改动在它之后；它动的是 `localDateSchema`，属于 task / milestone / timeline / fitness / learning **共用的校验层**。已有 9 例单测（含 `0999-12-31` 被拒且只报一条「年份超出范围」、`1000-01-01` 通过），`pnpm verify` 也会跑到；改动方向是**更严格**，不会让原本合法的日期变非法。但**页面层面对 `0999-01-01` 这类值的反应没被验过**：T33 整体验收要补一条针对性抽查——`fromLocalDate=0999-01-01` 应 400，页面应正常降级（警告 + 回落默认），不崩不白屏
 
 ---
 
