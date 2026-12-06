@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { postJson } from "@/lib/api/client";
 import { NAV_ITEMS } from "./nav-items";
+import { ShutdownButton } from "./ShutdownButton";
 
 /** 从当前路径推断页面标题；推断不出就回落到产品名。 */
 function resolveTitle(pathname: string): string {
@@ -20,7 +21,10 @@ export type TopBarProps = {
 };
 
 /**
- * 顶栏：页面标题 + 当前账号 + 退出登录。
+ * 顶栏：页面标题 + 当前账号 + 关闭系统 + 退出登录。
+ *
+ * 「关闭系统」会停止本地服务进程（见 ShutdownButton），与退出登录不同：
+ * 后者只清会话，服务继续运行。
  *
  * 退出走 `POST /api/auth/logout`（服务端撤销会话并清 Cookie），
  * 成功后 `replace("/login")` 再 `refresh()`，确保 RSC 缓存不残留已登录内容。
@@ -59,6 +63,7 @@ export function TopBar({ email }: TopBarProps) {
           <span className="text-ink-muted hidden max-w-48 truncate text-sm sm:inline" title={email}>
             {email}
           </span>
+          <ShutdownButton />
           <Button
             variant="secondary"
             onClick={handleLogout}

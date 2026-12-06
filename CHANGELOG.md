@@ -4,6 +4,32 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — 系统关闭入口
+
+### Added
+
+- 顶栏新增「关闭」按钮（`aria-label="关闭系统（停止本地服务）"`）：原生 `<dialog>` 二次确认，
+  说清“停的是本地服务进程、数据保留、如何重启”；取消 / Esc / 点遮罩零请求；
+  请求在途时禁止关窗，避免“以为取消了其实已经关了”
+- `POST /api/system/shutdown`：owner 会话 + 同源校验 + 严格 body `{ confirmation: "shutdown" }`；
+  返回 202 后延迟 800ms，先 `prisma.$disconnect()` 再 `process.exit(0)`，让浏览器能区分
+  “正常关闭”与“服务崩溃”
+- `src/modules/system/shutdown.ts`：可注入 `disconnect/exit/timer` 的关闭调度，单测不杀进程；
+  断开数据库失败也保证退出
+- `tests/unit/system-shutdown.test.ts`（7 例）：退出顺序、断库失败仍退出、默认 800ms、
+  注入定时器只退出一次、body 空/错字面量/多余字段被拒
+- `tests/e2e/shutdown.spec.ts`（3 例）：未登录 POST → 401 且健康检查仍 200、确认框文案与
+  重启命令、取消与 Esc 均零请求；**刻意不点“确认关闭”**，避免拖垮共享 E2E 服务
+- 真实关停手工验证（临时库 + 3410 端口）：202 → 约 2 秒内端口关闭、进程 exit 0、
+  SQLite 文件保留（397,312 字节）；开发库 mtime 未变
+
+### Notes
+
+- 门禁基线（2026-12-06，含关闭入口）：单测 236 / 集成 266 / E2E 47；lint、typecheck、build 全通过
+- **Docker 注意**：`restart: unless-stopped` 会在进程退出后重新拉起容器，容器部署请用
+  `docker compose stop`；对话框与 README 均已写明
+- 零 migration、零 schema 变更、零新增依赖
+
 ## [Unreleased] — Phase 2.1（Analytics & Insights）
 
 ### Added（A02–A07 数据分析中心）

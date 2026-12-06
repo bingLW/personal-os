@@ -119,19 +119,28 @@ mkdir -p ~/.personal-os-data
 - 每张图下方有可展开的数据表；空区间显示空态，真实 0 显示 0，加载失败显示错误与重试；
 - 不提供综合评分、完成率或跨领域时间占比：工作日志没有耗时字段，训练/学习/工作记录不同量纲不合并。
 
+关闭系统：
+
+- 顶栏右侧「关闭」按钮会停掉**本地服务进程**（不是关浏览器标签）；需要二次确认；
+  取消 / Esc / 点遮罩都不会发请求；
+- 确认后接口返回 202，服务约 1 秒内退出；SQLite 文件保留在磁盘，重启后数据仍在；
+- 重新启动：在项目目录运行 `pnpm dev:3001`（端口与 `APP_URL` 一致）；
+- Docker 部署若使用 `restart: unless-stopped`，进程退出后容器会被自动拉起，请改用
+  宿主机上的 `docker compose stop`。
+
 ## 3. 质量门禁
 
 | 命令 | 作用 |
 |---|---|
 | `pnpm lint` | ESLint（flat config） |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | 单元测试（229 例，20 个文件，纯函数） |
+| `pnpm test` | 单元测试（236 例，21 个文件，纯函数） |
 | `pnpm test:integration` | 集成测试（266 例，20 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
-| `pnpm test:e2e` | Playwright 端到端（44 例，需系统 Chrome；自带临时库与 dev server） |
+| `pnpm test:e2e` | Playwright 端到端（47 例，需系统 Chrome；自带临时库与 dev server） |
 
-Phase 2.1 不建 CI，`pnpm verify` 就是唯一门禁。以上测试数量为 2026-12-06 Phase 2.1 收尾实测值。
+Phase 2.1 不建 CI，`pnpm verify` 就是唯一门禁。以上测试数量为 2026-12-06 实测值（含系统关闭入口）。
 
 `pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
@@ -343,6 +352,7 @@ tests/              # unit / integration / e2e
 11. **数据分析不做跨领域时间占比**：`WorkLog` 没有耗时字段，工作只能按“记录条数”呈现；训练、学习、工作日志的量纲不合并，也不生成效率分/健康分/综合得分。
 12. **分析页没有独立 HTTP API**：`/analytics` 是服务端组件，直接调用 `analyticsService`，不额外绕一层内部 HTTP；需要外部消费时再补 `/api/analytics`。
 13. **图表使用原生 SVG**：不引入图表库，也不提供悬浮 Tooltip；数值通过图下方的可展开数据表核对，避免“只有 hover 才能看到数字”。
+14. **「关闭」按钮对 Docker 自动重启无效**：`compose.yaml` 使用 `restart: unless-stopped`，进程退出后容器会被重新拉起；容器部署请用 `docker compose stop`。按钮只用于停掉本机由 `pnpm dev:3001` / `node server.js` 启动的进程。
 
 ## 12. 路线图
 
