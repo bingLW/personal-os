@@ -358,6 +358,40 @@ describe("studySessionService — 外键映射、筛选与更新", () => {
     expect(afterDetach.studyCount).toBe(0);
     expect(afterDetach.totalMinutes).toBe(0);
   });
+
+  it("K2：resource 创建 / 更新原样返回，DTO 与库一致", async () => {
+    const goal = await newGoal();
+    const created = await studySessionService.create(
+      createStudySessionSchema.parse({
+        goalId: goal.id,
+        occurredLocalDate: "2026-12-03",
+        durationMinutes: 30,
+        content: "精听",
+        resource: "  播客第 9 集  ",
+      }),
+      ctx,
+    );
+    expect(created.resource).toBe("播客第 9 集");
+    expect(
+      (await db.prisma.studySession.findUniqueOrThrow({ where: { id: created.id } })).resource,
+    ).toBe("播客第 9 集");
+
+    const updated = await studySessionService.update(
+      created.id,
+      updateStudySessionSchema.parse({ resource: "教材第 2 章" }),
+      ctx,
+    );
+    expect(updated.resource).toBe("教材第 2 章");
+    expect(
+      (await db.prisma.studySession.findUniqueOrThrow({ where: { id: created.id } })).resource,
+    ).toBe("教材第 2 章");
+
+    const listed = await studySessionService.list(
+      { goalId: goal.id, page: 1, pageSize: 10 },
+      ctx,
+    );
+    expect(listed.items.find((item) => item.id === created.id)?.resource).toBe("教材第 2 章");
+  });
 });
 
 describe("learningGoalService.list — 筛选与分页", () => {

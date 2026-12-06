@@ -46,6 +46,7 @@ describe("proxy —— 公开路径不拦截", () => {
     "/setup",
     "/manifest.webmanifest",
     "/offline.html",
+    "/sw.js",
     "/icons/icon-192.png",
   ])("%s 无 Cookie 也放行", (path) => {
     const response = proxy(makeRequest(path));

@@ -3,11 +3,11 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 2.1 — Analytics & Insights**（Phase 0 / 1 / 2 已交付；本阶段新增独立 `/analytics` 分析中心，并关闭 Phase 2 验收缺口 E3）
-- 已实现：今日总览、快速记录与收件箱、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘、时间线、设置、单用户认证
+- 当前阶段：**Phase 3 — 移动与数据韧性**（Phase 0 / 1 / 2 / 2.1 已交付；本阶段交付 PWA 外壳、离线快速记录、JSON / CSV / Markdown 导出、JSON 导入、备份恢复）
+- 已实现：今日总览、快速记录与收件箱、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘、时间线、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
 - 产品与架构文档见 `docs/product/`、`docs/architecture/`
 
-> Phase 3（PWA / 离线快速记录 / 导入导出 / 备份恢复）与 Phase 4（受控 AI）**尚未开始**。当前版本可直接作为个人工作与生活管理使用；AI 不是基础功能的依赖。
+> Phase 4（受控 AI）**尚未开始**。当前版本可直接作为个人工作与生活管理使用；AI 不是基础功能的依赖。
 
 ---
 
@@ -128,19 +128,47 @@ mkdir -p ~/.personal-os-data
 - Docker 部署若使用 `restart: unless-stopped`，进程退出后容器会被自动拉起，请改用
   宿主机上的 `docker compose stop`。
 
+### 2.5 PWA 安装与离线快速记录
+
+**安装（需要 production 构建）**
+
+Service Worker 只在 `NODE_ENV=production` 注册，`pnpm dev` 下只有 manifest、不能真正安装。用生产构建或 Docker 启动后：
+
+- 桌面 Chrome / Edge：地址栏右侧「安装」图标，或菜单 →「安装 Personal OS」；
+- Android Chrome：菜单 →「添加到主屏幕 / 安装应用」；
+- iOS Safari：分享 →「添加到主屏幕」。
+
+公网部署必须 HTTPS；`localhost` 例外。
+
+**离线记录**
+
+1. 打开 `/capture`，正常填写并提交；
+2. 断网时提交，出现「已暂存到本机，联网后会自动同步」，表单下方出现「本机待同步」面板；
+3. 恢复网络后自动同步；也可点「立即同步」。同步成功显示「已同步 N 条记录」并从本机队列删除；
+4. 若服务端已有同 `clientCaptureId` 但内容不同，记录标为冲突并保留本地，需手动「保留服务端并移除本地」；
+5. 同步失败的记录保留在本机，可「重试」或「删除本地副本」。
+
+离线记录只存在**当前浏览器的 IndexedDB**，未同步前不会进入服务端数据库，也不会出现在其它设备或备份里；清理浏览器数据会丢失未同步记录。Service Worker 只缓存静态资源，不缓存页面 HTML 与 `/api/*`。
+
+**导出 / 导入（`/settings`）**
+
+- 「数据导出」：下载 JSON 全量备份（可回环导入）、按数据集的 CSV、Markdown 摘要；
+- 「数据导入」：选择 JSON 文件（≤10 MB）→「预览」查看各表计数与校验结果 → 仅当业务库为空且校验通过时才能「确认导入」；
+- 导入不是合并：已有业务数据时返回 409，必须先备份并清空；导入在单事务内完成，失败整体回滚。
+
 ## 3. 质量门禁
 
 | 命令 | 作用 |
 |---|---|
 | `pnpm lint` | ESLint（flat config） |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | 单元测试（236 例，21 个文件，纯函数） |
-| `pnpm test:integration` | 集成测试（266 例，20 个文件，临时库 + 真实 migration） |
+| `pnpm test` | 单元测试（266 例，25 个文件，纯函数） |
+| `pnpm test:integration` | 集成测试（283 例，23 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
-| `pnpm test:e2e` | Playwright 端到端（47 例，需系统 Chrome；自带临时库与 dev server） |
+| `pnpm test:e2e` | Playwright 端到端（58 例，需系统 Chrome；自带临时库与 dev server） |
 
-Phase 2.1 不建 CI，`pnpm verify` 就是唯一门禁。以上测试数量为 2026-12-06 实测值（含系统关闭入口）。
+以上测试数量为 2026-12-06 实测值（Phase 3 收尾，`HEAD` 以 `git log -1` 为准）。
 
 `pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
@@ -251,24 +279,45 @@ os.example.com {
 
 ## 7. 备份与恢复
 
-### 7.1 备份
+Phase 3 起提供 `pnpm backup` / `pnpm restore`（面向本机文件路径）。备份用 SQLite 的 `VACUUM INTO` 生成一致性快照，**可不停服**；**恢复必须先停止服务**。Docker 命名卷继续用 §7.3 的停机 tar。
 
-SQLite 在写入过程中被直接 `cp` 会损坏。两种安全做法：
-
-**做法 A（推荐，不停机）** —— 用 SQLite 自己的备份命令：
+### 7.1 备份（本机）
 
 ```bash
-# 本机开发库
-sqlite3 ~/.personal-os-data/personal-os.db ".backup '/path/to/backup-$(date +%F).db'"
-
-# Docker 部署
-docker compose exec -T app sh -c 'apk add --no-cache sqlite >/dev/null 2>&1 || true'
-docker compose cp app:/app/data/personal-os.db ./backup-$(date +%F).db
+pnpm backup
+# backup ok: /Users/<你>/personal-os/storage/backups/personal-os-20261206-225141
+# encrypted=false tables=15 rows=N uploads=N
+# sha256=...
 ```
 
-> 若容器里没有 `sqlite3`，更稳的做法是**做法 B**。
+- 输出目录默认 `BACKUP_DIR`（`.env` 默认 `./storage/backups`），含 `personal-os.db`、`uploads/`、`manifest.json`；
+- manifest 记录格式版本、数据库 SHA-256、各表行数与 uploads 文件数；
+- 可选加密：`BACKUP_PASSPHRASE="..." pnpm backup` 会把数据库加密为 `personal-os.db.enc`（AES-256-GCM），并删除明文；
+- 脚本不 import `src/lib/env.ts`（含 `server-only`），直接读取 `DATABASE_URL` / `STORAGE_DIR` / `BACKUP_DIR`。
 
-**做法 B（停机复制，最简单可靠）**：
+### 7.2 恢复（本机）
+
+```bash
+# 1) 先停服务：pnpm dev:3001 进程 / node server.js / docker compose stop
+# 2) 恢复
+pnpm restore --from storage/backups/personal-os-20261206-225141 --yes
+
+# 加密备份必须提供同一口令
+BACKUP_PASSPHRASE="..." pnpm restore --from <备份目录> --yes
+```
+
+- 必须显式 `--yes`，不提供交互式确认；
+- 依次校验 manifest、SHA-256、`PRAGMA integrity_check`、迁移表与行数，全部通过才替换目标库；
+- 默认先对当前库做一次安全备份（`--skip-safety-backup` 可跳过，不建议）；
+- uploads 默认整体替换，替换前把当前目录移到 `uploads-before-restore-<时间戳>`；`--skip-uploads` 可跳过；
+- 错误口令或校验失败**不会创建 / 覆盖目标库**；
+- 脚本用 `BEGIN IMMEDIATE` 探测**正在写入**的连接，但无法发现空闲的活连接，所以仍要求先停服务。
+
+演练命令、输出与已知限制见 `docs/architecture/phase3-backup-restore-drill.md`。
+
+### 7.3 Docker 部署
+
+`pnpm backup` / `pnpm restore` 面向宿主机文件路径；数据在命名卷 `personal-os-data` 里时，用停机 tar：
 
 ```bash
 docker compose stop app
@@ -277,11 +326,9 @@ docker run --rm -v personal-os-data:/data -v "$PWD":/backup alpine \
 docker compose start app
 ```
 
-**备份必须包含 `uploads/`**（做法 B 的 tar 已包含 `/app/data` 全部内容）。只备 `.db` 会丢附件。
+**备份必须包含 `uploads/`**（上面的 tar 已包含 `/app/data` 全部内容）。只备 `.db` 会丢附件。
 
-### 7.2 恢复
-
-**恢复前先备份当前状态**（哪怕它已经是坏的——里面可能有还能救的数据）：
+恢复前先保存当前状态（哪怕它已经是坏的）：
 
 ```bash
 docker compose stop app
@@ -326,12 +373,13 @@ AUTH_SECRET="..." docker compose up -d --build
 ```text
 src/
 ├── app/            # App Router：页面、Route Handler、error/not-found 边界
-├── components/     # UI（layout / auth / settings / analytics / fitness / timeline / ui）
+├── components/     # UI（layout / auth / settings / analytics / fitness / timeline / capture / ui）
 ├── modules/        # 前端与服务端共享的 Zod schema、DTO、规则纯函数、文案
 ├── server/         # 服务端专用：db / auth / repositories / services / audit
-└── lib/            # 通用：env、logger、errors、api、dates、schemas
+└── lib/            # 通用：env、logger、errors、api、dates、schemas、offline、backup
+public/             # manifest.webmanifest、sw.js、offline.html、图标
 prisma/             # schema.prisma + migrations（入库）
-scripts/            # db-check.ts、verify-docker.sh
+scripts/            # db-check.ts、backup.ts、restore.ts、verify-docker.sh
 tests/              # unit / integration / e2e
 ```
 
@@ -340,19 +388,25 @@ tests/              # unit / integration / e2e
 ## 10. 已知限制
 
 1. **启动日志顺序**：`AUTH_SECRET` 等环境变量非法时，Next 会先打印 `✓ Ready in Xms` 再退出（`start-server.js` 在加载配置前就打印 Ready 并 `listen`）。能保证的是**进程退出码 1、且任何请求都拿不到 200**，不能保证没有那行日志。
-2. **主题偏好只存不生效**：`theme` 会写入数据库，但界面配色切换要等 Phase 1。
-3. **改密没有界面入口**：`/api/auth/change-password` 已实现，但没有页面；设置页如实标注「Phase 1 提供界面入口」。
+2. **主题偏好只存不生效**：`theme` 会写入数据库，但界面配色切换尚未实现。
+3. **改密没有界面入口**：`/api/auth/change-password` 已实现，但没有页面；设置页如实标注入口尚未提供。
 4. **登录限速依赖 `X-Forwarded-For`**：反代必须覆写该头（见 §6.3），否则限速可被伪造头绕过。直连（不经反代）时取的是 socket 地址，行为正常。
 5. **Docker `migrate` 镜像较大**（约 1.12 GB）：它保留完整 `node_modules` 才能跑 prisma CLI。`app` 镜像是 238 MB。两者分开构建，生产只长期运行 `app`。
 6. **删除路由后 `pnpm typecheck` 可能报错**：`next dev` 生成的 `.next/dev/types/validator.ts` 会残留已删路由的引用。执行 `rm -rf .next/dev` 或再跑一次 `pnpm dev` 即可。
 7. **E2E 用系统 Chrome**：`playwright.config.ts` 里 `channel: "chrome"`，不下载 chromium。没装 Chrome 的机器跑不了 `pnpm test:e2e`。
 8. **单用户、无注册、无找回密码**：这是设计约束，不是缺失。
 9. **生产 SSR 的 500 响应体是空壳**：生产构建下服务端渲染抛错时，返回的是 `<html id="__next_error__">` 加空 body（约 7 KB），`error.tsx` 的内容靠客户端 JS 渲染。真实浏览器表现正常，**禁用 JS 的客户端会看到空白页**。响应体不泄露任何信息（只有 `digest`），属可接受行为。
-10. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}`。已实现的端点不受影响（都经 `createRouteHandler` 归一）。Phase 3 加 `/api/[...notFound]` catch-all 统一。
+10. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}`。已实现的端点不受影响（都经 `createRouteHandler` 归一）。
 11. **数据分析不做跨领域时间占比**：`WorkLog` 没有耗时字段，工作只能按“记录条数”呈现；训练、学习、工作日志的量纲不合并，也不生成效率分/健康分/综合得分。
 12. **分析页没有独立 HTTP API**：`/analytics` 是服务端组件，直接调用 `analyticsService`，不额外绕一层内部 HTTP；需要外部消费时再补 `/api/analytics`。
 13. **图表使用原生 SVG**：不引入图表库，也不提供悬浮 Tooltip；数值通过图下方的可展开数据表核对，避免“只有 hover 才能看到数字”。
 14. **「关闭」按钮对 Docker 自动重启无效**：`compose.yaml` 使用 `restart: unless-stopped`，进程退出后容器会被重新拉起；容器部署请用 `docker compose stop`。按钮只用于停掉本机由 `pnpm dev:3001` / `node server.js` 启动的进程。
+15. **离线记录只在本机浏览器**：未同步前不在服务端、不进备份、其它设备不可见；清理浏览器数据会丢失未同步记录。离线只支持新增快速记录，不支持离线修改其它业务数据。
+16. **PWA 安装需要 production 构建**：Service Worker 只在 `NODE_ENV=production` 注册；`pnpm dev` 下 manifest 可访问但不能安装。公网安装需要 HTTPS。
+17. **导入不是合并/同步**：只允许导入到空业务库；库非空返回 409。导入保留原 ID 与关系，owner 不导入、不覆盖。
+18. **备份加密口令丢失不可恢复**：`BACKUP_PASSPHRASE` 不会写进备份目录，也没有找回机制；加密备份丢失口令等于丢失数据。
+19. **恢复要求先停服务**：脚本的 `BEGIN IMMEDIATE` 只能发现正在写入的连接，无法发现空闲的活连接。
+20. **本机备份脚本不直接操作 Docker 命名卷**：容器部署请按 §7.3 停机 tar，或让脚本读到卷在宿主机上的实际路径。
 
 ## 12. 路线图
 
@@ -362,7 +416,7 @@ tests/              # unit / integration / e2e
 | Phase 1 | 工作闭环（项目 / 任务 / 里程碑 / RAID / 工作日志 / 快速记录 / 今日总览） | ✅ 已交付 |
 | Phase 2 | 健身、学习、跨领域时间线、日/周复盘 | ✅ 已交付 |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | ✅ 已交付 |
-| Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ⏳ 未开始 |
+| Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付 |
 | Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ⏳ 未开始 |
 
 ## 11. 版本升级策略

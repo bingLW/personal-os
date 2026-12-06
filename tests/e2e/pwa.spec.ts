@@ -67,6 +67,12 @@ test("manifest 未登录可访问，名称/图标/启动地址正确", async ({ 
     expect(iconResponse.ok(), `${icon.src} 不可访问`).toBe(true);
     expect(iconResponse.headers()["content-type"]).toContain("image/png");
   }
+
+  // 未登录也必须能取到 SW 脚本：proxy 若把它重定向到 /login，浏览器注册会静默失败。
+  const swResponse = await page.request.get("/sw.js");
+  expect(swResponse.ok()).toBe(true);
+  expect(swResponse.headers()["content-type"]).toContain("javascript");
+  expect(await swResponse.text()).toContain("offline.html");
 });
 
 test("离线兜底页未登录可访问，文案说明暂存与同步", async ({ page }) => {

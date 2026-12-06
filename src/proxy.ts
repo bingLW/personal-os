@@ -22,7 +22,14 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE_NAME = "pos_session";
 
 /** 无需会话即可访问的路径（根路径自己按 setup 状态分流，不能在这里拦）。 */
-const PUBLIC_PATHS = new Set(["/", "/login", "/setup", "/manifest.webmanifest", "/offline.html"]);
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/login",
+  "/setup",
+  "/manifest.webmanifest",
+  "/offline.html",
+  "/sw.js",
+]);
 
 /** PWA 静态资源前缀：图标必须在登录前可访问，否则安装体验拿不到图标。 */
 const PUBLIC_PREFIXES = ["/icons/"];

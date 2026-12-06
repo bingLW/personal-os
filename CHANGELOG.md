@@ -4,6 +4,63 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 3（移动与数据韧性）
+
+### Added（T34 PWA 外壳）
+
+- `public/manifest.webmanifest`：名称 / 短名 / `start_url` / `scope` / `standalone`、192 与 512 图标、maskable、apple-touch-icon
+- `public/offline.html`：不含个人信息的离线兜底页；`public/sw.js`：**只缓存静态资源**，导航 network-first，`/api/*` 与页面 HTML 零缓存
+- `PwaRegister` 仅在 `NODE_ENV=production` 注册；根布局补 manifest / icons / appleWebApp 元数据
+- `tests/e2e/pwa.spec.ts`（3 例）：manifest 字段与图标可访问、离线页文案、dev 环境不注册 SW
+
+### Added（T35 离线快速记录）
+
+- IndexedDB 队列（`personal-os-offline` / `pendingCaptures`）：原文逐字保存，不存任何凭据；队列状态 `pending → syncing → 成功删除`，失败置 `failed` 并保留 `retryCount` / `lastError`
+- 提交策略：先请求服务端，只有网络层失败（`status === 0`）才入队；服务端 4xx / 401 照常提示、不入队
+- `source: "WEB" | "PWA_OFFLINE"` 落 `QuickCapture.source`；同一 `clientCaptureId` 重复提交只落一条
+- 同步：`online` 事件 / 页面挂载 / 手动「立即同步」/ 单条重试；模块级单飞防并发；401 停止并保留队列
+- 冲突可见：服务端已有同 UUID 但内容不同 → 标为冲突、保留本地，用户选择「保留服务端并移除本地」
+- `/capture` 下方 `OfflineQueuePanel`：计数、在线状态、原文预览、错误/冲突说明、重试与删除本地副本（二次确认）
+- `tests/unit/offline-sync.test.ts`、`capture-service` 集成补 `source` 断言、`tests/e2e/offline-capture.spec.ts`（断网暂存 → 联网同步 → 刷新后仍在）
+
+### Added（T36 数据导出）
+
+- `GET /api/export?format=json|csv|markdown[&dataset=...]`（owner + 同源校验）
+- JSON 全量导出：格式 / 版本 / 导出时间 / 时区 / owner 展示偏好 + 14 张业务表；排除 `passwordHash`、Session、AuthThrottle、AuditEvent、ActivityEvent、`suggestionJson`
+- CSV 10 个数据集：UTF-8 BOM、CRLF、RFC 4180 转义、中文列名；Markdown 为可读摘要
+- `/settings`「数据导出」Card：原生 `<a download>` 三个入口
+- `tests/unit/export-formats.test.ts`、`tests/integration/export-service.test.ts`、`tests/e2e/phase3-export.spec.ts`
+
+### Added（T37 数据导入）
+
+- `POST /api/import/preview`：严格 Zod 校验 + 引用完整性 / 唯一约束 / 父级循环预检，最多返回 20 条错误；**不写库**
+- `POST /api/import`：重复校验 → 空业务库守卫（非空 409）→ 单事务按依赖顺序写入 → `DATA_IMPORTED` 审计（只记计数）
+- 保留原 ID 与关系；owner 不导入、不覆盖；请求体上限 10 MB
+- `/settings`「数据导入」Card：选文件 → 预览计数 → 仅当校验通过且库为空才可二次确认导入
+- `tests/unit/import-schema.test.ts`、`tests/integration/import-service.test.ts`（含中途失败整体回滚）、`tests/e2e/phase3-import.spec.ts`
+
+### Added（T38 备份与恢复）
+
+- `pnpm backup`：`VACUUM INTO` 一致性快照 + uploads + `manifest.json`（SHA-256 / 各表行数 / 文件数）；可不停服
+- 可选 `BACKUP_PASSPHRASE`：AES-256-GCM（scrypt 派生密钥，文件头含 salt / iv / tag），加密后删除明文
+- `pnpm restore --from <dir> --yes`：manifest / SHA-256 / `PRAGMA integrity_check` / 迁移表 / 行数五重校验；默认安全备份；uploads 轮换为 `uploads-before-restore-*`；错误口令不覆盖目标库
+- `tests/unit/backup-format.test.ts`、`tests/integration/backup-restore.test.ts`（含 CLI 退出码）
+- 演练报告 `docs/architecture/phase3-backup-restore-drill.md`：明文 / 加密往返、错误口令、已知限制
+
+### Added（T39 收尾与验收）
+
+- K2：集成测试断言 `studySession.resource` 创建 trim、更新与 DTO 原样返回
+- K3：`phase3-fitness-cardio.spec.ts` 录入有氧训练（时长 / 距离）并断言列表可见
+- 移动验收：`phase3-mobile.spec.ts` 覆盖 360 / 390 / 430px 的 `/capture`、`/settings`、`/fitness`，无横向溢出且可见按钮 / 链接命中区 ≥44px
+- 修复 `/capture` 页「收件箱」链接宽 42px 不达标（补 `min-w-11 justify-center`）
+- 更新 README / CHANGELOG / PRD / 验收清单 / HANDOFF；新增 `phase3-acceptance-report.md`
+
+### Notes
+
+- 门禁基线（2026-12-06，T39 收尾）：`lint` 通过、`typecheck` 通过、单测 **266 / 25 文件**、集成 **283 / 23 文件**、E2E **58 例**、`build` 通过
+- **零 schema 变更、零 migration、零新增依赖**；仍为 `init` + `riskScoreOverride` 两条迁移
+- 已知限制：离线记录只在本机浏览器且仅支持新增快速记录；PWA 安装需 production 构建与 HTTPS；导入只允许空库、不是合并；备份口令丢失不可恢复；恢复要求先停服务；本机备份脚本不直接操作 Docker 命名卷
+
 ## [Unreleased] — 系统关闭入口
 
 ### Added
