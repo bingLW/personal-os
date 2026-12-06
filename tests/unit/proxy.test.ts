@@ -40,7 +40,14 @@ describe("proxy —— Cookie 缺失时的乐观重定向", () => {
 });
 
 describe("proxy —— 公开路径不拦截", () => {
-  it.each(["/", "/login", "/setup"])("%s 无 Cookie 也放行", (path) => {
+  it.each([
+    "/",
+    "/login",
+    "/setup",
+    "/manifest.webmanifest",
+    "/offline.html",
+    "/icons/icon-192.png",
+  ])("%s 无 Cookie 也放行", (path) => {
     const response = proxy(makeRequest(path));
     expect(response.status).toBe(200);
     expect(locationOf(response)).toBeNull();

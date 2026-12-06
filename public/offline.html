@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Personal OS — 当前离线</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f7f7f8;
+        --surface: #ffffff;
+        --ink: #1a1c1f;
+        --muted: #61656d;
+        --border: #e2e3e7;
+        --accent: #2563eb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      }
+      main {
+        width: min(100%, 30rem);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 24px;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 12px;
+        line-height: 1.7;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      strong {
+        color: var(--ink);
+      }
+      .hint {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        font-size: 0.875rem;
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>当前处于离线状态</h1>
+      <p>这个页面需要联网才能打开。已经打开过的快速记录页仍可继续记录。</p>
+      <p>
+        离线新增的快速记录会<strong>先暂存在本机</strong>，显示“待同步”；网络恢复后才会写入服务端，
+        未同步的记录不会进入服务端备份。
+      </p>
+      <p class="hint">网络恢复后请返回应用，打开「快速记录」页点击「立即同步」。</p>
+      <p class="hint"><a href="/capture">重新尝试打开快速记录</a></p>
+    </main>
+  </body>
+</html>
