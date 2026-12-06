@@ -1,4 +1,5 @@
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
+import { ExportPanel } from "@/components/settings/ExportPanel";
 import { Card } from "@/components/ui/Card";
 import { ensureTimeZoneOption, formatInTimeZone, listTimeZones } from "@/lib/dates";
 import { requireOwner } from "@/server/auth/current-owner";
@@ -56,6 +57,13 @@ export default async function SettingsPage() {
 
       <Card title="偏好设置" description="保存后立即生效，「今天」的边界会按新时区重新计算。">
         <PreferencesForm initial={preferences} timeZoneOptions={timeZoneOptions} />
+      </Card>
+
+      <Card
+        title="数据导出"
+        description="JSON 是可重新导入的完整备份；CSV 与 Markdown 用于查看和归档。"
+      >
+        <ExportPanel />
       </Card>
     </div>
   );
