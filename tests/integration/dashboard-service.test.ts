@@ -38,6 +38,12 @@ describe("dashboardService — 空库", () => {
     expect(data.upcomingMilestones).toEqual([]);
     expect(data.attentionRaid).toEqual([]);
     expect(data.recentWorkLogs).toEqual([]);
+    expect(data.personalToday).toEqual({
+      workouts: [],
+      workoutMinutes: 0,
+      studySessions: [],
+      studyMinutes: 0,
+    });
     expect(data.counts).toEqual({ todayTasks: 0, overdueTasks: 0, attentionRaid: 0 });
     expect(data.localDate).toBe("2026-12-05");
     expect(data.timeZone).toBe(TIME_ZONE);
@@ -48,6 +54,7 @@ describe("dashboardService — 空库", () => {
       "counts",
       "localDate",
       "overdueTasks",
+      "personalToday",
       "recentWorkLogs",
       "timeZone",
       "todayTasks",
@@ -352,6 +359,55 @@ describe("dashboardService — 时区边界", () => {
     // UTC 视角它就在"今天"，所以同时出现在今日与逾期两个分区（这是预期行为）。
     expect(utc.todayTasks.map((item) => item.id)).toContain(task.id);
     expect(utc.overdueTasks.map((item) => item.id)).toContain(task.id);
+  });
+});
+
+describe("dashboardService — 今日健身与学习（E3）", () => {
+  it("只汇总今天发生的训练与学习；昨天的记录、未关联目标都按真实归属处理", async () => {
+    await db.prisma.workoutSession.create({
+      data: {
+        workoutType: "STRENGTH",
+        occurredAt: new Date("2026-12-05T00:30:00.000Z"),
+        durationMinutes: 45,
+      },
+    });
+    // 上海 12-04 12:00：属于昨天，不该进今天的汇总。
+    await db.prisma.workoutSession.create({
+      data: {
+        workoutType: "CARDIO",
+        occurredAt: new Date("2026-12-04T04:00:00.000Z"),
+        durationMinutes: 30,
+      },
+    });
+    const goal = await db.prisma.learningGoal.create({
+      data: { title: "今日学习目标", subject: "测试" },
+    });
+    await db.prisma.studySession.create({
+      data: {
+        goalId: goal.id,
+        occurredAt: new Date("2026-12-05T01:00:00.000Z"),
+        durationMinutes: 25,
+        content: "关联目标的学习",
+      },
+    });
+    await db.prisma.studySession.create({
+      data: {
+        occurredAt: new Date("2026-12-05T01:30:00.000Z"),
+        durationMinutes: 15,
+        content: "未关联目标的学习",
+      },
+    });
+
+    const data = await dashboardService.getToday(makeCtx());
+
+    expect(data.personalToday.workoutMinutes).toBe(45);
+    expect(data.personalToday.workouts).toHaveLength(1);
+    expect(data.personalToday.workouts[0]?.workoutType).toBe("STRENGTH");
+    expect(data.personalToday.studyMinutes).toBe(40);
+    expect(data.personalToday.studySessions.map((session) => session.goalTitle)).toEqual([
+      "今日学习目标",
+      null,
+    ]);
   });
 });
 

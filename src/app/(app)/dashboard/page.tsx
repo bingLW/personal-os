@@ -27,6 +27,7 @@ import {
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { dashboardService } from "@/server/services/dashboard-service";
+import { WORKOUT_TYPE_LABELS } from "@/modules/fitness/schemas";
 
 /** 依赖会话与数据库状态，禁止静态预渲染。 */
 export const dynamic = "force-dynamic";
@@ -299,6 +300,106 @@ export default async function DashboardPage() {
           </RowList>
         )}
       </Section>
+
+      <section className="space-y-3" aria-labelledby="dashboard-personal-today">
+        <div className="space-y-1">
+          <h2 id="dashboard-personal-today" className="text-ink text-base font-semibold">
+            今日健身与学习
+          </h2>
+          <p className="text-ink-muted text-sm">
+            只汇总今天发生的真实记录；工作交付仍在上面五个分区里优先展示。
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card
+            title="今日训练"
+            footer={
+              <Link
+                href="/fitness"
+                className="text-accent inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+              >
+                查看健身记录
+              </Link>
+            }
+          >
+            {data.personalToday.workouts.length === 0 ? (
+              <Empty description="今天还没有训练记录。" />
+            ) : (
+              <>
+                <p className="text-ink-muted mb-2 text-sm">
+                  共 {data.personalToday.workouts.length} 次 ·{" "}
+                  {data.personalToday.workoutMinutes} 分钟
+                </p>
+                <RowList>
+                  {data.personalToday.workouts.map((workout) => (
+                    <li key={workout.id} className="min-w-0">
+                      <RowLink href="/fitness">
+                        <span className="text-ink min-w-0 flex-1 text-sm font-medium">
+                          {WORKOUT_TYPE_LABELS[
+                            workout.workoutType as keyof typeof WORKOUT_TYPE_LABELS
+                          ] ?? workout.workoutType}
+                        </span>
+                        <span className="text-ink-subtle text-xs whitespace-nowrap">
+                          {workout.durationMinutes === null
+                            ? "未记时长"
+                            : `${workout.durationMinutes} 分钟`}
+                        </span>
+                      </RowLink>
+                    </li>
+                  ))}
+                </RowList>
+              </>
+            )}
+          </Card>
+
+          <Card
+            title="今日学习"
+            footer={
+              <Link
+                href="/learning"
+                className="text-accent inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+              >
+                查看学习记录
+              </Link>
+            }
+          >
+            {data.personalToday.studySessions.length === 0 ? (
+              <Empty description="今天还没有学习记录。" />
+            ) : (
+              <>
+                <p className="text-ink-muted mb-2 text-sm">
+                  共 {data.personalToday.studySessions.length} 条 ·{" "}
+                  {data.personalToday.studyMinutes} 分钟
+                </p>
+                <RowList>
+                  {data.personalToday.studySessions.map((session) => (
+                    <li key={session.id} className="min-w-0">
+                      <RowLink href="/learning">
+                        <span className="text-ink min-w-0 flex-1 text-sm">
+                          {session.goalTitle ?? "未关联目标"}
+                        </span>
+                        <span className="text-ink-subtle text-xs whitespace-nowrap">
+                          {session.durationMinutes} 分钟
+                        </span>
+                      </RowLink>
+                    </li>
+                  ))}
+                </RowList>
+              </>
+            )}
+          </Card>
+        </div>
+        <p className="text-ink-subtle text-xs">
+          更完整的分布、趋势与跨领域对比见{" "}
+          <Link
+            href="/analytics"
+            className="text-accent inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            数据分析
+          </Link>
+          。
+        </p>
+      </section>
     </div>
   );
 }

@@ -48,6 +48,26 @@ export type TodayDashboardCounts = {
   attentionRaid: number;
 };
 
+export type TodayWorkoutDto = {
+  id: string;
+  workoutType: string;
+  durationMinutes: number | null;
+};
+
+export type TodayStudyDto = {
+  id: string;
+  durationMinutes: number;
+  goalTitle: string | null;
+};
+
+/** 首页「今日健身与学习」：只汇总今天发生的真实记录（Phase 2.1 / A08，关闭 E3）。 */
+export type TodayPersonalDto = {
+  workouts: TodayWorkoutDto[];
+  workoutMinutes: number;
+  studySessions: TodayStudyDto[];
+  studyMinutes: number;
+};
+
 export type TodayDashboardDto = {
   /** YYYY-MM-DD（owner 时区）。 */
   localDate: string;
@@ -57,6 +77,7 @@ export type TodayDashboardDto = {
   upcomingMilestones: MilestoneDto[];
   attentionRaid: RaidItemDto[];
   recentWorkLogs: WorkLogDto[];
+  personalToday: TodayPersonalDto;
   counts: TodayDashboardCounts;
 };
 
@@ -211,6 +232,8 @@ export const dashboardService = {
       raidRows,
       raidCount,
       logRows,
+      workoutRows,
+      studyRows,
     ] = await Promise.all([
       ctx.prisma.task.findMany({
         where: todayWhere,
@@ -256,6 +279,20 @@ export const dashboardService = {
         orderBy: [{ occurredAt: "desc" }, { id: "asc" }],
         take: LIST_LIMIT,
       }),
+      ctx.prisma.workoutSession.findMany({
+        where: { occurredAt: { gte: todayRange.startUtc, lt: todayRange.endUtcExclusive } },
+        select: { id: true, workoutType: true, durationMinutes: true },
+        orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+      }),
+      ctx.prisma.studySession.findMany({
+        where: { occurredAt: { gte: todayRange.startUtc, lt: todayRange.endUtcExclusive } },
+        select: {
+          id: true,
+          durationMinutes: true,
+          goal: { select: { title: true } },
+        },
+        orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
+      }),
     ]);
 
     return {
@@ -266,6 +303,20 @@ export const dashboardService = {
       upcomingMilestones: milestoneRows.map((row) => toMilestoneDto(row, timeZone)),
       attentionRaid: raidRows.map((row) => toRaidItemDto(row, timeZone)),
       recentWorkLogs: logRows.map((row) => toWorkLogDto(row, timeZone)),
+      personalToday: {
+        workouts: workoutRows.map((row) => ({
+          id: row.id,
+          workoutType: row.workoutType,
+          durationMinutes: row.durationMinutes,
+        })),
+        workoutMinutes: workoutRows.reduce((sum, row) => sum + (row.durationMinutes ?? 0), 0),
+        studySessions: studyRows.map((row) => ({
+          id: row.id,
+          durationMinutes: row.durationMinutes,
+          goalTitle: row.goal?.title ?? null,
+        })),
+        studyMinutes: studyRows.reduce((sum, row) => sum + row.durationMinutes, 0),
+      },
       counts: {
         todayTasks: todayCount,
         overdueTasks: overdueCount,
