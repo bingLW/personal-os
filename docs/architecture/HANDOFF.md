@@ -2,16 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-06 08:35** (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-06 09:20** (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`，**领先 `origin/master`（`70b61e2`）12 个提交，未推送**。Phase 2 提交链：`c80b7e5`(T25) → `65fd2de`(T26) → `963282e`(T27) → `4b4c400`(T28) → `209b27e`/`8acd849`/`47475a3`/`0520392`/`70b61e2`/`95a19b4`/`04b85e8`(T29) → `e7e561a`/`037a938`(T30) → `fd68818`(年份下限) → `55341e8`/`b16f1be`(T31) → `418c5ff`(T32) |
-| HEAD（代码） | **`418c5ff`** — `feat(T32): 日复盘与周复盘页面（事实统计与我的记录分区）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
-| 提交总数 | **89** |
-| 工作区状态 | 干净；仅一个**未跟踪**的一次性快照 `docs/architecture/SESSION-RESUME-2026-12-05.md`（续接完成后可删）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE；Phase 2 完成 8/9（T25–T32 全部交付），仅剩 T33（导航开放 + Phase 2 验收报告）** |
+| 分支 | `master`，**领先 `origin/master`（`70b61e2`）14 个提交，未推送**。Phase 2 提交链：`c80b7e5`(T25) → `65fd2de`(T26) → `963282e`(T27) → `4b4c400`(T28) → `209b27e`/`8acd849`/`47475a3`/`0520392`/`70b61e2`/`95a19b4`/`04b85e8`(T29) → `e7e561a`/`037a938`(T30) → `fd68818`(年份下限) → `55341e8`/`b16f1be`(T31) → `418c5ff`(T32) → **`77229b2`(T33)** |
+| HEAD（代码） | **`77229b2`** — `feat(T33): 导航开放、/review 入口与 Phase 2 验收闭环`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
+| 提交总数 | **91** |
+| 工作区状态 | 干净（`77229b2` 之后）。`HANDOFF` 与交接文档的同步提交不改变代码状态；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
+| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（验收 PASS 18 / FAIL 0 / NOT RUN 1）；Phase 2 完成 9/9（T25–T33），D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围）；E 节 E3「首页展示健身/学习」未实现，记为产品缺口** |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
-> 权威施工图按阶段分：**当前是 `docs/architecture/phase2-design.md`**（Phase 2 剩余 T33）；历史阶段用 `phase0-design.md` / `phase1-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
+> 权威施工图按阶段分：**Phase 2 已收尾（`phase2-design.md`，T25–T33 全部完成）**，**Phase 3 尚无施工图**——下阶段开工前先按 §10 第 4 步立图；历史阶段用 `phase0-design.md` / `phase1-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
 
 ---
 
@@ -67,20 +67,20 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（**`418c5ff`**，T32 提交后，五道门禁全跑）：
+最近一次实测（**`77229b2`**，T33 提交后，五道门禁全跑）：
 
 | 项 | 结果 |
 |---|---|
 | `pnpm test`（单测） | **208 passed**，**19 个文件** |
-| `pnpm test:integration` | **243 passed**，**18 个文件** |
+| `pnpm test:integration` | **257 passed**，**19 个文件** |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过。页面路由：`/fitness`、`/fitness/metrics`、`/learning`、`/review/daily`、`/review/weekly`、`/timeline`；API 含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`、**4 条 `/api/reviews/*`** |
-| `pnpm test:e2e` | **18 passed**（Phase 0 `auth.spec.ts` 8 + Phase 1 `phase1-work.spec.ts` 九条 + Phase 2 `phase2-learning.spec.ts` 一条）。**⚠️ 有 flaky：同一提交首跑出现 3 个基础链路失败（`auth.spec.ts:54`、`phase1-work:132`、`phase2-learning:213`），立即重跑即 18 passed。疑似 `.next` 刚构建完时 webServer 启动时序竞争。遇到失败先原样重跑一次再判定，不要直接改代码** |
+| `pnpm build` | 通过。页面路由：`/fitness`、`/fitness/metrics`、`/learning`、`/review`（索引）、`/review/daily`、`/review/weekly`、`/timeline`；API 含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`、**4 条 `/api/reviews/*`** |
+| `pnpm test:e2e` | **34 passed**（47s，一次通过）：`auth.spec.ts` 8 + `phase1-work.spec.ts` 9 + `phase2-learning.spec.ts` 1 + `phase2-personal.spec.ts` 10 + `review-ui.spec.ts` 6。**⚠️ Flaky 纪律**：`f1e5c33` 时同一提交首跑曾出现 3 条基础链路失败、重跑即绿（疑似 `.next` 刚构建完的 webServer 时序）；另有一类**共享临时库下的选择器多命中**（同文本出现在其它 spec 留下的行内表单），修测试选择器即可，不是产品缺陷。遇到失败先原样重跑一次再判定，不要直接改产品代码** |
 
 **门禁数字会随每个 T 变化，不要把它们当验收标准写死**——以 `git log -1` 的 HEAD + 当场实跑为准。
 
-集成测试文件分布（18 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(17) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / **`review-service`(19，T31：日/周复盘 upsert、facts 七项与库一致、周键 `weekStartsOn` 0/1 与跨月跨年、`factsJson` 服务端重算、三态语义、审计不进正文、401、时区边界)**。
+集成测试文件分布（19 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(17) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / `review-service`(19，T31) / **`review-qa-verify`(14，T31 独立验证转长期回归：直接查库/独立 SQL 证伪伪造 factsJson、三态、周键、审计不抄正文、DST)**。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
@@ -92,7 +92,7 @@ pnpm db:status              # 迁移状态
 > - 第三份文件 `timeline-contract`(23) 是**契约层**，与前两份的覆盖不重叠：它只写"拍板过的对外行为"，一条用例 = 一句承诺，`it()` 标题即断言句（A1–A11 + B1/B3/B4，编号见 `04b85e8` 提交说明）。其中 B1「只传 `page` 不传 `from` 时 `totalPages` 恒为 1、第 2 页必然为空」的标题里**明写「不是 bug」**——这是被冻结的契约，看到"第 2 页是空的"不要当缺陷去改实现。
 > `phase2-learning.spec.ts`（E2E 链路 10）只守一件事——**归档不是删除**：归档后目标仍在默认列表、`累计时长` / `学习记录` 与归档前逐项相等、学习记录仍可见且仍挂在目标上。顺带覆盖 T28 未验的一处：目标行「记一条学习」快捷入口的 `newSessionGoalId` 预选，以及「默认学习日期来自服务端而非浏览器 `Date`」（用 `page.clock.setFixedTime` 把浏览器钟拨到明天，若实现用了客户端时间则必红）。
 
-单元测试文件：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27：9 条合法迁移、7 条非法迁移、归档终态、同状态 400) / `timeline-view`(**7**，T30：URL 解析、链接拼装（`append` 出重复 `types`）、翻页状态取 `meta` 而非 `query`、空态措辞、截断行序与 `null` 窗口) / `local-date-schema`(**9**，日期校验收紧 + 年份下限：格式错只报一条、日历错被拒、闰年通过、区间顺序守卫、年份下限 1000（`0999-12-31` 被拒且只报一条「年份超出范围」、`1000-01-01` 通过）、真实 schema 上的错误条数)。
+单元测试文件（19 个）：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27) / `timeline-view`(**7**，T30) / `local-date-schema`(**9**，日期校验收紧 + 年份下限) / `review-facts`(**11**，T32) / `review-week`(**11**，T31)。
 
 ## 5. 阶段进度总览
 
@@ -100,7 +100,7 @@ pnpm db:status              # 迁移状态
 |---|---|---|
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
-| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成 8/9**：T25–T32 全部交付（T31/T32 的独立验证待补，见 §5 缺口说明），**仅剩 T33**（导航开放 + Phase 2 验收报告） |
+| Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成（9/9）**：T25–T33 全部交付；T31/T32 已独立验证；D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围），报告见 `docs/architecture/phase2-acceptance-report.md` |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
@@ -133,30 +133,25 @@ pnpm db:status              # 迁移状态
 | T28 | 学习 UI（`/learning`、GoalForm / GoalRow / StudySessionForm / StudySessionRow、状态动作按状态机派生、记录删除二次确认） | 完成 | `4b4c400` |
 | T29 | 时间线服务与 API（六类实时聚合、`dueAt ?? createdAt` 派生生效时间、按 owner 时区切日分组、天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数、`GET /api/timeline`） | 完成 | `209b27e` / `8acd849`（截断补精确总数）/ `47475a3`（改名 `truncatedWindowCounts` + 并行计数）/ `0520392`（docs：同步口径与基线）/ `70b61e2`（并入 QA 独立验证套件 `timeline-qa-verify.test.ts`，13 例）/ `95a19b4`（越界页 `window*` 改 `null`，修区间倒挂）/ `04b85e8`（契约测试 `timeline-contract.test.ts`，23 例） |
 | T30 | 时间线 UI（`/timeline`：按天分组的流式列表、6 类复选框 + 日期区间筛选、天分页、截断提示、三态空态；RSC 直调服务层、筛选全在 URL、零客户端状态） | **完成 + 已独立验证**（基线 `04b85e8`，9 条冻结口径产品侧全 PASS；唯一 RISK 在验证脚本自身，见下表后说明） | `e7e561a` / `037a938`（日期校验收紧，UI 的非法参数降级依赖它） |
-| T31 | 复盘服务与 API（日复盘 upsert 四文本框三态语义、7 项事实统计、周复盘 `factsJson` 服务端重算、6 条路由 / 4 个端点、`DAILY_REVIEW_SAVED` / `WEEKLY_REVIEW_SAVED` 审计） | **完成，独立验证未做**（QA 被 429 中断） | `55341e8`（日复盘）/ `b16f1be`（周复盘） |
-| T32 | 复盘 UI（`/review/daily` 事实统计 + 四文本框 + 日期导航、`/review/weekly` 周切换 + 事实表 + 正文、`components/review/facts.ts` 纯函数 + `review-facts.test.ts` 180 行） | **完成，未独立验证、未跑 E2E**（工程师提交后即被 429 中断） | `418c5ff` |
-| T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ Phase 2 验收报告 | **未开始（Phase 2 唯一剩余任务）** | — |
+| T31 | 复盘服务与 API（日复盘 upsert 四文本框三态语义、7 项事实统计、周复盘 `factsJson` 服务端重算、6 条路由 / 4 个端点、`DAILY_REVIEW_SAVED` / `WEEKLY_REVIEW_SAVED` 审计） | **完成 + 已独立验证**（`review-qa-verify` 14 例直接查库证伪；2026-12-06） | `55341e8`（日复盘）/ `b16f1be`（周复盘） |
+| T32 | 复盘 UI（`/review/daily` 事实统计 + 四文本框 + 日期导航、`/review/weekly` 周切换 + 事实表 + 正文、`components/review/facts.ts` 纯函数 + `review-facts.test.ts` 180 行） | **完成 + 已独立验证**（`review-ui.spec.ts` 6 例：三态只提交改过的框、分区、周键、响应式；2026-12-06） | `418c5ff` |
+| T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ `/review` 索引页 + Phase 2 验收报告 | **完成**；验收 D 节 8/8 PASS | `77229b2` |
 
-> **T31 / T32 的验证缺口（接手方必须先补）**：
-> - **T31 独立验证完全没做**。工程师自报 PASS（六条验收 + 时区共 7 条全过，`review-service.test.ts` 19 例），但**没有第三方验证**。重点要证伪的是：`factsJson` 伪造数字是否真不入库（要查 DB，不能只看返回体）、三态语义（只传 `highlights` 时另外三个框是否保留、`""` 是否落 `null`、全空白怎么处理）、周键跨年、`get` 是否真的不校验周首日。
-> - **T32 只跑过工程门禁**（lint / typecheck / 单测 208 / 集成 243 / build / E2E 18），**没有 UI 层面的人工或独立验证**：三态语义在表单交互上是否真的只提交被改过的字段（这是最容易做错的一点）、360/390/430 三档视口、事实统计与「我的记录」是否视觉分开（§4.2 第 5 条）。
-> - T32 改过 `src/lib/api/client.ts`、`src/lib/api/error-messages.ts`、`src/components/learning/form-styles.ts`，**跨模块改动**，回归面比纯新增页面大，验证时留意。
+> **T31 / T32 验证缺口已关闭（2026-12-06，`77229b2`）**：两项独立验证最初以一次性验证件执行、全部通过，随后转成长期回归
+> `tests/integration/review-qa-verify.test.ts`（14 例）与 `tests/e2e/review-ui.spec.ts`（6 例）。结论与逐条断言见
+> `phase2-acceptance-report.md` §4。原"接手方必须先补"的要求作废。
 >
 > **T31 的四个口径决策（已由主理人认可，实现须与之一致）**：① 逾期 = 「到该日结束时仍逾期」（存量，不是当日新增），当日未结束时只算到 `now`；② 非周首日写入 → 400，不静默纠正；③ `get` 不校验周首日（不隐藏库里已有的行）；④ 日复盘 `upsert` 只碰四个文本框，`finalText` 不动。
 
 > **T30 独立验证（基线 `04b85e8`）**：验证者用 `git worktree` 隔离副本 + `next start -p 3202` + 临时库 `/tmp/t30-qa/qa.db`，**9 条冻结口径逐条验**（7 个正式 spec / 27 例），**产品侧全部 PASS**。唯一 RISK 在**验证脚本自身**的断言竞态——`expect(page.url())` 在 click 后同步读取，而 Next 客户端导航尚未 commit，于是偶发假红；**产品无缺陷**，不要拿这条 RISK 去改实现。
 
-> **T33 的导航缺口（照这里改，别凭"应该只是漏了个 href"的印象动手）**：`src/components/layout/nav-items.tsx` 里现在**没有** `timeline` 这一项，而且不是加一行就完：
-> - `NavIconName`（`:15-22`，七个值）里没有 `timeline`，而 `ICON_CONTENT: Record<NavIconName, ReactNode>`（`:73`）是**穷尽映射**——新增一项必须同时补图标，否则 `pnpm typecheck` 直接红。注意 `NavItem.key` 是 `string`（`:26` 附近），**不是**联合类型，加项不需要动 key 的类型
-> - `NAV_ITEMS`（`:48-56`）里「健身 / 学习 / 复盘」三项仍是 `href: null`（`:52-54`），渲染成 `aria-disabled` 的 `<span>`
-> - 所以 T33 要做三件事：① `NavIconName` + `ICON_CONTENT` + `NAV_ITEMS` **三处**都加 `timeline` 项（`/timeline` 已经能按 URL 访问，缺的只是入口）；② 三项 `href` 改成 `/fitness`、`/learning`、`/review`；③ **`tests/e2e/auth.spec.ts:80`「导航诚实性：未实现模块不是链接」必红**——它断言这三项是 `aria-disabled` 的 span 且 `getByRole("link")` 计数为 0，改 `href` 时必须同步改成"是真链接 + 断言 `href` 值"，否则 E2E 会以"功能做对了却报错"的方式失败
-> - `MOBILE_TAB_KEYS`（`:59`）固定 5 个位置，桌面侧栏加项不影响移动端 Tab；要动移动端底部栏是另一个决定，别顺手改
+> **T33 已落地（`77229b2`）**：`nav-items.tsx` 的 `NavIconName` / `ICON_CONTENT` / `NAV_ITEMS` 三处补齐，健身 / 学习 / 复盘 / 时间线均为真实链接；`MOBILE_TAB_KEYS` 未动（仍是 5 个位置）。`auth.spec.ts` 的导航用例已改为"已落地模块都是真链接"并断言 `aria-disabled` 计数为 0。**HANDOFF 原要求导航指向 `/review`，但仓库只有 `/review/daily` 与 `/review/weekly`**——T33 新增了 `/review` 索引页（两个入口卡片）来补这个缺口；详见 `phase2-acceptance-report.md` §5 第 1 条。侧栏底部"标注 Phase 2 未实现"的过时脚注已删除。
 
 > 注：`9e5ee44` 与 `b5c33fe` 都标了 T13，后者是前者的触控目标修复。
 
 ---
 
-## 6. 各任务要点（T19–T24 已完成；另附 Phase 2 的 T30）
+## 6. 各任务要点（T19–T24 与 Phase 2 的 T30–T33）
 
 施工图 §9 有完整任务表（涉及文件、验收标准、依赖、优先级）。这里只列**开工必须知道的关键点**，细节请去读原文。
 
@@ -270,6 +265,28 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
   窗口 `null` 时整段括号区间省掉，没有截断就整块不渲染
 - 导航入口属 **T33**（`/timeline` 现在只能按 URL 访问）；缺口清单与"必撞的 E2E 断言"见 **§5 的 T33 行**，本节不再重复
 
+### T31 / T32 — 复盘服务与 UI（已完成 `55341e8` / `b16f1be` / `418c5ff`）
+
+- 三态语义是核心：**字段不传 = 不变**；`""` 或全空白 = 落 `NULL`；其余原文保存（**不 trim**，前后空格保留）。
+  `updateMany`/`upsert` 只碰请求里出现的键，别改成"整行覆盖"
+- 周复盘 `factsJson` **只信服务端重算**：请求体里的数字一律丢弃（schema 是 `.strict()`，`factsJson` 用 `z.unknown()` 仅为兼容旧客户端），
+  直接查库断言已写入 `review-qa-verify` 与 `review-service`
+- 非周首日写入 → 400（`weekStartsOn` 由设置读取），**不静默纠正**；`get` 反而**不校验**周首日，历史行要能读出来
+- 审计只写 `{localDate}` / `{weekStartLocalDate}`，**不抄正文**——用户写的内容不进审计表
+- UI 的保存是**基线差分**提交：只发相对加载时改过的字段；未改时「保存」禁用；事实统计与「我的记录」是两个 region，
+  事实数字由服务端 DTO 直接渲染，前端不做任何派生（无百分比 / 环比 / 评分）
+- T32 改过 `src/lib/api/client.ts`、`src/lib/api/error-messages.ts`、`src/components/learning/form-styles.ts`，**跨模块改动**已回归（34 E2E 全绿）
+
+### T33 — 导航开放与 Phase 2 验收（已完成 `77229b2`）
+
+- 验收链路在 `tests/e2e/phase2-personal.spec.ts`（10 例），逐条对应施工图 §7 的 8 条 + 导航 + `0999` 下限抽查
+- **共享临时库下的 E2E 纪律**：全量套件 `workers: 1` 共用一个临时库，别的 spec 留下的行内表单/时间线条目会造成同文本多命中。
+  选择器先收窄容器（如「记录工作」的 `details`），类型徽章用 `.first()`；只对自己独占的数据用精确断言（本文件的训练次数为 `1 次`），
+  别人也会写的（学习时长）只断言下界
+- 链接软导航若改变表单 `key`（如 `newSessionGoalId` 预选），**先等新实例挂载（断言下拉框已选中目标）再填写**，
+  否则填到旧实例上、随后重挂载清空，表现为原生 required 拦截提交
+- `/review` 索引页是为导航诚实性补的；施工图原文假设该路由已存在，实际没有
+
 ---
 
 ## 7. 不可违背的工程约定
@@ -317,7 +334,9 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **`next.config.ts` 是 `output: "standalone"`，生产启动入口是 `node .next/standalone/server.js`（配 `HOSTNAME` / `PORT`），不是 `next start`**——后者会打告警 `⚠ "next start" does not work with "output: standalone"`。Dockerfile 已按 standalone 写，手工验证时也别走错门
 - **终端与工具的展示层会替换疑似口令的字面量**：`Read` 读出的 `PASSWORD` 常量与磁盘实际值不一致，而 `grep` 的输出经过同一层替换，所以"两个显示值相同"是**假一致**。核对这类字面量只能比**字节摘要**：`sed -n 's/.*PASSWORD[^=]*= *"\([^"]*\)".*/\1/p' <file> | shasum -a 256`，多个文件 digest 相同才算真一致。看到 diff 里口令"变了"，用 `git diff` 确认无实际变更即可，**不要照显示值去"修"**——否则会出现 `auth.spec.ts` 用 A 建号、别的 spec 用 B 登录，表现为"逻辑都没错但 E2E 莫名其妙红"
 - **`getByLabel(..., { exact: true })` 在必填字段上会匹配 0 个元素**：`Field` 把必填星号渲染成 `<label>` 内的 `<span aria-hidden="true">*</span>`，可访问名里会被正确排除（ARIA 快照显示 `textbox "学习日期"`），但 `getByLabel` 的 exact 比对用的是 **label 的文本内容**——`"学习日期*" ≠ "学习日期"`。必填字段要精确匹配，走 `getByRole("textbox", { name, exact: true })`，否则报错信息是 `waiting for getByLabel(...)`（看着像元素不存在，其实是名字差一个星号）
-- **一次性验证件验完即删，`tests/qa-t30/` 那种目录不要入库**（该目录已从主仓库移除）。三条理由：① 里面是**一次性**脚本，且含竞态断言（`expect(page.url())` 在 click 后同步读，Next 客户端导航还没 commit，会制造**假红**），入库等于把假红留给后人；② 主仓库 `tsconfig.json` 的 `include` 是 `["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"]`，`exclude` 只有 `node_modules` 与 `src/generated`——所以该目录若留在主仓库会**进 `next build` 的类型检查**，之前一个未使用 import 就直接让 build 失败（`noUnusedLocals: true`）；③ 验证件交付的是**结论**，不是文件。**若要留档，先修两处**：G5 的 URL 断言改成 `await expect(page).toHaveURL(...)`、删掉未使用 import
+- **一次性验证件默认验完即删，`tests/qa-t30/` 那种目录不要入库**（该目录已从主仓库移除）。三条理由：① 里面是**一次性**脚本，且含竞态断言（`expect(page.url())` 在 click 后同步读，Next 客户端导航还没 commit，会制造**假红**），入库等于把假红留给后人；② 主仓库 `tsconfig.json` 的 `include` 是 `["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"]`，`exclude` 只有 `node_modules` 与 `src/generated`——所以该目录若留在主仓库会**进 `next build` 的类型检查**，之前一个未使用 import 就直接让 build 失败（`noUnusedLocals: true`）；③ 验证件交付的是**结论**，不是文件。**若要留档，先修两处**：G5 的 URL 断言改成 `await expect(page).toHaveURL(...)`、删掉未使用 import
+- **例外：`*-qa-verify` 形态的干净验证件可以长期保留**。`fitness-qa-verify` / `learning-qa-verify` / `timeline-qa-verify` / `review-qa-verify` 与 `review-ui.spec.ts` 都是先按一次性脚本写完、验全部通过后，**去掉竞态断言、补类型检查**再入库的；它们守的是"静默回归"（伪造 factsJson、三态误清空、审计抄正文、周键错一天）。判断标准：无竞态、lint/typecheck 全绿、失败时能立刻区分产品缺陷与测试问题；不满足就不要留档
+- **共享临时库的全量 E2E（`workers: 1`）里，同文本多命中是常态**：其它 spec 留在库里的行内表单、时间线条目会让 `getByLabel("日志原文")` / `getByText("学习")` 命中多个元素。正确做法是**收窄容器**（如「记录工作」的 `details`）或对类型徽章用 `.first()`；**只对自己独占的数据用精确断言**，别人也会写的数字（学习时长）用下界。这类失败不是产品缺陷，不要改产品代码去"修"
 
 ### 8.3 业务语义坑
 
@@ -353,7 +372,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 
 ---
 
-## 9. Schema 变更实况（Phase 1）
+## 9. Schema 变更实况（Phase 1 / Phase 2）
 
 施工图 §0.3 的原则是"不改 schema"，执行中有**一处经拍板的例外**（冲突 C1，PRD 5.3.4 要求风险评分可人工调整）：
 
@@ -363,7 +382,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T30 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表。**Phase 2（T25–T30：健身 / 学习 / 时间线）同样零 migration**——那 8 张表早在 `init` 里就建好了；`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过（`git log --oneline -- prisma/schema.prisma` 只有 `80ddb45` / `8495f77` / `e9ef695` 三条，`-- prisma/migrations` 同理） |
+| 之后 | **T13–T33 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表。**Phase 2（T25–T33：健身 / 学习 / 时间线 / 复盘 / 导航开放）同样零 migration**——那 8 张表早在 `init` 里就建好了；`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过（`git log --oneline -- prisma/schema.prisma` 只有 `80ddb45` / `8495f77` / `e9ef695` 三条，`-- prisma/migrations` 同理） |
 
 **后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 与 Phase 2 结束时的库结构都是 `init` + 这一条 additive migration（Phase 2 零 migration，见上表最后一行）。
 
@@ -378,9 +397,9 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
 3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
-4. 读 **当前阶段施工图**：现在是 **`docs/architecture/phase2-design.md`**——**§4.1 新页面**、**§4.2 硬性要求 5 条**、**§7 T33 验收（8 条 E2E 链路）**、**§8 冲突与决策（D1–D8）**。`phase1-design.md` 只在回查历史决策时用（Phase 1 已完成，范围见 `phase1-acceptance-report.md`）
-5. **先补 §5 里 T31 / T32 的验证缺口**（T31 独立验证完全没做、T32 没做 UI 层验证），再开工 T33
-6. 从**当前最小未完成任务**开工（见 §5 台账），一次只做一个 T 编号，做完即提交
+4. 读 **当前阶段文档**：Phase 0–2 都已收尾，权威材料是 `docs/architecture/` 下的三份验收报告 + 各自的 `phase*-design.md`。**Phase 3（PWA 离线 / 导入导出 / 备份恢复）尚未立施工图**——开工前先按 phase0/1/2 的体例写 `phase3-design.md` 并拍板范围，不要直接写代码
+5. T31 / T32 的验证缺口**已于 2026-12-06 关闭**（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例），不必再补
+6. 若要继续 v0.1 之外的工作，先处理 `phase2-acceptance-report.md` §6 的 K1（首页展示健身/学习，清单 E3）与 K2/K3 两个测试缺口，再进 Phase 3
 7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
 
 **验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。验收报告里每个 PASS 都必须有可复现证据。
@@ -392,10 +411,11 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 文档 | 用途 |
 |---|---|
 | `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
-| `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration；任务 T25–T33 与验收标准） |
+| `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0（已收尾）**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration；任务 T25–T33 与验收标准；T33 已完成，后续改动仍以本图规范为准） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
 | `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制 6 条未解决 + KI-1 已在 T24 关闭、与施工图的偏差） |
+| `docs/architecture/phase2-acceptance-report.md` | **Phase 2 验收结论**（D 节 8/8 PASS；E 节附录含 E3 FAIL；T31/T32 独立验证证据；/review 索引页等偏差；K1–K6 已知限制） |
 | `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
 | `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |
 | `docs/product/03_Personal_OS_v0.1_AI_Agent_Development_Prompt.md` | AI 协作提示词约定 |
