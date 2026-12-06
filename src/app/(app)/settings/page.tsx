@@ -1,5 +1,6 @@
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
 import { ExportPanel } from "@/components/settings/ExportPanel";
+import { ImportPanel } from "@/components/settings/ImportPanel";
 import { Card } from "@/components/ui/Card";
 import { ensureTimeZoneOption, formatInTimeZone, listTimeZones } from "@/lib/dates";
 import { requireOwner } from "@/server/auth/current-owner";
@@ -64,6 +65,13 @@ export default async function SettingsPage() {
         description="JSON 是可重新导入的完整备份；CSV 与 Markdown 用于查看和归档。"
       >
         <ExportPanel />
+      </Card>
+
+      <Card
+        title="数据导入"
+        description="仅支持把 JSON 备份导入到空数据库。导入前请先下载当前备份。"
+      >
+        <ImportPanel />
       </Card>
     </div>
   );
