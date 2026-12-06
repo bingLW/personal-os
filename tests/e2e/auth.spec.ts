@@ -77,29 +77,32 @@ test("dashboard 显示按用户时区计算的今日日期与真实空状态", a
   expect(body).not.toContain("健康分");
 });
 
-test("导航诚实性：未实现模块不是链接", async ({ page }) => {
+test("导航诚实性：已落地模块都是真链接", async ({ page }) => {
   await loginAsOwner(page);
 
   const sidebar = page.getByRole("navigation", { name: "主导航" });
   await expect(sidebar).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "今日" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "设置" })).toBeVisible();
 
-  // 「工作」自 T13 起是真实链接 /work/projects，「快速记录」自 T21 起是真实链接 /capture。
-  await expect(sidebar.getByRole("link", { name: "工作", exact: true })).toHaveAttribute(
-    "href",
-    "/work/projects",
-  );
-  await expect(sidebar.getByRole("link", { name: "快速记录", exact: true })).toHaveAttribute(
-    "href",
-    "/capture",
-  );
+  // Phase 0–2 全部模块在 T33 后都已落地，导航里不应再有 aria-disabled 占位
+  const expectedLinks: ReadonlyArray<[string, string]> = [
+    ["今日", "/dashboard"],
+    ["快速记录", "/capture"],
+    ["工作", "/work/projects"],
+    ["健身", "/fitness"],
+    ["学习", "/learning"],
+    ["复盘", "/review"],
+    ["时间线", "/timeline"],
+    ["设置", "/settings"],
+  ];
 
-  // 未实现的 3 项只能是 aria-disabled 的 span，绝不能是 <a>/<Link>
-  for (const label of ["健身", "学习", "复盘"]) {
-    await expect(sidebar.getByRole("link", { name: label, exact: true })).toHaveCount(0);
-    await expect(sidebar.locator('[aria-disabled="true"]', { hasText: label })).toBeVisible();
+  for (const [label, href] of expectedLinks) {
+    await expect(sidebar.getByRole("link", { name: label, exact: true })).toHaveAttribute(
+      "href",
+      href,
+    );
   }
+
+  await expect(sidebar.locator('[aria-disabled="true"]')).toHaveCount(0);
 });
 
 test("退出登录后回到 /login", async ({ page }) => {

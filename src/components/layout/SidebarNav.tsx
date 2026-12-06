@@ -74,10 +74,6 @@ export function SidebarNav() {
           })}
         </ul>
       </nav>
-
-      <p className="border-border text-ink-subtle border-t px-4 py-3 text-xs leading-relaxed">
-        标注「{UPCOMING_PHASE_LABEL}」的模块尚未实现，当前阶段不提供入口。
-      </p>
     </aside>
   );
 }

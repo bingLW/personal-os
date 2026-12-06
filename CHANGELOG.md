@@ -4,6 +4,62 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 2
+
+### Added（T25 / T26 健身）
+
+- 健身服务与 API：训练会话 + 动作组（整体替换、`setOrder` 连续、动作库按名 upsert、
+  训练快照 `exerciseNameSnapshot`）、复制到新日期、身体指标与趋势；7 条路由
+- `/fitness` 与 `/fitness/metrics`：SessionForm / SetEditor（动态增删、组号重排）/
+  MetricForm / TrendChart（原生 SVG，零图表依赖）、复制与删除二次确认；390px 首屏可完成录入
+
+### Added（T27 / T28 学习）
+
+- 学习服务与 API：目标状态机（9 条合法迁移、同状态 400）、学习记录、累计时长与记录数由服务端聚合、
+  归档终态；`LEARNING_GOAL_STATUS_CHANGED` 审计在事务内直写；6 条路由 / 10 个端点
+- `/learning`：目标列表用 `<ul>`（避免 DataTable 双份按钮）、状态动作按状态机派生、
+  记一条学习（`newSessionGoalId` 预选）、记录删除二次确认、两个列表各自分页
+
+### Added（T29 / T30 跨领域时间线）
+
+- 时间线服务与 API：六类实时聚合、TASK 生效时间 = `dueAt ?? createdAt`、按 owner 时区切日、
+  天分页 ≤31 天、单类截断 200 并在 `meta.truncatedWindowCounts` 给出**当前页窗口内**精确总数
+- `/timeline`：按天分组的流式列表（不套 DataTable）、六类复选框 + 日期区间、天分页、截断提示、
+  三态空态；筛选状态全在 URL，RSC 直调服务层
+
+### Added（T31 / T32 复盘）
+
+- 复盘服务与 API：日复盘 upsert 四文本框**三态语义**（未传=不变 / `""` 与全空白=落 `NULL` /
+  其余原样保存）、8 项事实统计；周复盘按 `weekStartsOn` 切周、`factsJson` **服务端重算**
+  （客户端伪造数字不入库）、非周首日写入 400；审计只记日期键，不抄正文
+- `/review/daily` 与 `/review/weekly`：事实统计与「我的记录」分两个 region、只提交改过的字段、
+  `role="status"` 已保存、日期/周导航走 URL、非法参数回落默认并提示
+
+### Added（T33 收尾）
+
+- 导航开放：健身 / 学习 / 复盘 / 时间线四项接真实路由（`NavIconName` + `ICON_CONTENT`
+  穷尽映射补 `timeline`），侧栏不再有 `aria-disabled` 占位；删除"Phase 2 尚未实现"的过时脚注
+- 新增 `/review` 索引页：复盘两个入口（此前 `/review` 会 404，周复盘无入口）
+- `tests/e2e/phase2-personal.spec.ts`（10 例）：8 条验收链路 + 导航开放 + `0999` 年份下限抽查
+- `tests/e2e/review-ui.spec.ts`（6 例）与 `tests/integration/review-qa-verify.test.ts`（14 例）：
+  T31/T32 独立验证转长期回归（三态、分区、周键、审计不抄正文、伪造 factsJson 不入库、DST 日）
+- `docs/architecture/phase2-acceptance-report.md`：D 节 8 条 PASS 8 / FAIL 0 / NOT RUN 0；
+  E 节附录如实记录 E3（首页展示健身/学习）未实现
+
+### Changed
+
+- `tests/e2e/auth.spec.ts` 导航用例改为"已落地模块都是真链接"，逐项断言 8 个 `href` 且
+  `aria-disabled` 计数为 0
+- 复盘事实统计与我的记录视觉分区：`DailyFacts` / `WeeklyFacts` 用服务端重算值，不含评分与环比
+
+### Notes
+
+- **Phase 2 零 migration、零 schema 变更**；`prisma/schema.prisma` 与 `prisma/migrations/`
+  自 T12 后未再改动
+- 门禁基线（T33 提交）：单测 208 / 集成 257 / E2E 34，lint / typecheck / build 全通过
+- 已知限制：首页尚未展示健身/学习当天记录（E3，见验收报告 K1）；学习记录「资源」字段
+  无独立断言（K2）；有氧/骑行时长无专门 E2E（K3）
+
 ## [Unreleased] — Phase 1
 
 ### Added（T12）

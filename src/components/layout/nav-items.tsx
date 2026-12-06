@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
  * 比一个明确标注"未实现"的占位更糟：前者让人以为功能存在，只是坏了。
  *
  * Phase 1 T13 起「工作」指向 `/work/projects`，T21 起「快速记录」指向 `/capture`；
- * 健身 / 学习 / 复盘属 Phase 2，保持 null。
+ * Phase 2 T33 起健身 / 学习 / 复盘 / 时间线全部落地，不再有占位项。
  */
 
 export type NavIconName =
@@ -19,6 +19,7 @@ export type NavIconName =
   | "fitness"
   | "learning"
   | "review"
+  | "timeline"
   | "settings";
 
 export type NavItem = {
@@ -49,9 +50,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", label: "今日", href: "/dashboard", icon: "today" },
   { key: "capture", label: "快速记录", href: "/capture", icon: "capture" },
   { key: "work", label: "工作", href: "/work/projects", icon: "work" },
-  { key: "fitness", label: "健身", href: null, icon: "fitness" },
-  { key: "learning", label: "学习", href: null, icon: "learning" },
-  { key: "review", label: "复盘", href: null, icon: "review" },
+  { key: "fitness", label: "健身", href: "/fitness", icon: "fitness" },
+  { key: "learning", label: "学习", href: "/learning", icon: "learning" },
+  { key: "review", label: "复盘", href: "/review", icon: "review" },
+  { key: "timeline", label: "时间线", href: "/timeline", icon: "timeline" },
   { key: "settings", label: "设置", href: "/settings", icon: "settings" },
 ];
 
@@ -92,6 +94,14 @@ const ICON_CONTENT: Record<NavIconName, ReactNode> = {
     <>
       <path d="M8 6H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2" />
       <path d="M9 4h6v4H9zM9 13l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  timeline: (
+    <>
+      <path d="M4 12h16" strokeLinecap="round" />
+      <circle cx="7" cy="12" r="2" />
+      <circle cx="13" cy="12" r="2" />
+      <circle cx="18" cy="12" r="2" />
     </>
   ),
   settings: (
