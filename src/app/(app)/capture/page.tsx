@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CaptureForm } from "@/components/capture/CaptureForm";
+import { OfflineQueuePanel } from "@/components/capture/OfflineQueuePanel";
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { projectService } from "@/server/services/project-service";
@@ -21,7 +22,7 @@ export default async function CapturePage() {
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader
         title="快速记录"
-        description="先把原文存下来；整理与转换稍后再做。保存后显示「已保存」，离线同步属后续阶段。"
+        description="先把原文存下来；整理与转换稍后再做。断网时先暂存在本机，联网后自动同步。"
       />
 
       <Card>
@@ -30,6 +31,8 @@ export default async function CapturePage() {
           timeZone={owner.timezone}
         />
       </Card>
+
+      <OfflineQueuePanel />
 
       <p className="text-ink-muted text-sm">
         记录可在{" "}

@@ -9,7 +9,12 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { postJson, type FieldErrors } from "@/lib/api/client";
 import { isValidLocalDate } from "@/lib/dates";
-import { CAPTURE_DOMAIN_LABELS, CAPTURE_DOMAINS } from "@/modules/work/enums";
+import { enqueueOfflineCapture } from "@/lib/offline/sync-client";
+import {
+  CAPTURE_DOMAIN_LABELS,
+  CAPTURE_DOMAINS,
+  type CaptureDomain,
+} from "@/modules/work/enums";
 import { endOfLocalDayUtc } from "@/modules/work/rules/task-overdue";
 
 type ProjectOption = { id: string; label: string };
@@ -22,6 +27,9 @@ const TEXTAREA_CLASS =
  *
  * 幂等键 `clientCaptureId` 由浏览器 `crypto.randomUUID()` 生成，每个草稿只生成一次，
  * 失败重试沿用同一个键；只有成功保存重置表单后才会在下一次提交生成新键。
+ *
+ * 离线语义（phase3-design.md P3-D3）：先请求服务端，只有网络层失败（`status === 0`）
+ * 才把同一条草稿暂存到本机队列；服务端校验错误（4xx）照常提示，绝不入队。
  */
 export function CaptureForm({
   projects,
@@ -58,15 +66,24 @@ export function CaptureForm({
     setError("");
     setFieldErrors({});
 
+    // 离线时请求未必能到达服务端，空原文必须在本地拦下，避免入队一条永远同步不过去的记录。
+    if (rawText === "") {
+      setBusy(false);
+      setFieldErrors({ rawText: ["原文不能为空"] });
+      return;
+    }
+
+    const clientCaptureId = ensureClientCaptureId();
+    const occurredAt = isValidLocalDate(occurredLocalDate)
+      ? endOfLocalDayUtc(occurredLocalDate, timeZone).toISOString()
+      : new Date().toISOString();
     const body: Record<string, unknown> = {
-      clientCaptureId: ensureClientCaptureId(),
+      clientCaptureId,
       rawText,
       domain,
     };
     if (projectId !== "") body.projectId = projectId;
-    if (isValidLocalDate(occurredLocalDate)) {
-      body.occurredAt = endOfLocalDayUtc(occurredLocalDate, timeZone).toISOString();
-    }
+    if (isValidLocalDate(occurredLocalDate)) body.occurredAt = occurredAt;
 
     const result = await postJson("/api/captures", body);
     setBusy(false);
@@ -75,19 +92,44 @@ export function CaptureForm({
         router.push("/login");
         return;
       }
+      if (result.status === 0) {
+        await saveToOfflineQueue(clientCaptureId, occurredAt);
+        return;
+      }
       setFieldErrors(result.fieldErrors ?? {});
       setError(result.message);
       return;
     }
 
-    // 只有成功保存才重置草稿并换新的幂等键。
+    resetForm("已保存");
+    router.refresh();
+  }
+
+  /** 网络失败时暂存本机；复用同一个幂等键，避免「请求其实已落库、响应丢失」造成重复。 */
+  async function saveToOfflineQueue(clientCaptureId: string, occurredAt: string): Promise<void> {
+    try {
+      await enqueueOfflineCapture({
+        clientCaptureId,
+        rawText,
+        domain: domain as CaptureDomain,
+        occurredAt,
+        ...(projectId === "" ? {} : { projectId }),
+      });
+    } catch {
+      // IndexedDB 不可用：保留表单内容，让用户恢复网络后重试，不假装已保存。
+      setError("当前离线暂存不可用（浏览器未开放本机存储），网络恢复后请重新提交。");
+      return;
+    }
+    resetForm("已暂存到本机，联网后会自动同步");
+  }
+
+  function resetForm(nextMessage: string): void {
     clientCaptureIdRef.current = "";
     setRawText("");
     setDomain("UNCLASSIFIED");
     setProjectId("");
     setOccurredLocalDate("");
-    setMessage("已保存");
-    router.refresh();
+    setMessage(nextMessage);
   }
 
   return (

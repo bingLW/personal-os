@@ -24,6 +24,13 @@ export const CAPTURE_SOURCES = ["WEB", "PWA_OFFLINE", "IMPORT", "AI_CONVERTED"] 
 export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 
 /**
+ * 客户端可声明的来源：只有普通网页与离线队列两种。
+ * IMPORT / AI_CONVERTED 由服务端导入或后续 AI 流程写入，不接受客户端直接指定。
+ */
+export const CREATE_CAPTURE_SOURCES = ["WEB", "PWA_OFFLINE"] as const;
+export type CreateCaptureSource = (typeof CREATE_CAPTURE_SOURCES)[number];
+
+/**
  * 可被转换的状态：草稿与待整理。
  *
  * 服务层用它做抢占式条件更新，收件箱用它决定是否显示「转换」入口，
@@ -39,6 +46,7 @@ export const createCaptureSchema = z
     occurredAt: isoDateTimeSchema.optional(),
     projectId: z.string().min(1).optional(),
     entryType: z.string().trim().min(1).max(80).optional(),
+    source: z.enum(CREATE_CAPTURE_SOURCES).optional(),
   })
   .strict();
 

@@ -111,6 +111,25 @@ export async function postJson(path: string, body: unknown): Promise<PostResult>
 }
 
 /**
+ * `POST` 包装：必须拿到 `data` 才算成功。
+ *
+ * 离线同步需要读回服务端记录做冲突比对，因此不能像 `postJson` 那样丢弃响应体。
+ */
+export async function postJsonData<T>(
+  path: string,
+  body: unknown,
+): Promise<JsonSuccess<T> | JsonFailure> {
+  const result = await requestJson<T>("POST", path, body);
+  if (!result.ok) {
+    return result;
+  }
+  if (result.data === undefined) {
+    return { ok: false, status: 500, message: "服务器返回了空响应，请稍后重试" };
+  }
+  return { ok: true, data: result.data };
+}
+
+/**
  * `PATCH` 包装：必须拿到 `data` 才算成功。
  *
  * 服务端约定所有成功响应都是 `{ data }` 包络，空响应体说明契约被破坏了，

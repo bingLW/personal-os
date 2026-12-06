@@ -87,6 +87,7 @@ export const captureRepository = {
         rawText: input.rawText,
         domain: input.domain,
         occurredAt: input.occurredAt ?? ctx.now,
+        source: input.source ?? "WEB",
         ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
         ...(input.entryType === undefined ? {} : { entryType: input.entryType }),
       },

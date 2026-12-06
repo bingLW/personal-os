@@ -140,6 +140,39 @@ describe("captureService — 幂等与原文", () => {
   });
 });
 
+describe("T35 离线来源 — source 落库", () => {
+  it("客户端可声明 PWA_OFFLINE；缺省写 WEB；IMPORT 不接受客户端指定", async () => {
+    const offline = await captureService.create(
+      {
+        clientCaptureId: randomUUID(),
+        rawText: "离线暂存后同步",
+        domain: "WORK",
+        source: "PWA_OFFLINE",
+      },
+      ctx,
+    );
+    expect(offline.capture.source).toBe("PWA_OFFLINE");
+    const storedOffline = await db.prisma.quickCapture.findUnique({
+      where: { id: offline.capture.id },
+    });
+    expect(storedOffline?.source).toBe("PWA_OFFLINE");
+
+    const web = await captureService.create(
+      { clientCaptureId: randomUUID(), rawText: "在线直接保存", domain: "WORK" },
+      ctx,
+    );
+    expect(web.capture.source).toBe("WEB");
+
+    const rejected = createCaptureSchema.safeParse({
+      clientCaptureId: randomUUID(),
+      rawText: "导入来源只能服务端写入",
+      domain: "WORK",
+      source: "IMPORT",
+    });
+    expect(rejected.success).toBe(false);
+  });
+});
+
 describe("captureService — 筛选与分页", () => {
   it("domain / status / q 筛选与分页正确，q 只搜 rawText", async () => {
     await captureService.create(
