@@ -2,16 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-06 09:20** (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-06 23:15** (UTC+8) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`，**领先 `origin/master`（`70b61e2`）14 个提交，未推送**。Phase 2 提交链：`c80b7e5`(T25) → `65fd2de`(T26) → `963282e`(T27) → `4b4c400`(T28) → `209b27e`/`8acd849`/`47475a3`/`0520392`/`70b61e2`/`95a19b4`/`04b85e8`(T29) → `e7e561a`/`037a938`(T30) → `fd68818`(年份下限) → `55341e8`/`b16f1be`(T31) → `418c5ff`(T32) → **`77229b2`(T33)** |
-| HEAD（代码） | **`77229b2`** — `feat(T33): 导航开放、/review 入口与 Phase 2 验收闭环`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
-| 提交总数 | **91** |
-| 工作区状态 | 干净（`77229b2` 之后）。`HANDOFF` 与交接文档的同步提交不改变代码状态；`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0 完成（READY WITH KNOWN ISSUES）；Phase 1 完成 13/13（验收 PASS 18 / FAIL 0 / NOT RUN 1）；Phase 2 完成 9/9（T25–T33），D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围）；E 节 E3「首页展示健身/学习」未实现，记为产品缺口** |
+| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → **`375c7d1`(T39)**；提交后推送 `origin/master` |
+| HEAD（代码） | **`375c7d1`** — `feat(T39): 收尾补测、移动验收与 PWA 生产校验`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
+| 提交总数 | **105** |
+| 工作区状态 | 提交 T39 后干净（本 HANDOFF 的同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
+| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）**，验收 F 节 11/11 PASS、H 节 9 PASS / 1 N/A / 1 NOT RUN（依赖扫描），结论 READY FOR PERSONAL USE；Phase 4（受控 AI）未开始 |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
-> 权威施工图按阶段分：**Phase 2 已收尾（`phase2-design.md`，T25–T33 全部完成）**，**Phase 3 尚无施工图**——下阶段开工前先按 §10 第 4 步立图；历史阶段用 `phase0-design.md` / `phase1-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
+> 权威施工图按阶段分：**Phase 3 已收尾（`phase3-design.md`，T34–T39 全部完成）**，**Phase 4 尚无施工图**——下阶段开工前先按 §10 第 4 步立图；历史阶段用 `phase0-design.md` / `phase1-design.md` / `phase2-design.md` / `phase2.1-analytics-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
 
 ---
 
@@ -21,7 +21,7 @@ Personal OS 是一个**个人单用户**的工作与生活管理 Web/PWA：
 
 - 桌面端：软件项目交付管理（Project / Task / Milestone / RAID / WorkLog）
 - 手机端：低摩擦快速记录（QuickCapture）+ 收件箱
-- 后续阶段：健身、学习、复盘（Phase 2），PWA 离线（Phase 3），AI 建议（Phase 4）
+- 后续阶段：Phase 4 受控 AI（Phase 0–3 已交付：工作 / 健身 / 学习 / 复盘 / 分析 / PWA 离线 / 导入导出 / 备份恢复）
 
 它与另一个产品 **IELTS Learning OS 完全独立**（独立仓库、独立数据库、独立 Secret、独立部署），v0.1 不做任何数据共享。**不要**为了让代码"复用"去耦合两个项目。
 
@@ -59,6 +59,8 @@ pnpm lint                   # eslint .
 pnpm typecheck              # tsc --noEmit
 pnpm db:migrate             # prisma migrate dev && prisma generate
 pnpm db:status              # 迁移状态
+pnpm backup                 # 备份：VACUUM INTO + uploads + manifest（可设 BACKUP_PASSPHRASE）
+pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做安全备份）
 ```
 
 **单测和集成测试是两个不同的 vitest 配置**。直接用 `npx vitest run <集成测试路径>` 会报 "No test files found"，必须带 `--config vitest.integration.config.ts`。
@@ -67,20 +69,21 @@ pnpm db:status              # 迁移状态
 
 ## 4. 当前质量基线
 
-最近一次实测（**`77229b2`**，T33 提交后，五道门禁全跑）：
+最近一次实测（**T39 收尾**，2026-12-06，五道门禁全跑）：
 
 | 项 | 结果 |
 |---|---|
-| `pnpm test`（单测） | **208 passed**，**19 个文件** |
-| `pnpm test:integration` | **257 passed**，**19 个文件** |
+| `pnpm test`（单测） | **266 passed**，**25 个文件** |
+| `pnpm test:integration` | **283 passed**，**23 个文件** |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过。页面路由：`/fitness`、`/fitness/metrics`、`/learning`、`/review`（索引）、`/review/daily`、`/review/weekly`、`/timeline`；API 含 7 条 `/api/fitness/*`、6 条 `/api/learning/*`、1 条 `/api/timeline`、**4 条 `/api/reviews/*`** |
-| `pnpm test:e2e` | **34 passed**（47s，一次通过）：`auth.spec.ts` 8 + `phase1-work.spec.ts` 9 + `phase2-learning.spec.ts` 1 + `phase2-personal.spec.ts` 10 + `review-ui.spec.ts` 6。**⚠️ Flaky 纪律**：`f1e5c33` 时同一提交首跑曾出现 3 条基础链路失败、重跑即绿（疑似 `.next` 刚构建完的 webServer 时序）；另有一类**共享临时库下的选择器多命中**（同文本出现在其它 spec 留下的行内表单），修测试选择器即可，不是产品缺陷。遇到失败先原样重跑一次再判定，不要直接改产品代码** |
+| `pnpm build` | 通过。页面路由含 `/analytics`、`/fitness`、`/learning`、`/review/*`、`/timeline`；API 新增 **`GET /api/export`**、**`POST /api/import/preview`**、**`POST /api/import`**；standalone 产物含 manifest / `sw.js` / 图标 |
+| `pnpm test:e2e` | **58 passed**（13 个 spec 文件）：`auth` 8 + `offline-capture` 2 + `phase1-work` 9 + `phase2-learning` 1 + `phase2-personal` 10 + `phase2.1-analytics` 10 + `phase3-export` 1 + `phase3-fitness-cardio` 1 + `phase3-import` 1 + `phase3-mobile` 3（3 个宽度）+ `pwa` 3 + `review-ui` 6 + `shutdown` 3。**⚠️ Flaky 纪律**：失败先原样重跑一次再判定，不要直接改产品代码 |
+| Production PWA 实测 | standalone + 临时库 + Chrome 持久 profile：SW 注册成功，缓存仅 `pos-static-v1`（offline / manifest / 4 图标，无 `/api/*`），CDP `Page.getInstallabilityErrors` 为 `[]`。证据见 `phase3-acceptance-report.md` §6 |
 
 **门禁数字会随每个 T 变化，不要把它们当验收标准写死**——以 `git log -1` 的 HEAD + 当场实跑为准。
 
-集成测试文件分布（19 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(12) / `conversion-service`(14) / `dashboard-service`(6) / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(17) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / `review-service`(19，T31) / **`review-qa-verify`(14，T31 独立验证转长期回归：直接查库/独立 SQL 证伪伪造 factsJson、三态、周键、审计不抄正文、DST)**。
+集成测试文件分布（23 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(13，T35 补 `source`) / `conversion-service`(14) / `dashboard-service`(9，Phase 2.1 补 E3) / `analytics-service` / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(18，T39 补 K2) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / `review-service`(19) / `review-qa-verify`(14) / `export-service`(6，T36) / `import-service`(5，T37) / `backup-restore`(4，T38)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
@@ -91,8 +94,10 @@ pnpm db:status              # 迁移状态
 > - 查询次数用同步 `Proxy` 计数（断言 7 次 `findMany` / 0 次 `count`），T29 之后的任何"顺手再查一次"都会立刻红。
 > - 第三份文件 `timeline-contract`(23) 是**契约层**，与前两份的覆盖不重叠：它只写"拍板过的对外行为"，一条用例 = 一句承诺，`it()` 标题即断言句（A1–A11 + B1/B3/B4，编号见 `04b85e8` 提交说明）。其中 B1「只传 `page` 不传 `from` 时 `totalPages` 恒为 1、第 2 页必然为空」的标题里**明写「不是 bug」**——这是被冻结的契约，看到"第 2 页是空的"不要当缺陷去改实现。
 > `phase2-learning.spec.ts`（E2E 链路 10）只守一件事——**归档不是删除**：归档后目标仍在默认列表、`累计时长` / `学习记录` 与归档前逐项相等、学习记录仍可见且仍挂在目标上。顺带覆盖 T28 未验的一处：目标行「记一条学习」快捷入口的 `newSessionGoalId` 预选，以及「默认学习日期来自服务端而非浏览器 `Date`」（用 `page.clock.setFixedTime` 把浏览器钟拨到明天，若实现用了客户端时间则必红）。
+> `phase3-mobile.spec.ts` 用 `for (const width of [360, 390, 430])` 生成 3 个运行时用例；源码里只有 1 个 `test(`，所以按文件 grep 出来的条数会比实际执行数少 2。
+> `pwa.spec.ts` 的「manifest 未登录可访问」用例同时请求 `/sw.js`——proxy 若把 SW 脚本重定向到 `/login`，浏览器注册会静默失败，dev 环境又不注册，所以这条断言是唯一能在 E2E 里抓到该缺陷的地方。
 
-单元测试文件（19 个）：`raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(9) / `env-and-cookie`(9) / `smoke`(2) / `fitness-workout-rules`(**7**，T25) / `learning-goal-status`(**5**，T27) / `timeline-view`(**7**，T30) / `local-date-schema`(**9**，日期校验收紧 + 年份下限) / `review-facts`(**11**，T32) / `review-week`(**11**，T31)。
+单元测试文件（25 个）：`analytics-rules` / `raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(13，T39 补 `/sw.js`) / `env-and-cookie`(9) / `smoke`(2) / `system-shutdown`(7) / `fitness-workout-rules`(7) / `learning-goal-status`(5) / `timeline-view`(7) / `local-date-schema`(9) / `review-facts`(11) / `review-week`(11) / `offline-sync`(8，T35) / `export-formats`(T36) / `import-schema`(6，T37) / `backup-format`(6，T38)。
 
 ## 5. 阶段进度总览
 
@@ -101,7 +106,8 @@ pnpm db:status              # 迁移状态
 | Phase 0 | T01–T11 工程底座（脚手架 / Prisma / 认证 / 应用壳 / 日期工具 / Docker / E2E） | **完成**，结论 READY WITH KNOWN ISSUES，报告见 `docs/architecture/phase0-acceptance-report.md` |
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成（9/9）**：T25–T33 全部交付；T31/T32 已独立验证；D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围），报告见 `docs/architecture/phase2-acceptance-report.md` |
-| Phase 3 | PWA 离线、导入导出、备份恢复 | 未开始 |
+| Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | **完成**，I 节 13/13 PASS，报告见 `phase2.1-analytics-acceptance-report.md` |
+| Phase 3 | PWA 离线、导入导出、备份恢复 | **完成（6/6）**：T34–T39 全部交付；F 节 11/11 PASS，H 节 9 PASS / 1 N/A / 1 NOT RUN，结论 READY FOR PERSONAL USE，报告见 `phase3-acceptance-report.md` |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
 ### Phase 1 任务台账
@@ -136,6 +142,17 @@ pnpm db:status              # 迁移状态
 | T31 | 复盘服务与 API（日复盘 upsert 四文本框三态语义、7 项事实统计、周复盘 `factsJson` 服务端重算、6 条路由 / 4 个端点、`DAILY_REVIEW_SAVED` / `WEEKLY_REVIEW_SAVED` 审计） | **完成 + 已独立验证**（`review-qa-verify` 14 例直接查库证伪；2026-12-06） | `55341e8`（日复盘）/ `b16f1be`（周复盘） |
 | T32 | 复盘 UI（`/review/daily` 事实统计 + 四文本框 + 日期导航、`/review/weekly` 周切换 + 事实表 + 正文、`components/review/facts.ts` 纯函数 + `review-facts.test.ts` 180 行） | **完成 + 已独立验证**（`review-ui.spec.ts` 6 例：三态只提交改过的框、分区、周键、响应式；2026-12-06） | `418c5ff` |
 | T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ `/review` 索引页 + Phase 2 验收报告 | **完成**；验收 D 节 8/8 PASS | `77229b2` |
+
+### Phase 3 任务台账
+
+| 任务 | 内容 | 状态 | 提交 |
+|---|---|---|---|
+| T34 | PWA 外壳：manifest、图标、`offline.html`、静态资源专用 Service Worker、仅 production 注册；未登录可访问 manifest / SW / 图标 | 完成 | `15fdd67` |
+| T35 | 离线快速记录：IndexedDB 队列、网络失败入队、单飞同步、幂等、401 停止、冲突可见、`source: PWA_OFFLINE` | 完成 | `ffadad0` |
+| T36 | 数据导出：`GET /api/export` JSON / CSV / Markdown，排除敏感字段；设置页三个下载入口 | 完成 | `0650713` |
+| T37 | 数据导入：预览校验、空库守卫 409、单事务按依赖顺序写入、`DATA_IMPORTED` 审计；设置页导入卡片 | 完成 | `a8e185a` |
+| T38 | 备份恢复：`pnpm backup` / `pnpm restore`、VACUUM INTO、manifest + SHA-256、可选 AES-256-GCM、安全备份与五重校验；演练报告 | 完成 | `a072448` |
+| T39 | 收尾：K2 / K3 补测、360/390/430px 移动验收、`/sw.js` 鉴权修复、42px 链接修复、文档与验收报告 | 完成 | `375c7d1` |
 
 > **T31 / T32 验证缺口已关闭（2026-12-06，`77229b2`）**：两项独立验证最初以一次性验证件执行、全部通过，随后转成长期回归
 > `tests/integration/review-qa-verify.test.ts`（14 例）与 `tests/e2e/review-ui.spec.ts`（6 例）。结论与逐条断言见
@@ -287,7 +304,18 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
   否则填到旧实例上、随后重挂载清空，表现为原生 required 拦截提交
 - `/review` 索引页是为导航诚实性补的；施工图原文假设该路由已存在，实际没有
 
----
+### T34–T39 — Phase 3 要点（已完成 `15fdd67` … `375c7d1`）
+
+- **PWA 只缓存静态资源**：`public/sw.js` 对 `/api/*` 直接放行，导航 network-first，失败回 `offline.html`；缓存名 `pos-static-v1`。**dev 不注册 SW**（`PwaRegister` 判断 `NODE_ENV === "production"`），所以 E2E 只能证明 manifest / 离线页 / 公开路径，安装性必须用 production 实测。
+- **`/sw.js` 必须列进 `src/proxy.ts` 的 `PUBLIC_PATHS`**：T34 首版漏了，未登录请求被 307 到 `/login`，浏览器拿到 HTML 后 SW 注册静默失败；dev 不注册所以没暴露。T39 用 production standalone + CDP `Page.getInstallabilityErrors` 才发现并修复。`proxy.test.ts` 与 `pwa.spec.ts` 各有一条回归。
+- **离线提交是“在线优先”**：只有 `postJson` 返回 `status === 0`（网络层失败）才入队；服务端 4xx / 401 照常显示错误，**绝不入队**。草稿的 `clientCaptureId` 只生成一次，失败重试沿用，避免“请求已落库、响应丢失”造成重复。
+- **同步是单飞 + 幂等**：模块级 `createSingleFlight` 防并发；服务端同 UUID 返回既有记录视为成功；本地内容与返回记录不一致才标冲突并保留本地，不静默覆盖。401 立即停止且队列保留。
+- **IndexedDB 不可用要明确失败**：`enqueueOfflineCapture` 抛错时保留表单内容并提示“当前离线暂存不可用”，不假装已保存。
+- **导出排除敏感/派生数据**：JSON 不含 `passwordHash`、Session、AuthThrottle、AuditEvent、ActivityEvent、`suggestionJson`；`tagsJson` 保持原字符串。CSV 只读，不承诺回环；回环只由 JSON 保证。
+- **导入只允许空业务库**：预览不写库；应用前重新校验，任一业务表非空 → 409。写入用**单事务 + 固定依赖顺序**（项目 → 快速记录 → 任务父级 → 子任务 → 里程碑 → RAID → 工作日志 → 健身 → 学习 → 复盘），失败整体回滚；审计 `DATA_IMPORTED` 只记计数。请求体上限 10 MB。
+- **备份用 `VACUUM INTO`**，不要直接 `cp` 正在写入的 `.db`；manifest 记录 SHA-256 与行数；加密用 Node `crypto`（scrypt + AES-256-GCM），不新增依赖。
+- **恢复是破坏性操作**：必须 `--yes`、先停服务、五重校验（manifest / SHA-256 / integrity_check / 迁移表 / 行数）、默认安全备份、uploads 轮换。`BEGIN IMMEDIATE` 只能发现正在写入的连接，**不能替代停服**。
+- **移动验收**：`phase3-mobile.spec.ts` 用 `scrollWidth <= clientWidth + 1` 判横向溢出，并要求 `<main>` 内可见 `button` / `a[href]` 宽高 ≥43.5px；T39 因此修了 `/capture`「收件箱」链接的 42px 宽。
 
 ## 7. 不可违背的工程约定
 
@@ -305,7 +333,10 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 前端请求走 `src/lib/api/client.ts`（已扩展 GET/DELETE） | 同上 |
 | 导航诚实性：未实现的路由 `href` 必须是 `null`，渲染成 `aria-disabled`，**绝不给会 404 的链接** | `src/components/layout/nav-items.tsx` |
 | 空态统一用 `EmptyState`，筛选条优先用 `FilterBar`，列表优先用 `DataTable` | `src/components/ui/` |
-| **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T23 无变更 | 见 §9 说明 |
+| **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T39 无变更 | 见 §9 说明 |
+| PWA 静态资源（`/manifest.webmanifest`、`/sw.js`、`/offline.html`、`/icons/*`）必须列入 proxy 公开路径，否则未登录时 SW 注册静默失败 | `src/proxy.ts` |
+| 导出的 JSON 不得包含 `passwordHash` / Session / AuthThrottle / AuditEvent / ActivityEvent / `suggestionJson` | `src/server/services/export-service.ts` |
+| 备份 / 恢复脚本**不 import** `src/lib/env.ts`（含 `server-only`），直接读环境变量；恢复必须先停服务 | `scripts/backup.ts` / `scripts/restore.ts` |
 | 表单校验以后端 zod 为唯一事实源，前端只展示服务端返回的 `fieldErrors` | — |
 | 触控目标 ≥44px，360/390/430px 无横向溢出 | — |
 
@@ -370,9 +401,23 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **验 B1（「翻页链接必须带 `fromLocalDate` / `toLocalDate`」）不能按字面「无 query 进页面 → 点下一页」去做——默认视图里根本没有下一页**：默认 `totalDays = pageSize = 14` → `totalPages = 1`，而 `DayPager` 在 `!hasPages && page <= 1` 时**整块 `return null`**（连 `nav[aria-label="时间线分页"]` 都不渲染，不是 `aria-disabled` 的占位）。所以这条口径照字面**不可复现**——不是"没通过"，是**口径本身写法有误**。正确验法：用**显式宽区间**进页面（例如 `fromLocalDate`..`toLocalDate` 跨 21 天、`pageSize` 用默认 14 → `totalPages = 2`），点「下一页」，断言第 2 页**有数据**、且链接 `href` 里 `fromLocalDate` 与 `toLocalDate` 都还在。**下一轮验证者别再照字面去点一个不存在的按钮**
 - **年份下限 `fd68818`（`MIN_LOCAL_DATE_YEAR = 1000` + `isUsableLocalDate`）**未被 T30 验证轮覆盖——**明确记为「未覆盖」，留 T33 抽查，不要写成"应该没问题"**：T30 的验证基线是 `04b85e8`，而这个改动在它之后；它动的是 `localDateSchema`，属于 task / milestone / timeline / fitness / learning **共用的校验层**。已有 9 例单测（含 `0999-12-31` 被拒且只报一条「年份超出范围」、`1000-01-01` 通过），`pnpm verify` 也会跑到；改动方向是**更严格**，不会让原本合法的日期变非法。但**页面层面对 `0999-01-01` 这类值的反应没被验过**：T33 整体验收要补一条针对性抽查——`fromLocalDate=0999-01-01` 应 400，页面应正常降级（警告 + 回落默认），不崩不白屏
 
+### 8.4 Phase 3 新增坑
+
+- **dev 环境不注册 Service Worker，E2E 抓不到生产注册问题**：`pwa.spec.ts` 只证明 manifest / 离线页 / `/sw.js` 可公开访问；真正的注册与安装性要用 production standalone + Chrome CDP。T34 首版就是因此漏了 proxy 对 `/sw.js` 的拦截。做 PWA 改动时至少跑一次 `phase3-acceptance-report.md` §6 的检查方法。
+- **`PUBLIC_PATHS` 漏一个静态文件就是 307**：未登录请求 `/sw.js` 会被 proxy 重定向到 `/login`，浏览器把 HTML 当 JS 解析，注册失败但不报错（`console.warn` 之外无可见症状）。新增任何未登录需访问的 PWA 文件，都要同时改 `src/proxy.ts`、`tests/unit/proxy.test.ts`、`pwa.spec.ts`。
+- **离线队列是“每浏览器 + 每设备”**：IndexedDB 不跨设备、不进服务端备份；清理浏览器数据会丢失未同步记录。不要把“本机待同步”文案改成“已保存”或“已同步”。
+- **只有网络层失败才入队**：`postJson` 的 `status === 0` 才代表请求没到服务端；4xx / 401 是服务端明确拒绝，入队会制造永远同步不过去的记录。改动提交路径时别把判断放宽成“任何失败都入队”。
+- **同步冲突不是错误**：服务端同 `clientCaptureId` 返回既有记录（幂等），只有 `rawText` / `domain` 不一致才标冲突；冲突记录不再自动重试，必须等用户处理。
+- **导入只支持空业务库**：这不是“合并”工具。预览用 `evaluateImport` 只读；应用在事务内重新检查所有业务表计数。任何“先导入一部分再合并”的需求都要另立设计。
+- **导出 JSON 是唯一回环格式**：CSV / Markdown 只读；`tagsJson` 原样保留，不要解析再序列化。新增业务表时，`buildJsonExport`、`ImportData`、`IMPORT_TABLE_ORDER`、导入插入顺序、`countBusinessRows` 五处要一起改，漏一处就会导出但导不回。
+- **备份不要直接 `cp` 数据库**：必须 `VACUUM INTO`；`restore` 的 `BEGIN IMMEDIATE` 只能探测正在写入的连接，空闲连接探测不到，所以文档和 CLI 都要求先停服务。
+- **`BACKUP_PASSPHRASE` 不写进备份目录**：加密后明文 `.db` 会被删除；口令丢失没有找回机制。演练错误口令时确认目标库未被创建 / 覆盖。
+- **`pnpm backup` 输出目录必须不存在**：`VACUUM INTO` 不覆盖已有文件；脚本用时间戳目录，重名时自行加后缀，不要手工指向已有目录。
+- **移动 E2E 的用例数会骗人**：`phase3-mobile.spec.ts` 源码只有 1 个 `test(`，运行时按 3 个宽度展开；按文件 grep 统计会少 2。以 Playwright 输出为准。
+
 ---
 
-## 9. Schema 变更实况（Phase 1 / Phase 2）
+## 9. Schema 变更实况（Phase 1 / Phase 2 / Phase 3）
 
 施工图 §0.3 的原则是"不改 schema"，执行中有**一处经拍板的例外**（冲突 C1，PRD 5.3.4 要求风险评分可人工调整）：
 
@@ -382,9 +427,9 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T33 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`，未加列、未加表。**Phase 2（T25–T33：健身 / 学习 / 时间线 / 复盘 / 导航开放）同样零 migration**——那 8 张表早在 `init` 里就建好了；`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过（`git log --oneline -- prisma/schema.prisma` 只有 `80ddb45` / `8495f77` / `e9ef695` 三条，`-- prisma/migrations` 同理） |
+| 之后 | **T13–T39 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`；Phase 2（T25–T33）零 migration；**Phase 3（T34–T39：PWA / 离线 / 导入导出 / 备份恢复）同样零 migration、零新增依赖**——离线队列在 IndexedDB、导入导出走既有 14 张业务表、备份用 `VACUUM INTO`。`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过 |
 
-**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 与 Phase 2 结束时的库结构都是 `init` + 这一条 additive migration（Phase 2 零 migration，见上表最后一行）。
+**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 / 2 / 3 结束时的库结构都是 `init` + 这一条 additive migration。Phase 4 若要存 AI 建议，`QuickCapture.suggestionJson` 已在 `init` 中存在，也不需要新 migration。
 
 其余待拍板事项（原 7 条，其中"是否允许直接输入任意分数"已随 C1 关闭）见施工图 §12.2，都有默认建议且不阻塞开工。
 
@@ -397,10 +442,10 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
 3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
-4. 读 **当前阶段文档**：Phase 0–2 都已收尾，权威材料是 `docs/architecture/` 下的三份验收报告 + 各自的 `phase*-design.md`。**Phase 3（PWA 离线 / 导入导出 / 备份恢复）尚未立施工图**——开工前先按 phase0/1/2 的体例写 `phase3-design.md` 并拍板范围，不要直接写代码
-5. T31 / T32 的验证缺口**已于 2026-12-06 关闭**（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例），不必再补
-6. 若要继续 v0.1 之外的工作，先处理 `phase2-acceptance-report.md` §6 的 K1（首页展示健身/学习，清单 E3）与 K2/K3 两个测试缺口，再进 Phase 3
-7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账
+4. 读 **当前阶段文档**：Phase 0–3 都已收尾，权威材料是 `docs/architecture/` 下的 `phase0/1/2/2.1/3` 验收报告 + 各自的设计图。**Phase 4（受控 AI）尚无施工图**——开工前先按 phase0–3 的体例写 `phase4-design.md` 并拍板范围，不要直接写代码
+5. T31 / T32 的验证缺口已于 2026-12-06 关闭（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例）；Phase 2 的 K1（E3）与 K2/K3 已分别由 Phase 2.1 与 T39 关闭，不必再补
+6. Phase 3 收尾后，v0.1 的非 AI 可用版已可冻结；若要继续，Phase 4 的前置是 AI Provider 选型、Key 管理与脱敏策略，先立图再动手
+7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账；涉及 PWA / 离线 / 备份的改动，额外跑一次 Phase 3 验收报告 §6 的 production 检查
 
 **验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。验收报告里每个 PASS 都必须有可复现证据。
 
@@ -411,11 +456,16 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 文档 | 用途 |
 |---|---|
 | `docs/architecture/phase1-design.md` | **Phase 1 权威施工图**（任务、验收标准、UI 规范、E2E 链路、冲突决策） |
-| `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0（已收尾）**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration；任务 T25–T33 与验收标准；T33 已完成，后续改动仍以本图规范为准） |
+| `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0（已收尾）**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration） |
+| `docs/architecture/phase2.1-analytics-design.md` | **Phase 2.1 施工图（已收尾）**（`/analytics` 与分析口径；零 migration） |
+| `docs/architecture/phase3-design.md` | **Phase 3 施工图 v1.0（已收尾）**（PWA / 离线队列 / 导出 / 导入 / 备份恢复 / 移动验收；P3-D1–D13 决策） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
-| `docs/architecture/phase1-acceptance-report.md` | **Phase 1 验收结论**（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制 6 条未解决 + KI-1 已在 T24 关闭、与施工图的偏差） |
-| `docs/architecture/phase2-acceptance-report.md` | **Phase 2 验收结论**（D 节 8/8 PASS；E 节附录含 E3 FAIL；T31/T32 独立验证证据；/review 索引页等偏差；K1–K6 已知限制） |
+| `docs/architecture/phase1-acceptance-report.md` | Phase 1 验收结论（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制） |
+| `docs/architecture/phase2-acceptance-report.md` | Phase 2 验收结论（D 节 8/8 PASS；E3 已由 Phase 2.1 关闭） |
+| `docs/architecture/phase2.1-analytics-acceptance-report.md` | Phase 2.1 验收结论（I 节 13/13 PASS；E3 关闭证据） |
+| `docs/architecture/phase3-acceptance-report.md` | **Phase 3 验收结论**（F 节 11/11 PASS；H 节 9 PASS / 1 N/A / 1 NOT RUN；production PWA 实测；已知限制） |
+| `docs/architecture/phase3-backup-restore-drill.md` | 备份 / 恢复演练（临时库明文与加密往返、错误口令、已知限制） |
 | `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
 | `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |
 | `docs/product/03_Personal_OS_v0.1_AI_Agent_Development_Prompt.md` | AI 协作提示词约定 |
