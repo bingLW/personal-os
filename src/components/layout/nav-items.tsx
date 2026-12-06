@@ -18,6 +18,7 @@ export type NavIconName =
   | "work"
   | "fitness"
   | "learning"
+  | "analytics"
   | "review"
   | "timeline"
   | "settings";
@@ -52,6 +53,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "work", label: "工作", href: "/work/projects", icon: "work" },
   { key: "fitness", label: "健身", href: "/fitness", icon: "fitness" },
   { key: "learning", label: "学习", href: "/learning", icon: "learning" },
+  { key: "analytics", label: "数据分析", href: "/analytics", icon: "analytics" },
   { key: "review", label: "复盘", href: "/review", icon: "review" },
   { key: "timeline", label: "时间线", href: "/timeline", icon: "timeline" },
   { key: "settings", label: "设置", href: "/settings", icon: "settings" },
@@ -89,6 +91,12 @@ const ICON_CONTENT: Record<NavIconName, ReactNode> = {
   fitness: <path d="M7 9v6M4 10v4M17 9v6M20 10v4M7 12h10" strokeLinecap="round" />,
   learning: (
     <path d="M5 5h5a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5V5zM19 5h-5a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h5V5z" />
+  ),
+  analytics: (
+    <>
+      <path d="M4 20h16" strokeLinecap="round" />
+      <path d="M7 17v-5M12 17V7M17 17v-8" strokeLinecap="round" />
+    </>
   ),
   review: (
     <>
