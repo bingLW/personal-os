@@ -3,10 +3,11 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 0 — 工程底座**（脚手架、数据层、认证闭环、应用壳、时间工具、偏好设置、Docker 持久化）
+- 当前阶段：**Phase 2.1 — Analytics & Insights**（Phase 0 / 1 / 2 已交付；本阶段新增独立 `/analytics` 分析中心，并关闭 Phase 2 验收缺口 E3）
+- 已实现：今日总览、快速记录与收件箱、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘、时间线、设置、单用户认证
 - 产品与架构文档见 `docs/product/`、`docs/architecture/`
 
-> Phase 0 **不包含任何业务功能**（无任务、无记录、无统计）。首页是真实空状态，导航里未实现的模块标注「Phase 1」且不是链接。
+> Phase 3（PWA / 离线快速记录 / 导入导出 / 备份恢复）与 Phase 4（受控 AI）**尚未开始**。当前版本可直接作为个人工作与生活管理使用；AI 不是基础功能的依赖。
 
 ---
 
@@ -44,7 +45,10 @@ pnpm db:migrate
 
 # 6) 启动
 pnpm dev            # http://localhost:3000
+# 若 3000 已被占用：pnpm dev:3001，并把 .env 的 APP_URL 改为 http://localhost:3001
 ```
+
+> `APP_URL` 必须与浏览器地址**完全一致**（含端口）。本机 `.env` 当前指向 `http://localhost:3001`，因此日常启动用 `pnpm dev:3001`。
 
 > **如果第 1 步 `pnpm install` 报 `ERR_PNPM_EIO No such file or directory (os error 2)`**
 >
@@ -98,19 +102,36 @@ mkdir -p ~/.personal-os-data
 
 > 任何测试都不触碰开发库：单元测试是纯函数，集成/E2E 都用 `os.tmpdir()` 下的临时库。
 
+### 2.4 启动后的功能入口
+
+| 入口 | 路由 | 说明 |
+|---|---|---|
+| 数据分析 | `/analytics` | 桌面侧栏「数据分析」；移动端从首页「今日健身与学习」区底部的「数据分析」进入 |
+| 工作 | `/work/projects` | 项目、任务、里程碑、RAID、工作日志 |
+| 健身 / 学习 | `/fitness`、`/learning` | 训练与身体指标；学习目标与记录 |
+| 复盘 / 时间线 | `/review`、`/timeline` | 日/周复盘；跨领域按天汇总 |
+
+数据分析页的用法：
+
+- 区间：近 7 / 30 / 90 天或自定义（含首尾、最多 365 天）；默认近 30 天；
+- 时区与周起始日取自账户设置，不读浏览器时区；
+- 领域筛选只切换展示分区，不改变日期区间；「重置筛选」回到默认；
+- 每张图下方有可展开的数据表；空区间显示空态，真实 0 显示 0，加载失败显示错误与重试；
+- 不提供综合评分、完成率或跨领域时间占比：工作日志没有耗时字段，训练/学习/工作记录不同量纲不合并。
+
 ## 3. 质量门禁
 
 | 命令 | 作用 |
 |---|---|
 | `pnpm lint` | ESLint（flat config） |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | 单元测试（89 例，纯函数） |
-| `pnpm test:integration` | 集成测试（16 例，临时库 + 真实 migration） |
+| `pnpm test` | 单元测试（229 例，20 个文件，纯函数） |
+| `pnpm test:integration` | 集成测试（266 例，20 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
-| `pnpm test:e2e` | Playwright 端到端（8 例，需系统 Chrome；自带临时库与 dev server） |
+| `pnpm test:e2e` | Playwright 端到端（44 例，需系统 Chrome；自带临时库与 dev server） |
 
-Phase 0 不建 CI，`pnpm verify` 就是唯一门禁。
+Phase 2.1 不建 CI，`pnpm verify` 就是唯一门禁。以上测试数量为 2026-12-06 Phase 2.1 收尾实测值。
 
 `pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
@@ -275,7 +296,7 @@ curl -s localhost:3000/api/health
 
 ## 8. 重置所有者账号
 
-Phase 0 **不提供**重置脚本，也**没有任何配置开关能把 setup 重新打开**（PRD 硬要求）。
+Phase 2.1 **不提供**重置脚本，也**没有任何配置开关能把 setup 重新打开**（PRD 硬要求）。
 
 > ⚠️ **这会删除所有数据。** 先按 §7.1 备份。
 
@@ -296,8 +317,8 @@ AUTH_SECRET="..." docker compose up -d --build
 ```text
 src/
 ├── app/            # App Router：页面、Route Handler、error/not-found 边界
-├── components/     # UI（layout / auth / settings / ui）
-├── modules/        # 前端与服务端共享的 Zod schema、DTO、文案
+├── components/     # UI（layout / auth / settings / analytics / fitness / timeline / ui）
+├── modules/        # 前端与服务端共享的 Zod schema、DTO、规则纯函数、文案
 ├── server/         # 服务端专用：db / auth / repositories / services / audit
 └── lib/            # 通用：env、logger、errors、api、dates、schemas
 prisma/             # schema.prisma + migrations（入库）
@@ -318,7 +339,21 @@ tests/              # unit / integration / e2e
 7. **E2E 用系统 Chrome**：`playwright.config.ts` 里 `channel: "chrome"`，不下载 chromium。没装 Chrome 的机器跑不了 `pnpm test:e2e`。
 8. **单用户、无注册、无找回密码**：这是设计约束，不是缺失。
 9. **生产 SSR 的 500 响应体是空壳**：生产构建下服务端渲染抛错时，返回的是 `<html id="__next_error__">` 加空 body（约 7 KB），`error.tsx` 的内容靠客户端 JS 渲染。真实浏览器表现正常，**禁用 JS 的客户端会看到空白页**。响应体不泄露任何信息（只有 `digest`），属可接受行为。
-10. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}`。已实现的端点不受影响（都经 `createRouteHandler` 归一）。Phase 1 加 `/api/[...notFound]` catch-all 统一。
+10. **未实现的 API 路径返回 HTML 而非统一错误包络**：`GET /api/no-such-endpoint` 返回 404，但 body 是 Next 默认的 HTML 404 页，不是 `{code, message}`。已实现的端点不受影响（都经 `createRouteHandler` 归一）。Phase 3 加 `/api/[...notFound]` catch-all 统一。
+11. **数据分析不做跨领域时间占比**：`WorkLog` 没有耗时字段，工作只能按“记录条数”呈现；训练、学习、工作日志的量纲不合并，也不生成效率分/健康分/综合得分。
+12. **分析页没有独立 HTTP API**：`/analytics` 是服务端组件，直接调用 `analyticsService`，不额外绕一层内部 HTTP；需要外部消费时再补 `/api/analytics`。
+13. **图表使用原生 SVG**：不引入图表库，也不提供悬浮 Tooltip；数值通过图下方的可展开数据表核对，避免“只有 hover 才能看到数字”。
+
+## 12. 路线图
+
+| 阶段 | 范围 | 状态 |
+|---|---|---|
+| Phase 0 | 工程底座、认证、单用户设置、Docker 持久化 | ✅ 已交付 |
+| Phase 1 | 工作闭环（项目 / 任务 / 里程碑 / RAID / 工作日志 / 快速记录 / 今日总览） | ✅ 已交付 |
+| Phase 2 | 健身、学习、跨领域时间线、日/周复盘 | ✅ 已交付 |
+| Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | ✅ 已交付 |
+| Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ⏳ 未开始 |
+| Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ⏳ 未开始 |
 
 ## 11. 版本升级策略
 

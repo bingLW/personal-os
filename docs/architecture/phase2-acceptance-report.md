@@ -146,3 +146,17 @@
 - **D 节 8 条：PASS 8 / FAIL 0 / NOT RUN 0。**
 - **Phase 2（T25–T33）全部交付**：零 migration、零 schema 变更；`pnpm verify` 与 `pnpm test:e2e` 全绿（208 单测 / 257 集成 / 34 E2E）。
 - **发布判断：READY FOR PERSONAL USE（Phase 2 范围）**。唯一清单级缺口是 E 节 E3（首页展示健身/学习），已如实记为 FAIL 与 K1；它不是回归，也不影响健身、学习、时间线、复盘四条已交付链路。
+
+---
+
+## 8. 后续缺口已关闭（Phase 2.1，2026-12-06）
+
+> 本节为**追加说明**，不修改上文 Phase 2 当时的历史测试事实与结论。
+
+| 项 | 当时结论 | 后续处置 | 本次证据 |
+|---|---|---|---|
+| E3 首页显示健身/学习当天记录 | FAIL（§3） | Phase 2.1 / A08 已在首页工作五分区之后新增「今日健身与学习」区：只汇总当天真实训练与学习记录，无记录为空态，不生成计划/评分 | `tests/integration/dashboard-service.test.ts` 的 E3 用例（今日 45 分钟训练、昨日不计、学习 25+15 分钟）；`tests/e2e/phase2.1-analytics.spec.ts` 首页 E3 用例 |
+| K1（E3 未实现） | 已知限制 | 随 E3 关闭而解除 | 同上 |
+| K2 / K3 / K4 / K5 / K6 | 仍有效 | K2/K3 仍建议补测试；K4 为时间线告警文案；K5 属 Phase 4；K6 属 Phase 3 | 见 `phase2.1-analytics-acceptance-report.md` §7 |
+
+Phase 2.1 的完整设计、口径与门禁证据见 `docs/architecture/phase2.1-analytics-design.md` 与 `docs/architecture/phase2.1-analytics-acceptance-report.md`。E3 在验收清单 E 节中由 FAIL 变为 PASS，可在 `04_Personal_OS_v0.1_Acceptance_Checklist.md` 的 E/I 节复核。

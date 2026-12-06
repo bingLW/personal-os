@@ -4,6 +4,68 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 2.1（Analytics & Insights）
+
+### Added（A02–A07 数据分析中心）
+
+- 新增独立 `/analytics` 页面：服务端组件直调 `analyticsService`，筛选状态全在 URL，
+  `force-dynamic` + `requireOwner`，无新 HTTP 路由
+- 区间：近 7 / 30 / 90 天与自定义（含首尾、最多 365 天）；日期边界只走 `@/lib/dates`，
+  按 owner 时区生成 `[起始日 00:00, 结束日次日 00:00)` 的 UTC 半开区间；周分桶与周复盘同源
+- 总体概览 9 个 KPI（活跃项目、完成/逾期任务、未关闭 RAID、工作日志条数、训练次数/分钟、
+  学习记录数/分钟），每项标注“当前快照 / 区间事件”口径并可跳转明细
+- 工作分析：项目状态分布（排除归档）、任务新建/完成周趋势（逾期不并入完成）、任务状态分布、
+  里程碑三项计数、RAID 类型 / 状态 / 严重度（仅 RISK）/ 未关闭年龄分桶
+- 健身分析：每周训练次数与每周训练时长分成两张图；训练类型次数/时长分列；力量容量
+  `Σ(重量 × 次数)`（lb 换算 kg，缺重量或次数的组计入排除数）；身体指标按“类型 + 单位”独立成图
+- 学习分析：每周学习时长与记录数分开；按目标分布（归档目标保留历史、未关联单列“未归属目标”）；
+  目标状态分布；目标累计学习（全量历史，明确标注不受区间影响）
+- 跨领域活动：只比较工作日志 / 训练 / 学习的**记录条数**，训练与学习时长各自单独成图；
+  不绘制跨领域时间占比（工作日志无耗时字段）
+- 可复用原生 SVG 图表：`CategoryBarChart`（分组柱）、`LineChart`（单指标折线）、
+  `DistributionBars`（横向分布）、`ChartTable`（`<details>` 数据表）；全部带 `role="img"`
+  可访问名称、单位、图例文字，零图表库依赖
+- 空态三层区分：真实 0 显示 0；无趋势数据显示“暂无数据”并给录入引导；加载失败显示错误与重试
+- 领域筛选（全部/工作/健身/学习）只切换展示分区，不改变日期区间；非法自定义区间给出中文警告并回落到默认 30 天
+- 导航：桌面侧栏新增「数据分析」真链接；移动端不占用 5 个 Tab，从首页「今日健身与学习」区底部进入
+- `tests/unit/analytics-rules.test.ts`（21 例）：区间预设/自定义/365 天上限、DST 23/25 小时、
+  周起始日 0/1、跨年与闰日、时区切周、混合单位隔离、训练容量边界、RAID 年龄分桶边界
+- `tests/integration/analytics-service.test.ts`（8 例）：临时 SQLite + 真实 migration，覆盖当前快照与
+  区间事件、归档过滤、里程碑、RAID 严重度只算 RISK、kg/lb 身体指标、归档/未归属学习目标、
+  空库全 0；期望值由独立构造数据计算，不拿被测服务自证
+- `tests/e2e/phase2.1-analytics.spec.ts`（10 例）：未登录拦截、导航、默认 30 天、7/90/自定义、
+  三领域真实数据、领域筛选与重置、空区间空态、非法区间回落、360/390/430 无横向溢出、首页 E3
+
+### Added（A08 关闭 Phase 2 E3）
+
+- 首页五个工作分区之后新增「今日健身与学习」区：今日训练（类型、时长）与今日学习
+  （条数、分钟、关联目标）只汇总当天真实记录；无记录时轻量空态；不增加评分/计划/预测
+- `dashboard-service` 增加 `personalToday`（与既有查询同批 `Promise.all`，只查当天半开区间）
+- `tests/integration/dashboard-service.test.ts` 增加 E3 用例（今日 45 分钟训练、昨日训练不计、
+  两段学习 25 + 15 分钟、目标标题与未关联目标）
+
+### Changed（A09–A11）
+
+- `nav-items.tsx`：`NavIconName` 增加 `analytics` 与柱状图图标，导航项插在「学习」与「复盘」之间；
+  `MOBILE_TAB_KEYS` 未动
+- `auth.spec.ts` 导航断言更新为 Phase 0–2.1 的 9 个真实链接
+- README 移除 Phase 0 空壳描述，更新当前阶段、功能入口、门禁计数、已知限制与 Phase 3/4 路线图
+- PRD 增加数据分析场景、导航项、页面清单、指标口径、Phase 2.1 范围与验收要求
+- 验收清单新增 I 节（数据分析中心）并保留 E3 为可验收条目
+- 新增 `docs/architecture/phase2.1-analytics-design.md` 与
+  `docs/architecture/phase2.1-analytics-acceptance-report.md`
+- `phase2-acceptance-report.md` 只在文末追加“E3 后续已关闭”说明，不改历史测试事实
+
+### Notes
+
+- **Phase 2.1 零 migration、零 schema 变更、零新增依赖**；`prisma/schema.prisma` 与
+  `prisma/migrations/` 未改动
+- 门禁基线（2026-12-06，Phase 2.1 收尾）：单测 229 / 集成 266 / E2E 44；lint、typecheck、build 全通过
+- 不支持：工作时长/跨领域时间占比（`WorkLog` 无耗时字段）、项目健康度/完成率、综合评分、
+  缺失数据插值或预测
+- E2E 为 dev server + 系统 Chrome；曾出现 `/setup` 原生 GET 的 hydration 竞态，清理 `.next` 后全量通过，
+  证据与重试记录见验收报告
+
 ## [Unreleased] — Phase 2
 
 ### Added（T25 / T26 健身）
