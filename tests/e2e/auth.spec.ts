@@ -83,13 +83,14 @@ test("导航诚实性：已落地模块都是真链接", async ({ page }) => {
   const sidebar = page.getByRole("navigation", { name: "主导航" });
   await expect(sidebar).toBeVisible();
 
-  // Phase 0–2 全部模块在 T33 后都已落地，导航里不应再有 aria-disabled 占位
+  // Phase 0–2.1 全部模块都已落地，导航里不应再有 aria-disabled 占位
   const expectedLinks: ReadonlyArray<[string, string]> = [
     ["今日", "/dashboard"],
     ["快速记录", "/capture"],
     ["工作", "/work/projects"],
     ["健身", "/fitness"],
     ["学习", "/learning"],
+    ["数据分析", "/analytics"],
     ["复盘", "/review"],
     ["时间线", "/timeline"],
     ["设置", "/settings"],
