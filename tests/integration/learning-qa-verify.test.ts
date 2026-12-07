@@ -389,13 +389,16 @@ describe("补充-8 审计隔离", () => {
 });
 
 describe("补充-9 审计动作常量契约", () => {
-  it("审计动作常量精确 18 条且含学习状态迁移动作", () => {
-    // T31 新增 DAILY_REVIEW_SAVED / WEEKLY_REVIEW_SAVED（16 → 18）。
-    // 这是**预期内**的修改：§5 的审计动作表随复盘一起扩了两条。
-    expect(AUDIT_ACTIONS).toHaveLength(18);
+  it("审计动作常量精确 21 条且含学习状态迁移动作", () => {
+    // T31 新增 DAILY_REVIEW_SAVED / WEEKLY_REVIEW_SAVED（16 → 18）；
+    // T42–T44 新增 3 个 AI 动作（18 → 21）。§5 审计动作表随功能一起扩。
+    expect(AUDIT_ACTIONS).toHaveLength(21);
     expect(AUDIT_ACTIONS).toContain("LEARNING_GOAL_STATUS_CHANGED");
     expect(AUDIT_ACTIONS).toContain("DAILY_REVIEW_SAVED");
     expect(AUDIT_ACTIONS).toContain("WEEKLY_REVIEW_SAVED");
+    expect(AUDIT_ACTIONS).toContain("AI_SUGGESTION_GENERATED");
+    expect(AUDIT_ACTIONS).toContain("AI_DRAFT_GENERATED");
+    expect(AUDIT_ACTIONS).toContain("AI_RISKS_GENERATED");
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
 });
