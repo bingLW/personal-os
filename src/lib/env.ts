@@ -47,6 +47,19 @@ const serverEnvSchema = z
     DEFAULT_TIMEZONE: z.string().default("Asia/Shanghai"),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
     AI_ENABLED: z.enum(["true", "false"]).default("false"),
+    // Phase 4：AI 全部可选；空字符串等价于未配置，由 `resolveAiConfig` 判定。
+    AI_BASE_URL: z.string().default(""),
+    AI_API_KEY: z.string().default(""),
+    AI_MODEL: z.string().default(""),
+    AI_TIMEOUT_MS: z.preprocess(
+      (value) => (value === "" || value === undefined ? undefined : value),
+      z.coerce
+        .number()
+        .int("AI_TIMEOUT_MS 必须是整数")
+        .min(1000, "AI_TIMEOUT_MS 不能小于 1000")
+        .max(120000, "AI_TIMEOUT_MS 不能大于 120000")
+        .default(20000),
+    ),
   })
   .superRefine((value, ctx) => {
     const message = productionAppUrlError(value.NODE_ENV, value.APP_URL);

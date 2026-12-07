@@ -77,6 +77,16 @@ export class AppError extends Error {
   static internal(message = "服务器内部错误", cause?: unknown): AppError {
     return new AppError("INTERNAL", message, undefined, cause);
   }
+
+  /** AI 未启用 / 未配置 / 超时 / 上游失败。`details` 只放可公开的状态，不含 Key。 */
+  static aiUnavailable(message = "AI 服务暂时不可用", details?: unknown, cause?: unknown): AppError {
+    return new AppError("AI_UNAVAILABLE", message, details, cause);
+  }
+
+  /** AI 返回为空、非 JSON 或结构与 schema 不符。 */
+  static aiOutputInvalid(message = "AI 返回内容无法解析，请重试", cause?: unknown): AppError {
+    return new AppError("AI_OUTPUT_INVALID", message, undefined, cause);
+  }
 }
 
 export function isAppError(e: unknown): e is AppError {

@@ -14,6 +14,8 @@ export const ERROR_CODES = [
   "SETUP_CLOSED",
   "RATE_LIMITED",
   "SERVICE_UNAVAILABLE",
+  "AI_UNAVAILABLE",
+  "AI_OUTPUT_INVALID",
   "INTERNAL",
 ] as const;
 
@@ -30,6 +32,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   RATE_LIMITED: 429,
   /** 依赖项（数据库等）不可用。用于 `/api/health` 探活失败，见 T09。 */
   SERVICE_UNAVAILABLE: 503,
+  /** AI 未启用 / 未配置 / 超时 / 上游鉴权或网络失败（Phase 4）。 */
+  AI_UNAVAILABLE: 503,
+  /** AI 返回为空、非 JSON 或不符合结构化 schema（Phase 4）。 */
+  AI_OUTPUT_INVALID: 502,
   INTERNAL: 500,
 };
 

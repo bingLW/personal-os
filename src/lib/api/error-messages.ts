@@ -19,6 +19,8 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
   SETUP_CLOSED: "系统已完成初始化，请直接登录",
   RATE_LIMITED: "尝试过于频繁，请稍后再试",
   SERVICE_UNAVAILABLE: "服务暂时不可用，请稍后再试",
+  AI_UNAVAILABLE: "AI 服务暂时不可用，请检查配置或稍后再试",
+  AI_OUTPUT_INVALID: "AI 返回内容无法解析，请稍后重试",
   INTERNAL: "服务器出了点问题，请稍后再试",
 };
 
