@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AiRiskCard } from "@/components/dashboard/AiRiskCard";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -24,6 +25,7 @@ import {
   RAID_ATTENTION_REASON_LABELS,
   raidAttentionReasons,
 } from "@/modules/work/rules/raid-attention";
+import { aiConfigFromEnv } from "@/server/ai/server-config";
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { dashboardService } from "@/server/services/dashboard-service";
@@ -193,6 +195,7 @@ function WorkLogItem({ log }: { log: WorkLogDto }) {
 export default async function DashboardPage() {
   const owner = await requireOwner();
   const ctx = createOwnerContext(owner.timezone);
+  const aiEnabled = aiConfigFromEnv().enabled;
   const data = await dashboardService.getToday(ctx);
   // 「为什么需关注」的展示沿用同一个纯函数；`now` 只用于目标日比较。
   const now = nowUtc();
@@ -400,6 +403,15 @@ export default async function DashboardPage() {
           。
         </p>
       </section>
+
+      {aiEnabled ? (
+        <Card
+          title="AI 风险提示（实验）"
+          description="由 AI 基于当前事实给出的关注建议，不是系统判断；不会修改任何数据。"
+        >
+          <AiRiskCard />
+        </Card>
+      ) : null}
     </div>
   );
 }

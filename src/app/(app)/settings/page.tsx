@@ -1,3 +1,4 @@
+import { AiStatusCard } from "@/components/settings/AiStatusCard";
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
 import { ExportPanel } from "@/components/settings/ExportPanel";
 import { ImportPanel } from "@/components/settings/ImportPanel";
@@ -58,6 +59,13 @@ export default async function SettingsPage() {
 
       <Card title="偏好设置" description="保存后立即生效，「今天」的边界会按新时区重新计算。">
         <PreferencesForm initial={preferences} timeZoneOptions={timeZoneOptions} />
+      </Card>
+
+      <Card
+        title="AI（受控）"
+        description="可选增强，默认关闭。开启后 AI 只给出建议与草稿，不会自行修改业务数据。"
+      >
+        <AiStatusCard />
       </Card>
 
       <Card

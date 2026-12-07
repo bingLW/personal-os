@@ -64,6 +64,8 @@ export default defineConfig({
       APP_URL: E2E_BASE_URL,
       DEFAULT_TIMEZONE: "Asia/Shanghai",
       LOG_LEVEL: "warn",
+      // AI 默认关闭的 E2E 固定跑关闭态，避免本机 .env 打开 AI 后用例环境漂移
+      AI_ENABLED: "false",
       // 某些环境下注入的 NODE_OPTIONS 会干扰 Next dev，显式清空
       NODE_OPTIONS: "",
     },
