@@ -6,7 +6,7 @@
 | 代码基线 | `1a1d6be`（含 E2E 改名）；施工图 `b96de04`；本文档提交随后入链 |
 | 范围 | Provider Adapter、发送前脱敏预览、快速记录分类建议、日/周复盘草稿、风险提示、AI 状态卡 |
 | 默认状态 | **AI 关闭**（`AI_ENABLED=false`）；不开启时全部基础功能可用 |
-| 结论 | **Phase 4 完成**：验收清单 G 节 **9/9 PASS**，B6 关闭；真实 Provider 端到端 **MANUAL NOT RUN**；代码**未推送**远端 |
+| 结论 | **Phase 4 完成**：验收清单 G 节 **9/9 PASS**，B6 关闭；真实 Provider 端到端 **MANUAL NOT RUN**；代码已推送 `origin/master`（2026-12-07，推送前 HEAD `0d3ed39`） |
 
 > 本报告只记录实际跑过的命令与结果。没有真实 Provider Key，因此「开启后模型表现」不在自动化范围内，也不写成通过。
 
@@ -108,7 +108,7 @@ E2E 第一次全量运行时 `auth.spec.ts` 首例失败：新 spec 原名 `ai-d
 7. **风险事实范围固定**：只取未关闭 RAID（≤20）、逾期任务（≤20）、30 天内到期 / 已逾期里程碑（≤10）；快速记录、工作日志、学习与健身正文不进入风险上下文。
 8. **E2E 只覆盖关闭态**：开启态由单测 + 假 Provider 集成覆盖；浏览器里真实生成未自动化。
 9. **审计不含内容**：只记元数据，无法从审计回溯「模型当时说了什么」；需要时看 `suggestionJson` / `aiDraft` 本身。
-10. **提交未推送**：Phase 3 / Phase 4 全部本地提交；推送前先确认 `git log origin/master..master`。
+10. **推送记录**：Phase 3 / Phase 4 已于 2026-12-07 推送 `origin/master`（推送前 HEAD `0d3ed39`）。
 
 ---
 
@@ -134,4 +134,4 @@ E2E 自带 `mkdtemp` 临时库并显式注入 `AI_ENABLED=false`；不要指向 
 
 ## 8. 结论
 
-Phase 4 在「AI 默认关闭」前提下完成：开关、Key 边界、预览与脱敏、两段式确认、严格 schema、建议/事实分离、错误映射与注入防线均有自动化证据；G 节 9/9 PASS、B6 关闭；零 schema 变更、零新增依赖。真实 Provider 联通与模型质量仍为 **MANUAL NOT RUN**，开启 AI 前必须按 §5 人工验收。代码已本地提交，**未推送** `origin/master`。
+Phase 4 在「AI 默认关闭」前提下完成：开关、Key 边界、预览与脱敏、两段式确认、严格 schema、建议/事实分离、错误映射与注入防线均有自动化证据；G 节 9/9 PASS、B6 关闭；零 schema 变更、零新增依赖。真实 Provider 联通与模型质量仍为 **MANUAL NOT RUN**，开启 AI 前必须按 §5 人工验收。代码已于 2026-12-07 推送 `origin/master`。

@@ -50,7 +50,7 @@
 
 - **零 schema 变更、零新增依赖**：复用 `suggestionJson` / `aiDraft` / `factsJson` 既有列
 - 真实 Provider 端到端联通未验收（MANUAL NOT RUN）；AI 默认关闭
-- Phase 4 提交按当前指令**未推送** `origin/master`
+- Phase 4 提交已于 2026-12-07 推送 `origin/master`（推送前 HEAD `0d3ed39`）
 
 ## [Unreleased] — Phase 3（移动与数据韧性）
 

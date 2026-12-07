@@ -2,7 +2,7 @@
 
 > 状态：v1.0（**已交付**，2026-12-07；提交 `b96de04` → `629d639` → `0fe1321` → `6c88eb1` → `22b6414` → `e364c5f` → `16b4d51`）
 > 依据：PRD §5.8 AI 辅助、§6 原则 2/3、§9 Phase 4；验收清单 G（9 条）；HANDOFF §10 第 4 步。
-> 前置：Phase 0–3 已完成；Phase 3 发布收尾已完成（本地未推送）。
+> 前置：Phase 0–3 已完成；Phase 3 发布收尾已完成（2026-12-07 已推送 `origin/master`）。
 > 硬前提：**不新增 Prisma 表 / 列 / migration；不新增运行时依赖**。AI 是可选增强，未启用时 Phase 0–3 全部功能不受影响。
 
 ---
@@ -357,9 +357,9 @@ const riskResponseSchema = z.object({ risks: z.array(riskSuggestionSchema).max(5
 | T44 | 风险提示 + 首页卡片 | `risk-context`、`AiRiskCard`、dashboard 接入 | `factRefs` 校验；未启用不渲染 |
 | T45 | 文档、验收清单 G、HANDOFF、门禁与报告 | docs / README / CHANGELOG | G1–G9 如实标记；全量门禁 |
 
-提交格式：`feat(T4x): 中文摘要`；每任务跑针对性测试；最终全量门禁。按当前指示**不推送 master**，除非收到新指令。
+提交格式：`feat(T4x): 中文摘要`；每任务跑针对性测试；最终全量门禁。施工期按当时指示不推送 master；2026-12-07 收到推送指令后已推送 `origin/master`。
 
-交付记录（2026-12-07）：六道门禁全绿（单测 300 / 集成 293 / E2E 59）；G1–G9 全部 PASS、B6 关闭；真实 Provider 联通 **MANUAL NOT RUN**；零 schema 变更、零新增依赖；提交未推送。逐条证据见 `phase4-acceptance-report.md`。
+交付记录（2026-12-07）：六道门禁全绿（单测 300 / 集成 293 / E2E 59）；G1–G9 全部 PASS、B6 关闭；真实 Provider 联通 **MANUAL NOT RUN**；零 schema 变更、零新增依赖；已推送 `origin/master`（推送前 HEAD `0d3ed39`）。逐条证据见 `phase4-acceptance-report.md`。
 
 ---
 

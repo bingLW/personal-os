@@ -3,7 +3,7 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 4 — 受控 AI，已完成（代码本地提交，未推送远端）**（Phase 0 / 1 / 2 / 2.1 / 3 已交付；本阶段交付 OpenAI 兼容 Provider Adapter、发送前脱敏预览、快速记录分类建议、日/周复盘草稿、风险提示与 AI 状态卡。AI 默认关闭，零 schema 变更、零新增依赖。见 `docs/architecture/phase4-acceptance-report.md`；真实 Provider 联通为 **MANUAL NOT RUN**）
+- 当前阶段：**Phase 4 — 受控 AI，已完成（已推送 `origin/master`）**（Phase 0 / 1 / 2 / 2.1 / 3 已交付；本阶段交付 OpenAI 兼容 Provider Adapter、发送前脱敏预览、快速记录分类建议、日/周复盘草稿、风险提示与 AI 状态卡。AI 默认关闭，零 schema 变更、零新增依赖。见 `docs/architecture/phase4-acceptance-report.md`；真实 Provider 联通为 **MANUAL NOT RUN**）
 - 已实现：今日总览、快速记录与收件箱（可选 AI 分类建议）、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘（可选 AI 草稿）、时间线、风险提示、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
 - 产品与架构文档见 `docs/product/`、`docs/architecture/`
 
@@ -449,7 +449,7 @@ tests/              # unit / integration / e2e
 | Phase 2 | 健身、学习、跨领域时间线、日/周复盘 | ✅ 已交付 |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | ✅ 已交付 |
 | Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付（发布收尾完成；未打 tag） |
-| Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ✅ 已交付（本地提交，未推送；真实 Provider 联通 MANUAL NOT RUN） |
+| Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ✅ 已交付并推送（真实 Provider 联通 MANUAL NOT RUN） |
 
 ## 11. 版本升级策略
 

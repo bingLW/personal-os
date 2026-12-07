@@ -4,11 +4,11 @@
 |---|---|
 | 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-07** (UTC+8，Phase 4 受控 AI) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`。Phase 4 提交链：`b96de04`(施工图) → `629d639`(T40) → `0fe1321`(T41) → `6c88eb1`(T42) → `22b6414`(T43) → `e364c5f`(T44) → `16b4d51`(审计契约) → `1a1d6be`(E2E 改名) → 本文档同步提交。**Phase 3 与 Phase 4 的提交均未推送 `origin/master`**（按 2026-12-07 任务要求） |
+| 分支 | `master`。Phase 4 提交链：`b96de04`(施工图) → `629d639`(T40) → `0fe1321`(T41) → `6c88eb1`(T42) → `22b6414`(T43) → `e364c5f`(T44) → `16b4d51`(审计契约) → `1a1d6be`(E2E 改名) → `0d3ed39`(文档同步) → 推送记录提交。**Phase 3 与 Phase 4 提交已于 2026-12-07 推送 `origin/master`**（推送前 HEAD `0d3ed39`） |
 | HEAD（代码） | **`1a1d6be`** — `fix(T44): AI 关闭态 E2E 改名以保持 auth 首跑空库`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
 | 提交总数 | Phase 4 开工前为 **110**；T40–T44 七个提交 + E2E 改名 + 本文档同步后约 **119**。以 `git rev-list --count HEAD` 为准 |
 | 工作区状态 | Handoff 同步提交后干净（`next-env.d.ts` 除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 + 发布收尾；Phase 4 完成（T40–T45）**：AI 默认关闭，Provider Adapter / 脱敏预览 / 分类建议 / 复盘草稿 / 风险提示 / 状态卡全部落地；G 节 9/9 PASS、B6 关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；代码未推送 |
+| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 + 发布收尾；Phase 4 完成（T40–T45）**：AI 默认关闭，Provider Adapter / 脱敏预览 / 分类建议 / 复盘草稿 / 风险提示 / 状态卡全部落地；G 节 9/9 PASS、B6 关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；已推送 `origin/master` |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图按阶段分：**Phase 4 已交付（`phase4-design.md`，T40–T45 全部完成）**；历史阶段用 `phase0-design.md` / `phase1-design.md` / `phase2-design.md` / `phase2.1-analytics-design.md` / `phase3-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -111,7 +111,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成（9/9）**：T25–T33 全部交付；T31/T32 已独立验证；D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围），报告见 `docs/architecture/phase2-acceptance-report.md` |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | **完成**，I 节 13/13 PASS，报告见 `phase2.1-analytics-acceptance-report.md` |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | **完成（6/6）+ 发布收尾**：T34–T39 全部交付；F 节 11/11 PASS，H 节 10 PASS / 1 N/A / 0 NOT RUN，结论 READY FOR PERSONAL USE；依赖审计 0 漏洞、首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；报告见 `phase3-acceptance-report.md`、`phase3-release-closure-report.md` |
-| Phase 4 | 受控 AI：Provider Adapter、脱敏预览、分类建议、复盘草稿、风险提示 | **完成（T40–T45）**：G 节 9/9 PASS、B6 关闭；AI 默认关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；代码未推送；报告见 `phase4-acceptance-report.md` |
+| Phase 4 | 受控 AI：Provider Adapter、脱敏预览、分类建议、复盘草稿、风险提示 | **完成（T40–T45）**：G 节 9/9 PASS、B6 关闭；AI 默认关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；已推送 `origin/master`；报告见 `phase4-acceptance-report.md` |
 
 ### Phase 1 任务台账
 
@@ -336,7 +336,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **恢复是破坏性操作**：必须 `--yes`、先停服务、五重校验（manifest / SHA-256 / integrity_check / 迁移表 / 行数）、默认安全备份、uploads 轮换。`BEGIN IMMEDIATE` 只能发现正在写入的连接，**不能替代停服**。
 - **移动验收**：`phase3-mobile.spec.ts` 用 `scrollWidth <= clientWidth + 1` 判横向溢出，并要求 `<main>` 内可见 `button` / `a[href]` 宽高 ≥43.5px；T39 因此修了 `/capture`「收件箱」链接的 42px 宽。
 - **依赖审计经 peer 路径把 Prisma CLI 算进生产依赖**：`pnpm audit --prod` 的 `effect@3.20.0` 路径是 `@prisma/client → prisma(peer) → @prisma/config`；`@prisma/config` 精确锁定 `effect` 3.20.0，只能靠 `pnpm.overrides` 定向到 3.22.1（已修复版本）。升级 Prisma 时先看其自带 `effect` 是否 ≥3.22.1，再删 override。审计报告：`phase3-security-audit-report.md`。
-- **发布收尾的提交未推送**：本次（2026-12-07）按任务要求只提交本地；下次推送前先确认 `git log origin/master..master` 的内容。
+- **Phase 3 发布收尾与 Phase 4 提交已于 2026-12-07 推送**：推送前 HEAD `0d3ed39`；以后再次推送前先看 `git log origin/master..master`，确认只含预期提交。
 
 ### T40–T44 — Phase 4 要点（已完成 `629d639` … `16b4d51`）
 
@@ -502,7 +502,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
 4. 读 **当前阶段文档**：Phase 0–4 都已收尾，权威材料是 `docs/architecture/` 下的 `phase0/1/2/2.1/3/4` 施工图 + 验收报告。**若还要继续加功能，先立新阶段的施工图并拍板范围，不要直接写代码**
 5. T31 / T32 的验证缺口已于 2026-12-06 关闭（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例）；Phase 2 的 K1（E3）与 K2/K3 已分别由 Phase 2.1 与 T39 关闭，不必再补
-6. Phase 4 已交付但**未推送**；AI 默认关闭。若要真正启用 AI，前置是准备 Provider Key 并按 README §2.5 配置，然后人工验收真实联通（延迟、输出质量、429 行为）；推送 `origin/master` 需收到新指令
+6. Phase 4 已交付并推送 `origin/master`；AI 默认关闭。若要真正启用 AI，前置是准备 Provider Key 并按 README §2.5 配置，然后人工验收真实联通（延迟、输出质量、429 行为）
 7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账；涉及 PWA / 离线 / 备份的改动，额外跑一次 Phase 3 验收报告 §6 的 production 检查；涉及 AI 的改动，至少跑 `pnpm test tests/unit/ai-*` + `pnpm test:integration` + `pnpm test:e2e tests/e2e/phase4-ai-disabled.spec.ts`
 
 **验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。验收报告里每个 PASS 都必须有可复现证据。

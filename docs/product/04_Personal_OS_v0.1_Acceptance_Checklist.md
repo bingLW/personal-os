@@ -128,7 +128,7 @@
 - 通过项：A 8/8、B 8/8、C 11/11、D 8/8、E 8/8、F 11/11、G 9/9、H 10/11（H10 N/A）、I 13/13
 - 失败项：无
 - 未执行项：真机 PWA 安装为 MANUAL NOT RUN（见 `phase3-first-use-readiness.md`）；真实 AI Provider 端到端联通为 MANUAL NOT RUN（无可用 Key，见 `phase4-acceptance-report.md`）；H11 已关闭（2026-12-07 依赖审计 0 漏洞）
-- Phase 4 状态：完成（代码已本地提交，**未推送**），AI 默认关闭；零 schema 变更、零新增依赖
+- Phase 4 状态：完成（已推送 `origin/master`，2026-12-07），AI 默认关闭；零 schema 变更、零新增依赖
 - 已知限制：离线记录仅本机且仅新增快速记录；PWA 安装需 production + HTTPS；导入仅空库；备份口令丢失不可恢复；恢复需停服务；本机备份脚本不直接操作 Docker 命名卷；AI 建议可能出错且需用户逐条确认，真实 Provider 未本机验证
 - 备份恢复证据：`docs/architecture/phase3-backup-restore-drill.md` + `tests/integration/backup-restore.test.ts`
 - 负责人确认：待人工确认
