@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AiDraftPanel } from "@/components/review/AiDraftPanel";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { TEXTAREA_CLASS } from "@/components/ui/textarea-styles";
@@ -81,9 +82,11 @@ function toDraft(review: DailyReviewDto | null): Draft {
 export function DailyReviewForm({
   localDate,
   review,
+  aiEnabled,
 }: {
   localDate: string;
   review: DailyReviewDto | null;
+  aiEnabled: boolean;
 }) {
   const router = useRouter();
   const [baseline, setBaseline] = useState<Draft>(() => toDraft(review));
@@ -163,6 +166,24 @@ export function DailyReviewForm({
           </Field>
         ))}
       </div>
+
+      {aiEnabled ? (
+        <AiDraftPanel
+          target={{ purpose: "daily-review-draft", localDate }}
+          initialDraft={review?.aiDraft ?? null}
+          useLabel="今日亮点"
+          onUse={(text) => {
+            if (
+              draft.highlights.trim() !== "" &&
+              draft.highlights !== text &&
+              !window.confirm("「今日亮点」已有内容，用 AI 草稿替换？")
+            ) {
+              return;
+            }
+            setDraft((previous) => ({ ...previous, highlights: text }));
+          }}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || !dirty} aria-busy={busy}>

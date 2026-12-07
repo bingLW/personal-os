@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AiDraftPanel } from "@/components/review/AiDraftPanel";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { TEXTAREA_CLASS } from "@/components/ui/textarea-styles";
@@ -24,9 +25,11 @@ import { WEEKLY_REVIEW_TEXT_MAX } from "@/modules/review/schemas";
 export function WeeklyReviewForm({
   weekStartLocalDate,
   review,
+  aiEnabled,
 }: {
   weekStartLocalDate: string;
   review: WeeklyReviewDto | null;
+  aiEnabled: boolean;
 }) {
   const router = useRouter();
   const initialText = review?.finalText ?? "";
@@ -91,6 +94,20 @@ export function WeeklyReviewForm({
           />
         )}
       </Field>
+
+      {aiEnabled ? (
+        <AiDraftPanel
+          target={{ purpose: "weekly-review-draft", weekStartLocalDate }}
+          initialDraft={review?.aiDraft ?? null}
+          useLabel="下周重点"
+          onUse={(text) => {
+            if (draft.trim() !== "" && draft !== text && !window.confirm("正文已有内容，用 AI 草稿替换？")) {
+              return;
+            }
+            setDraft(text);
+          }}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || !dirty} aria-busy={busy}>

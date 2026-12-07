@@ -3,6 +3,7 @@ import { DailyReviewDateNav } from "@/components/review/DailyReviewDateNav";
 import { DailyReviewForm } from "@/components/review/DailyReviewForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { dailyReviewQuerySchema } from "@/modules/review/schemas";
+import { aiConfigFromEnv } from "@/server/ai/server-config";
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { dailyReviewService } from "@/server/services/daily-review-service";
@@ -95,7 +96,12 @@ export default async function DailyReviewPage({ searchParams }: PageProps) {
 
             {/* key 挂日期：换日期时整块重挂，草稿与基线按新日期的 review 重建；
                 保存后不重挂，所以「已保存」提示不会被刷掉。 */}
-            <DailyReviewForm key={localDate} localDate={localDate} review={review} />
+            <DailyReviewForm
+              key={localDate}
+              localDate={localDate}
+              review={review}
+              aiEnabled={aiConfigFromEnv().enabled}
+            />
           </div>
         </section>
       </div>

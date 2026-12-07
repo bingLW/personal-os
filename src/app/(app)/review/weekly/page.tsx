@@ -4,6 +4,7 @@ import { WeeklyReviewForm } from "@/components/review/WeeklyReviewForm";
 import { WeeklyReviewWeekNav } from "@/components/review/WeeklyReviewWeekNav";
 import { normalizeWeekStartsOn, weekStartLocalDate } from "@/modules/review/rules/week";
 import { weeklyReviewQuerySchema } from "@/modules/review/schemas";
+import { aiConfigFromEnv } from "@/server/ai/server-config";
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { weeklyReviewService } from "@/server/services/weekly-review-service";
@@ -117,6 +118,7 @@ export default async function WeeklyReviewPage({ searchParams }: PageProps) {
             key={weekStart}
             weekStartLocalDate={weekStart}
             review={review}
+            aiEnabled={aiConfigFromEnv().enabled}
           />
         </div>
       </section>
