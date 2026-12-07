@@ -4,8 +4,8 @@
 |---|---|
 | 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-07** (UTC+8，Phase 3 发布收尾) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → `375c7d1`(T39) → `dfa4e41`(验收基线文档) → **`__CLOSURE_COMMIT__`(发布收尾)**。**本次收尾提交未推送 `origin/master`**（按 2026-12-07 任务要求） |
-| HEAD（代码） | **`__CLOSURE_COMMIT__`** — `chore: Phase 3 发布收尾（依赖审计修复与首次使用验收）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
+| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → `375c7d1`(T39) → `dfa4e41`(验收基线文档) → **`ca4019c`(发布收尾)**。**本次收尾提交未推送 `origin/master`**（按 2026-12-07 任务要求） |
+| HEAD（代码） | **`ca4019c`** — `chore: Phase 3 发布收尾（依赖审计修复与首次使用验收）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
 | 提交总数 | **108** |
 | 工作区状态 | 发布收尾提交后干净（HANDOFF 同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）+ 发布收尾完成**：验收 F 节 11/11 PASS、H 节 10 PASS / 1 N/A / 0 NOT RUN（依赖审计 0 漏洞），结论 READY FOR PERSONAL USE；首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；Phase 4（受控 AI）未开始 |
@@ -155,7 +155,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | T37 | 数据导入：预览校验、空库守卫 409、单事务按依赖顺序写入、`DATA_IMPORTED` 审计；设置页导入卡片 | 完成 | `a8e185a` |
 | T38 | 备份恢复：`pnpm backup` / `pnpm restore`、VACUUM INTO、manifest + SHA-256、可选 AES-256-GCM、安全备份与五重校验；演练报告 | 完成 | `a072448` |
 | T39 | 收尾：K2 / K3 补测、360/390/430px 移动验收、`/sw.js` 鉴权修复、42px 链接修复、文档与验收报告 | 完成 | `375c7d1` |
-| 发布收尾 | 依赖审计（1 High 修复）、文档一致性、六道门禁复跑、首次使用验收 11/12、临时库恢复演练、三份报告 | 完成（**本地未推送**） | `__CLOSURE_COMMIT__` |
+| 发布收尾 | 依赖审计（1 High 修复）、文档一致性、六道门禁复跑、首次使用验收 11/12、临时库恢复演练、三份报告 | 完成（**本地未推送**） | `ca4019c` |
 
 > **T31 / T32 验证缺口已关闭（2026-12-06，`77229b2`）**：两项独立验证最初以一次性验证件执行、全部通过，随后转成长期回归
 > `tests/integration/review-qa-verify.test.ts`（14 例）与 `tests/e2e/review-ui.spec.ts`（6 例）。结论与逐条断言见
