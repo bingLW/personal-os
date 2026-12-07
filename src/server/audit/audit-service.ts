@@ -36,6 +36,10 @@ export const AUDIT_ACTIONS = [
   // Phase 2：复盘（T31）
   "DAILY_REVIEW_SAVED",
   "WEEKLY_REVIEW_SAVED",
+  // Phase 4：受控 AI（T42–T44）
+  "AI_SUGGESTION_GENERATED",
+  "AI_DRAFT_GENERATED",
+  "AI_RISKS_GENERATED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
