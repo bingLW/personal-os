@@ -166,7 +166,7 @@ Service Worker 只在 `NODE_ENV=production` 注册，`pnpm dev` 下只有 manife
 | `pnpm test:integration` | 集成测试（283 例，23 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm audit --prod` | 生产依赖审计（2026-12-07：0 漏洞；1 个 High 已定向修复，见 `docs/architecture/phase3-security-audit-report.md`） |
-| `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
+| `pnpm verify` | `lint` + `typecheck` + 单测 + 集成 + `build` 串行执行（不含审计与 E2E），**提交前必须全绿** |
 | `pnpm test:e2e` | Playwright 端到端（58 例，需系统 Chrome；自带临时库与 dev server） |
 
 以上测试数量为 2026-12-07 复测值（Phase 3 发布收尾，`HEAD` 以 `git log -1` 为准）。
