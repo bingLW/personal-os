@@ -6,7 +6,7 @@
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
 | 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → `375c7d1`(T39) → `dfa4e41`(验收基线文档) → **`ca4019c`(发布收尾)**。**本次收尾提交未推送 `origin/master`**（按 2026-12-07 任务要求） |
 | HEAD（代码） | **`ca4019c`** — `chore: Phase 3 发布收尾（依赖审计修复与首次使用验收）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
-| 提交总数 | **108** |
+| 提交总数 | **109**（写本文档时；文档同步提交会继续 +1，以 `git rev-list --count HEAD` 为准） |
 | 工作区状态 | 发布收尾提交后干净（HANDOFF 同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
 | 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）+ 发布收尾完成**：验收 F 节 11/11 PASS、H 节 10 PASS / 1 N/A / 0 NOT RUN（依赖审计 0 漏洞），结论 READY FOR PERSONAL USE；首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；Phase 4（受控 AI）未开始 |
 
