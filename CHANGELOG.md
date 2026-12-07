@@ -55,10 +55,23 @@
 - 修复 `/capture` 页「收件箱」链接宽 42px 不达标（补 `min-w-11 justify-center`）
 - 更新 README / CHANGELOG / PRD / 验收清单 / HANDOFF；新增 `phase3-acceptance-report.md`
 
+### Security（发布收尾，2026-12-07）
+
+- `pnpm audit --prod` 发现 1 High：`effect@3.20.0`（经 `prisma → @prisma/config` 引入，构建 / 迁移期 ReDoS）
+- 修复：`pnpm.overrides` 定向 `effect@<=3.22.0 → 3.22.1`，只替换 1 个传递依赖；复查 `No known vulnerabilities found`
+- 未升级 `next` 16.4.6 → 16.5.0（无安全公告，留给后续带回归的 minor 升级）
+- 报告：`docs/architecture/phase3-security-audit-report.md`
+
+### Verified（发布收尾，2026-12-07）
+
+- 首次使用验收 11/12 PASS（全新环境、setup/登录、四领域记录、analytics、日/周复盘、JSON 导出、备份、临时库恢复）；真机 PWA 安装与真机断网 **MANUAL NOT RUN**
+- 门禁全量复跑：lint / typecheck 通过、单测 266、集成 283、build 通过、E2E 58
+- 报告：`docs/architecture/phase3-release-closure-report.md`、`docs/architecture/phase3-first-use-readiness.md`
+
 ### Notes
 
-- 门禁基线（2026-12-06，T39 收尾）：`lint` 通过、`typecheck` 通过、单测 **266 / 25 文件**、集成 **283 / 23 文件**、E2E **58 例**、`build` 通过
-- **零 schema 变更、零 migration、零新增依赖**；仍为 `init` + `riskScoreOverride` 两条迁移
+- 门禁基线（2026-12-07 复测，与 T39 计数一致）：`lint` 通过、`typecheck` 通过、单测 **266 / 25 文件**、集成 **283 / 23 文件**、E2E **58 例**、`build` 通过、`pnpm audit --prod` 0 漏洞
+- **零 schema 变更、零 migration、无新增直接依赖**（仅 `effect` 传递依赖定向覆盖）；仍为 `init` + `riskScoreOverride` 两条迁移
 - 已知限制：离线记录只在本机浏览器且仅支持新增快速记录；PWA 安装需 production 构建与 HTTPS；导入只允许空库、不是合并；备份口令丢失不可恢复；恢复要求先停服务；本机备份脚本不直接操作 Docker 命名卷
 
 ## [Unreleased] — 系统关闭入口

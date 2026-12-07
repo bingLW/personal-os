@@ -103,7 +103,7 @@
 - [x] 密码哈希安全；Cookie 属性正确。 — PASS（Phase 0 报告；本阶段未改认证）
 - [x] 日志不含 Secret/API Key/密码。 — PASS（Phase 0 报告；本阶段新增日志只含计数与路径类别）
 - [ ] 上传文件大小、类型和路径均受限制。 — **N/A**（v0.1 无上传入口；`STORAGE_DIR` 仅备份脚本复制既有文件）
-- [ ] 依赖扫描无未处置 Critical/High 问题。 — **NOT RUN**（未运行在线依赖审计；本阶段零新增依赖）
+- [x] 依赖扫描无未处置 Critical/High 问题。 — PASS（2026-12-07 `pnpm audit --prod`：1 High `effect` 已定向 override 修复，复查 0 漏洞；`docs/architecture/phase3-security-audit-report.md`）
 
 ## I. 数据分析中心（Phase 2.1）
 
@@ -125,9 +125,10 @@
 
 ## J. 发布结论
 
-- 通过项：A 8/8、B 7/8（B6 NOT RUN）、C 11/11、D 8/8、E 8/8、F 11/11、H 9/11（H10 N/A、H11 NOT RUN）、I 13/13
+- 通过项：A 8/8、B 7/8（B6 NOT RUN）、C 11/11、D 8/8、E 8/8、F 11/11、H 10/11（H10 N/A）、I 13/13
 - 失败项：无
-- 未执行项：B6（AI 失败路径，Phase 4）、G 全节（Phase 4）、H11（依赖扫描）
+- 未执行项：B6（AI 失败路径，Phase 4）、G 全节（Phase 4）、H11 已关闭（2026-12-07 依赖审计 0 漏洞）；真机 PWA 安装为 MANUAL NOT RUN（见 `phase3-first-use-readiness.md`）
+- Phase 3 状态：完成（代码已在 master，发布收尾完成），未打版本 tag、未对外部署
 - 已知限制：离线记录仅本机且仅新增快速记录；PWA 安装需 production + HTTPS；导入仅空库；备份口令丢失不可恢复；恢复需停服务；本机备份脚本不直接操作 Docker 命名卷
 - 备份恢复证据：`docs/architecture/phase3-backup-restore-drill.md` + `tests/integration/backup-restore.test.ts`
 - 负责人确认：待人工确认

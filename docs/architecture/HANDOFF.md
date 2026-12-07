@@ -2,13 +2,13 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-06 23:15** (UTC+8) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-07** (UTC+8，Phase 3 发布收尾) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → **`375c7d1`(T39)**；提交后推送 `origin/master` |
-| HEAD（代码） | **`375c7d1`** — `feat(T39): 收尾补测、移动验收与 PWA 生产校验`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
-| 提交总数 | **105** |
-| 工作区状态 | 提交 T39 后干净（本 HANDOFF 的同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）**，验收 F 节 11/11 PASS、H 节 9 PASS / 1 N/A / 1 NOT RUN（依赖扫描），结论 READY FOR PERSONAL USE；Phase 4（受控 AI）未开始 |
+| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → `375c7d1`(T39) → `dfa4e41`(验收基线文档) → **`__CLOSURE_COMMIT__`(发布收尾)**。**本次收尾提交未推送 `origin/master`**（按 2026-12-07 任务要求） |
+| HEAD（代码） | **`__CLOSURE_COMMIT__`** — `chore: Phase 3 发布收尾（依赖审计修复与首次使用验收）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
+| 提交总数 | **108** |
+| 工作区状态 | 发布收尾提交后干净（HANDOFF 同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
+| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）+ 发布收尾完成**：验收 F 节 11/11 PASS、H 节 10 PASS / 1 N/A / 0 NOT RUN（依赖审计 0 漏洞），结论 READY FOR PERSONAL USE；首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；Phase 4（受控 AI）未开始 |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
 > 权威施工图按阶段分：**Phase 3 已收尾（`phase3-design.md`，T34–T39 全部完成）**，**Phase 4 尚无施工图**——下阶段开工前先按 §10 第 4 步立图；历史阶段用 `phase0-design.md` / `phase1-design.md` / `phase2-design.md` / `phase2.1-analytics-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
@@ -69,7 +69,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 
 ## 4. 当前质量基线
 
-最近一次实测（**T39 收尾**，2026-12-06，五道门禁全跑）：
+最近一次实测（**Phase 3 发布收尾**，2026-12-07，六道门禁全跑 + 依赖审计）：
 
 | 项 | 结果 |
 |---|---|
@@ -77,9 +77,11 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | `pnpm test:integration` | **283 passed**，**23 个文件** |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过。页面路由含 `/analytics`、`/fitness`、`/learning`、`/review/*`、`/timeline`；API 新增 **`GET /api/export`**、**`POST /api/import/preview`**、**`POST /api/import`**；standalone 产物含 manifest / `sw.js` / 图标 |
+| `pnpm build` | 通过。页面路由含 `/analytics`、`/fitness`、`/learning`、`/review/*`、`/timeline`；API 含 **`GET /api/export`**、**`POST /api/import/preview`**、**`POST /api/import`**；standalone 产物含 manifest / `sw.js` / 图标 |
 | `pnpm test:e2e` | **58 passed**（13 个 spec 文件）：`auth` 8 + `offline-capture` 2 + `phase1-work` 9 + `phase2-learning` 1 + `phase2-personal` 10 + `phase2.1-analytics` 10 + `phase3-export` 1 + `phase3-fitness-cardio` 1 + `phase3-import` 1 + `phase3-mobile` 3（3 个宽度）+ `pwa` 3 + `review-ui` 6 + `shutdown` 3。**⚠️ Flaky 纪律**：失败先原样重跑一次再判定，不要直接改产品代码 |
+| `pnpm audit --prod` | **0 漏洞**（修复前 1 High `effect@3.20.0`，定向 override 至 3.22.1；见 `phase3-security-audit-report.md`） |
 | Production PWA 实测 | standalone + 临时库 + Chrome 持久 profile：SW 注册成功，缓存仅 `pos-static-v1`（offline / manifest / 4 图标，无 `/api/*`），CDP `Page.getInstallabilityErrors` 为 `[]`。证据见 `phase3-acceptance-report.md` §6 |
+| 首次使用验收 | **11/12 PASS**；真机 PWA 安装与真机断网 **MANUAL NOT RUN**，见 `phase3-first-use-readiness.md` |
 
 **门禁数字会随每个 T 变化，不要把它们当验收标准写死**——以 `git log -1` 的 HEAD + 当场实跑为准。
 
@@ -107,7 +109,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | Phase 1 | T12–T23 工作闭环 + T24 验收收口 | **完成（13/13）**，验收 PASS 18 / FAIL 0 / NOT RUN 1，结论 READY FOR PERSONAL USE，报告见 `docs/architecture/phase1-acceptance-report.md` |
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成（9/9）**：T25–T33 全部交付；T31/T32 已独立验证；D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围），报告见 `docs/architecture/phase2-acceptance-report.md` |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | **完成**，I 节 13/13 PASS，报告见 `phase2.1-analytics-acceptance-report.md` |
-| Phase 3 | PWA 离线、导入导出、备份恢复 | **完成（6/6）**：T34–T39 全部交付；F 节 11/11 PASS，H 节 9 PASS / 1 N/A / 1 NOT RUN，结论 READY FOR PERSONAL USE，报告见 `phase3-acceptance-report.md` |
+| Phase 3 | PWA 离线、导入导出、备份恢复 | **完成（6/6）+ 发布收尾**：T34–T39 全部交付；F 节 11/11 PASS，H 节 10 PASS / 1 N/A / 0 NOT RUN，结论 READY FOR PERSONAL USE；依赖审计 0 漏洞、首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；报告见 `phase3-acceptance-report.md`、`phase3-release-closure-report.md` |
 | Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
 
 ### Phase 1 任务台账
@@ -153,6 +155,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | T37 | 数据导入：预览校验、空库守卫 409、单事务按依赖顺序写入、`DATA_IMPORTED` 审计；设置页导入卡片 | 完成 | `a8e185a` |
 | T38 | 备份恢复：`pnpm backup` / `pnpm restore`、VACUUM INTO、manifest + SHA-256、可选 AES-256-GCM、安全备份与五重校验；演练报告 | 完成 | `a072448` |
 | T39 | 收尾：K2 / K3 补测、360/390/430px 移动验收、`/sw.js` 鉴权修复、42px 链接修复、文档与验收报告 | 完成 | `375c7d1` |
+| 发布收尾 | 依赖审计（1 High 修复）、文档一致性、六道门禁复跑、首次使用验收 11/12、临时库恢复演练、三份报告 | 完成（**本地未推送**） | `__CLOSURE_COMMIT__` |
 
 > **T31 / T32 验证缺口已关闭（2026-12-06，`77229b2`）**：两项独立验证最初以一次性验证件执行、全部通过，随后转成长期回归
 > `tests/integration/review-qa-verify.test.ts`（14 例）与 `tests/e2e/review-ui.spec.ts`（6 例）。结论与逐条断言见
@@ -316,6 +319,8 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **备份用 `VACUUM INTO`**，不要直接 `cp` 正在写入的 `.db`；manifest 记录 SHA-256 与行数；加密用 Node `crypto`（scrypt + AES-256-GCM），不新增依赖。
 - **恢复是破坏性操作**：必须 `--yes`、先停服务、五重校验（manifest / SHA-256 / integrity_check / 迁移表 / 行数）、默认安全备份、uploads 轮换。`BEGIN IMMEDIATE` 只能发现正在写入的连接，**不能替代停服**。
 - **移动验收**：`phase3-mobile.spec.ts` 用 `scrollWidth <= clientWidth + 1` 判横向溢出，并要求 `<main>` 内可见 `button` / `a[href]` 宽高 ≥43.5px；T39 因此修了 `/capture`「收件箱」链接的 42px 宽。
+- **依赖审计经 peer 路径把 Prisma CLI 算进生产依赖**：`pnpm audit --prod` 的 `effect@3.20.0` 路径是 `@prisma/client → prisma(peer) → @prisma/config`；`@prisma/config` 精确锁定 `effect` 3.20.0，只能靠 `pnpm.overrides` 定向到 3.22.1（已修复版本）。升级 Prisma 时先看其自带 `effect` 是否 ≥3.22.1，再删 override。审计报告：`phase3-security-audit-report.md`。
+- **发布收尾的提交未推送**：本次（2026-12-07）按任务要求只提交本地；下次推送前先确认 `git log origin/master..master` 的内容。
 
 ## 7. 不可违背的工程约定
 
@@ -334,6 +339,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 导航诚实性：未实现的路由 `href` 必须是 `null`，渲染成 `aria-disabled`，**绝不给会 404 的链接** | `src/components/layout/nav-items.tsx` |
 | 空态统一用 `EmptyState`，筛选条优先用 `FilterBar`，列表优先用 `DataTable` | `src/components/ui/` |
 | **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T39 无变更 | 见 §9 说明 |
+| 依赖审计保持 `pnpm audit --prod` 为 0 漏洞；修复优先定向 `pnpm.overrides`（单一传递依赖），不做大范围升级；移除 override 前先确认上游已带修复版本 | `package.json` → `pnpm.overrides` |
 | PWA 静态资源（`/manifest.webmanifest`、`/sw.js`、`/offline.html`、`/icons/*`）必须列入 proxy 公开路径，否则未登录时 SW 注册静默失败 | `src/proxy.ts` |
 | 导出的 JSON 不得包含 `passwordHash` / Session / AuthThrottle / AuditEvent / ActivityEvent / `suggestionJson` | `src/server/services/export-service.ts` |
 | 备份 / 恢复脚本**不 import** `src/lib/env.ts`（含 `server-only`），直接读环境变量；恢复必须先停服务 | `scripts/backup.ts` / `scripts/restore.ts` |
@@ -414,6 +420,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **`BACKUP_PASSPHRASE` 不写进备份目录**：加密后明文 `.db` 会被删除；口令丢失没有找回机制。演练错误口令时确认目标库未被创建 / 覆盖。
 - **`pnpm backup` 输出目录必须不存在**：`VACUUM INTO` 不覆盖已有文件；脚本用时间戳目录，重名时自行加后缀，不要手工指向已有目录。
 - **移动 E2E 的用例数会骗人**：`phase3-mobile.spec.ts` 源码只有 1 个 `test(`，运行时按 3 个宽度展开；按文件 grep 统计会少 2。以 Playwright 输出为准。
+- **审计 High 可能来自“构建 / 迁移期”依赖**：`effect` 的 ReDoS 在 `@prisma/config`，运行中的 Next 服务并不加载它；但 `pnpm audit --prod` 仍会报 High。修复用定向 override，不要为了它升级 `next` 或大改 lockfile。
 
 ---
 
@@ -427,7 +434,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T39 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`；Phase 2（T25–T33）零 migration；**Phase 3（T34–T39：PWA / 离线 / 导入导出 / 备份恢复）同样零 migration、零新增依赖**——离线队列在 IndexedDB、导入导出走既有 14 张业务表、备份用 `VACUUM INTO`。`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过 |
+| 之后 | **T13–T39 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`；Phase 2（T25–T33）零 migration；**Phase 3（T34–T39：PWA / 离线 / 导入导出 / 备份恢复）同样零 migration、无新增直接依赖**（2026-12-07 发布收尾仅对传递依赖 `effect` 做定向 override）——离线队列在 IndexedDB、导入导出走既有 14 张业务表、备份用 `VACUUM INTO`。`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过 |
 
 **后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 / 2 / 3 结束时的库结构都是 `init` + 这一条 additive migration。Phase 4 若要存 AI 建议，`QuickCapture.suggestionJson` 已在 `init` 中存在，也不需要新 migration。
 
@@ -444,7 +451,7 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
 4. 读 **当前阶段文档**：Phase 0–3 都已收尾，权威材料是 `docs/architecture/` 下的 `phase0/1/2/2.1/3` 验收报告 + 各自的设计图。**Phase 4（受控 AI）尚无施工图**——开工前先按 phase0–3 的体例写 `phase4-design.md` 并拍板范围，不要直接写代码
 5. T31 / T32 的验证缺口已于 2026-12-06 关闭（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例）；Phase 2 的 K1（E3）与 K2/K3 已分别由 Phase 2.1 与 T39 关闭，不必再补
-6. Phase 3 收尾后，v0.1 的非 AI 可用版已可冻结；若要继续，Phase 4 的前置是 AI Provider 选型、Key 管理与脱敏策略，先立图再动手
+6. Phase 3 收尾后，v0.1 的非 AI 可用版已可冻结；发布收尾（2026-12-07）已完成依赖审计（0 漏洞）与首次使用验收（11/12），**对外发布前只剩真机 PWA 人工验收**；若要继续，Phase 4 的前置是 AI Provider 选型、Key 管理与脱敏策略，先立图再动手
 7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账；涉及 PWA / 离线 / 备份的改动，额外跑一次 Phase 3 验收报告 §6 的 production 检查
 
 **验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。验收报告里每个 PASS 都必须有可复现证据。
@@ -464,7 +471,10 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | `docs/architecture/phase1-acceptance-report.md` | Phase 1 验收结论（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制） |
 | `docs/architecture/phase2-acceptance-report.md` | Phase 2 验收结论（D 节 8/8 PASS；E3 已由 Phase 2.1 关闭） |
 | `docs/architecture/phase2.1-analytics-acceptance-report.md` | Phase 2.1 验收结论（I 节 13/13 PASS；E3 关闭证据） |
-| `docs/architecture/phase3-acceptance-report.md` | **Phase 3 验收结论**（F 节 11/11 PASS；H 节 9 PASS / 1 N/A / 1 NOT RUN；production PWA 实测；已知限制） |
+| `docs/architecture/phase3-acceptance-report.md` | **Phase 3 验收结论**（F 节 11/11 PASS；H 节 10 PASS / 1 N/A / 0 NOT RUN；production PWA 实测；已知限制） |
+| `docs/architecture/phase3-security-audit-report.md` | **Phase 3 依赖安全审计**（修复前 1 High / 修复后 0；override 与验证；未升级项） |
+| `docs/architecture/phase3-release-closure-report.md` | **Phase 3 发布收尾**（安全 / 文档 / 首次使用 / 门禁 / 修改清单 / Phase 4 建议；本地未推送） |
+| `docs/architecture/phase3-first-use-readiness.md` | **首次使用验收检查单**（11/12 PASS；真机 PWA MANUAL NOT RUN；复现命令） |
 | `docs/architecture/phase3-backup-restore-drill.md` | 备份 / 恢复演练（临时库明文与加密往返、错误口令、已知限制） |
 | `docs/product/01_Personal_OS_v0.1_PRD.md` | 产品需求 |
 | `docs/product/02_Personal_OS_v0.1_Technical_Architecture.md` | 技术架构（最终选型依据） |

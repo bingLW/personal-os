@@ -486,6 +486,8 @@ Personal OS 只管理学习项目的宏观目标、时间和结果摘要。
 PWA 安装、离线快速记录、幂等同步、导入导出、备份恢复、移动端体验验收。
 
 > 已交付（2026-12-06）：manifest / Service Worker / 离线页；IndexedDB 离线队列与冲突可见的幂等同步；JSON 全量导出与空库导入（预览 + 单事务）；CSV / Markdown 导出；`pnpm backup` / `pnpm restore`（VACUUM INTO + manifest + SHA-256 + 可选 AES-256-GCM）；360/390/430px 移动验收。零 schema 变更、零新增依赖。证据见 `docs/architecture/phase3-acceptance-report.md`。
+>
+> 发布收尾（2026-12-07）：`pnpm audit --prod` 0 漏洞（1 个 High `effect` 已定向 override 修复）；首次使用验收 11/12 通过，真机 PWA 安装与真机断网为 MANUAL NOT RUN。证据见 `docs/architecture/phase3-release-closure-report.md`。
 
 ### Phase 4：受控 AI
 

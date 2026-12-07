@@ -2,8 +2,8 @@
 
 > 结论时间：2026-12-06
 > 依据：`docs/architecture/phase3-design.md`、PRD §9 / §10、验收清单 F / H 节
-> 代码基线：**`375c7d1`**（T39 收尾提交；本报告与 HANDOFF 的文档同步提交不改变代码）
-> 结论：**READY FOR PERSONAL USE（Phase 3 范围）**。唯一外部流程项：依赖安全扫描未运行（本阶段零新增依赖）。
+> 代码基线：**`dfa4e41`**（Phase 3 验收基线）。2026-12-07 发布收尾在其之上只改依赖 override 与文档，未改业务代码
+> 结论：**READY FOR PERSONAL USE（Phase 3 范围）**。依赖安全扫描已于 2026-12-07 执行并修复（`phase3-security-audit-report.md`）；H11 由 NOT RUN 更新为 PASS。发布收尾见 `phase3-release-closure-report.md`。
 
 ---
 
@@ -17,7 +17,7 @@
 | 数据导入 | **PASS** | 预览不写库、空库守卫 409、单事务回滚、逐表计数一致 |
 | 备份 / 恢复 | **PASS** | `VACUUM INTO` 快照、manifest + SHA-256、可选 AES-256-GCM、恢复五重校验与安全备份 |
 | 移动端验收 | **PASS** | 360 / 390 / 430px 三个页面无横向溢出，可见按钮 / 链接命中区 ≥44px |
-| Schema / 依赖 | **PASS（零变更）** | 仍为 `init` + `riskScoreOverride` 两条迁移；零新增依赖 |
+| Schema / 依赖 | **PASS（Schema 零变更）** | 仍为 `init` + `riskScoreOverride` 两条迁移；零新增直接依赖；发布收尾仅对传递依赖 `effect` 做定向 override（修复 1 High），见 `phase3-security-audit-report.md` |
 
 ---
 
@@ -53,7 +53,7 @@
 | H8 | 密码哈希安全；Cookie 属性正确 | **PASS（沿用 Phase 0 验证）** | Argon2、`HttpOnly` / `SameSite=Lax` / 生产 `Secure`；本阶段未改动认证代码 |
 | H9 | 日志不含 Secret / API Key / 密码 | **PASS（沿用 Phase 0 验证）** | 日志脱敏名单未改动；本阶段新增日志只含计数与路径类别 |
 | H10 | 上传文件大小、类型和路径均受限制 | **N/A** | v0.1 没有上传入口；`STORAGE_DIR` 仅由备份 / 恢复脚本复制既有文件 |
-| H11 | 依赖扫描无未处置 Critical/High 问题 | **NOT RUN** | 未运行在线依赖审计；本阶段**零新增依赖**，package.json 依赖集合与 Phase 2.1 相同 |
+| H11 | 依赖扫描无未处置 Critical/High 问题 | **PASS** | 2026-12-07 `pnpm audit --prod`：修复前 1 High（`effect@3.20.0` ReDoS，经 `prisma → @prisma/config` 引入），定向 override 至 3.22.1 后 0 漏洞（退出码 0）；全部门禁复跑通过，见 `phase3-security-audit-report.md` |
 
 ---
 
@@ -69,7 +69,7 @@
 
 ---
 
-## 5. 质量门禁（2026-12-06 实跑）
+## 5. 质量门禁（2026-12-06 首测；2026-12-07 发布收尾复测，计数一致）
 
 | 门禁 | 结果 |
 |---|---|
@@ -130,7 +130,7 @@
 5. **备份口令丢失不可恢复**：`BACKUP_PASSPHRASE` 不写入备份目录；加密备份没有口令等于数据不可用。
 6. **恢复必须先停服务**：`BEGIN IMMEDIATE` 只能发现正在写入的连接，无法发现空闲的活连接。
 7. **本机备份脚本不直接操作 Docker 命名卷**：容器部署按 README §7.3 停机 tar。
-8. **依赖安全扫描未运行**：本阶段零新增依赖，依赖集合与 Phase 2.1 相同；正式发布流程仍应补一次 `pnpm audit` 或等价扫描。
+8. ~~依赖安全扫描未运行~~ **已关闭（2026-12-07）**：`pnpm audit --prod` 发现 1 High（`effect@3.20.0`），通过 `pnpm.overrides` 定向升级到 3.22.1，复查 0 漏洞；`next 16.4.6 → 16.5.0` 无安全公告，本次不升级。详见 `phase3-security-audit-report.md`。
 9. **未做真机手动安装**：安装条件由 Chrome CDP 验证（`installabilityErrors: []`），但未在 iOS / Android 真机上点击「添加到主屏幕」。
 
 ---
@@ -150,4 +150,5 @@
 
 - Phase 4 受控 AI（验收清单 G 节）整体未开始。
 - 真机安装与真机离线网络切换（iOS Safari / Android Chrome）未执行；浏览器自动化已覆盖断网、同步、冲突与安装条件。
-- 依赖安全扫描（H11）未运行，见 §7 第 8 条。
+- 依赖安全扫描（H11）已于 2026-12-07 关闭（1 High 已定向修复，复查 0 漏洞），见 §7 第 8 条。
+- 真机 PWA 安装与真机断网同步仍未执行（MANUAL NOT RUN），见 `phase3-first-use-readiness.md` 第 12 项。

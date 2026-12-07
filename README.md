@@ -3,7 +3,7 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 3 — 移动与数据韧性**（Phase 0 / 1 / 2 / 2.1 已交付；本阶段交付 PWA 外壳、离线快速记录、JSON / CSV / Markdown 导出、JSON 导入、备份恢复）
+- 当前阶段：**Phase 3 — 移动与数据韧性，已完成**（Phase 0 / 1 / 2 / 2.1 已交付；本阶段交付 PWA 外壳、离线快速记录、JSON / CSV / Markdown 导出、JSON 导入、备份恢复。2026-12-07 发布收尾：依赖审计 0 漏洞、首次使用验收 11/12 通过，见 `docs/architecture/phase3-release-closure-report.md`；未打版本 tag、未对外部署）
 - 已实现：今日总览、快速记录与收件箱、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘、时间线、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
 - 产品与架构文档见 `docs/product/`、`docs/architecture/`
 
@@ -165,10 +165,11 @@ Service Worker 只在 `NODE_ENV=production` 注册，`pnpm dev` 下只有 manife
 | `pnpm test` | 单元测试（266 例，25 个文件，纯函数） |
 | `pnpm test:integration` | 集成测试（283 例，23 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
+| `pnpm audit --prod` | 生产依赖审计（2026-12-07：0 漏洞；1 个 High 已定向修复，见 `docs/architecture/phase3-security-audit-report.md`） |
 | `pnpm verify` | 上述五项串行执行，**提交前必须全绿** |
 | `pnpm test:e2e` | Playwright 端到端（58 例，需系统 Chrome；自带临时库与 dev server） |
 
-以上测试数量为 2026-12-06 实测值（Phase 3 收尾，`HEAD` 以 `git log -1` 为准）。
+以上测试数量为 2026-12-07 复测值（Phase 3 发布收尾，`HEAD` 以 `git log -1` 为准）。
 
 `pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
@@ -416,7 +417,7 @@ tests/              # unit / integration / e2e
 | Phase 1 | 工作闭环（项目 / 任务 / 里程碑 / RAID / 工作日志 / 快速记录 / 今日总览） | ✅ 已交付 |
 | Phase 2 | 健身、学习、跨领域时间线、日/周复盘 | ✅ 已交付 |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | ✅ 已交付 |
-| Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付 |
+| Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付（发布收尾完成；未打 tag） |
 | Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ⏳ 未开始 |
 
 ## 11. 版本升级策略

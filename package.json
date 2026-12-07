@@ -60,5 +60,10 @@
     "vite": "8.4.0",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "effect@<=3.22.0": "3.22.1"
+    }
   }
 }
