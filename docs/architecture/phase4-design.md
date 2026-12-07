@@ -1,6 +1,6 @@
 # Phase 4 施工图 — 受控 AI
 
-> 状态：v1.0（开工基线，2026-12-07）
+> 状态：v1.0（**已交付**，2026-12-07；提交 `b96de04` → `629d639` → `0fe1321` → `6c88eb1` → `22b6414` → `e364c5f` → `16b4d51`）
 > 依据：PRD §5.8 AI 辅助、§6 原则 2/3、§9 Phase 4；验收清单 G（9 条）；HANDOFF §10 第 4 步。
 > 前置：Phase 0–3 已完成；Phase 3 发布收尾已完成（本地未推送）。
 > 硬前提：**不新增 Prisma 表 / 列 / migration；不新增运行时依赖**。AI 是可选增强，未启用时 Phase 0–3 全部功能不受影响。
@@ -324,7 +324,7 @@ const riskResponseSchema = z.object({ risks: z.array(riskSuggestionSchema).max(5
 - `ai-provider`：请求体、429（retry-after）、401、5xx、超时、空 content、非法 JSON、超大响应、错误信息不含 Key。
 - `ai-masking`：邮箱 / 手机 / 身份证 / 银行卡 / IPv4 / token 键值 / URL userinfo；不误伤普通中文；掩码计数。
 - `ai-schemas`：四类输出 schema 拒绝多余字段、越界值；`factRefs` 子集校验；复盘长度上限。
-- `ai-context`：同一输入 hash 稳定；字段白名单（不含 email/session/audit/aiDraft/finalText）；截断与候选上限。
+- `ai-context`：同一输入 hash 稳定；字段白名单（不含 email/session/audit/aiDraft/finalText）；截断与候选上限。**交付说明**：上下文构建依赖服务端 DB，未单列单测文件；hash 稳定性、脱敏与排除项由 `ai-service` 集成用例覆盖。
 
 ### 7.2 集成（`tests/integration/ai-service.test.ts`，Fake Provider + 临时库）
 
@@ -335,7 +335,7 @@ const riskResponseSchema = z.object({ risks: z.array(riskSuggestionSchema).max(5
 - 审计：三动作各一条，`afterJson` 不含正文与 Key。
 - 关闭态：只有 `AI_ENABLED=false` 时，capture / review 基础流程测试保持原状（既有 283 集成用例不回归）。
 
-### 7.3 E2E（`tests/e2e/ai-disabled.spec.ts`）
+### 7.3 E2E（`tests/e2e/phase4-ai-disabled.spec.ts`）
 
 - 默认环境 `AI_ENABLED=false`：设置页显示「AI 未启用」；收件箱无「AI 建议」按钮；日复盘页无 AI 面板；首页无风险卡；既有快速记录与复盘保存流程正常。
 - 真实 Provider 流程：**MANUAL NOT RUN**（无 Key），报告中如实记录。
@@ -358,6 +358,8 @@ const riskResponseSchema = z.object({ risks: z.array(riskSuggestionSchema).max(5
 | T45 | 文档、验收清单 G、HANDOFF、门禁与报告 | docs / README / CHANGELOG | G1–G9 如实标记；全量门禁 |
 
 提交格式：`feat(T4x): 中文摘要`；每任务跑针对性测试；最终全量门禁。按当前指示**不推送 master**，除非收到新指令。
+
+交付记录（2026-12-07）：六道门禁全绿（单测 300 / 集成 293 / E2E 59）；G1–G9 全部 PASS、B6 关闭；真实 Provider 联通 **MANUAL NOT RUN**；零 schema 变更、零新增依赖；提交未推送。逐条证据见 `phase4-acceptance-report.md`。
 
 ---
 

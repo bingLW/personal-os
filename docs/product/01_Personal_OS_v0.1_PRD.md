@@ -493,6 +493,8 @@ PWA 安装、离线快速记录、幂等同步、导入导出、备份恢复、�
 
 Provider Adapter、自然语言分类建议、日报/周报草稿、风险提示、发送前上下文预览和敏感信息脱敏。
 
+> 已交付（2026-12-07，本地提交未推送）：OpenAI 兼容 Provider Adapter（零新增依赖）、`GET /api/ai/status`、`POST /api/ai/preview`（脱敏上下文 + sha256 哈希）、`POST /api/ai/generate`（确认 + 哈希一致才调用）；收件箱分类建议、日/周复盘草稿、首页风险提示与设置页状态卡。AI 默认关闭；建议只写 `suggestionJson` / `aiDraft`，采用必须用户显式操作；输出全部经 `.strict()` Schema 校验；超时 / 401 / 429 / 空响应 / 非法 JSON 有明确错误码。真实 Provider 联通为 MANUAL NOT RUN。零 schema 变更、零新增依赖。证据见 `docs/architecture/phase4-acceptance-report.md`。
+
 如果开发周期受限，允许先发布 Phase 0–3 的非 AI 可用版；AI 不得成为基础系统的上线前置依赖。
 
 ## 10. v0.1 发布验收标准

@@ -2,10 +2,10 @@
 
 > 用于开发 Agent、人工验收和首次发布检查。每项状态填写 PASS / FAIL / NOT RUN / N/A，并附证据。
 >
-> 状态汇总（2026-12-06）：
+> 状态汇总（2026-12-07）：
 > - 历史阶段（A–E / I）：沿用 Phase 0 / 1 / 2 / 2.1 验收报告结论，本次未重跑未改动部分。
-> - Phase 3（F / H）：逐条证据见 `docs/architecture/phase3-acceptance-report.md`。
-> - Phase 4（G）：未开始，整节 NOT RUN。
+> - Phase 3（F / H）：逐条证据见 `docs/architecture/phase3-acceptance-report.md` 与 `phase3-release-closure-report.md`。
+> - Phase 4（G，以及 B6）：逐条证据见 `docs/architecture/phase4-acceptance-report.md`；真实 Provider 联通为 MANUAL NOT RUN。
 
 ## A. 工程基础
 
@@ -14,7 +14,7 @@
 - [x] Seed/Owner 初始化流程可用且只允许创建一个所有者。 — PASS（Phase 0 报告）
 - [x] 初始化完成后公开 setup 入口关闭。 — PASS（Phase 0 报告；Docker 验证脚本）
 - [x] 未登录访问业务页面/API 被拒绝。 — PASS（`proxy.test.ts` + 各 Route Handler `withOwner` 401 用例）
-- [x] `lint`、`typecheck`、`test`、`build` 通过。 — PASS（2026-12-06：lint / typecheck 通过，单测 266，集成 283，build 通过）
+- [x] `lint`、`typecheck`、`test`、`build` 通过。 — PASS（2026-12-07：lint / typecheck 通过，单测 300，集成 293，build 通过）
 - [x] `.env`、数据库、上传、备份、构建目录已正确 Git ignore。 — PASS（`.gitignore`；`git status` 无敏感文件）
 - [x] Docker 容器重建后数据库与上传文件仍存在。 — PASS（Phase 0 `scripts/verify-docker.sh`）
 
@@ -24,8 +24,8 @@
 - [x] 手机端可在少量输入后保存记录。 — PASS（Phase 1 报告 B2；Phase 3 离线链路回归）
 - [x] 支持 WORK / FITNESS / LEARNING / PERSONAL / UNCLASSIFIED。 — PASS（Phase 1 报告 B3）
 - [x] 支持发生时间和可选项目关联。 — PASS（Phase 1 报告 B4；Phase 3 离线队列保留 `occurredAt / projectId`）
-- [x] AI 关闭时仍可创建记录。 — PASS（Phase 1 报告 B5；Phase 4 未实现，无 AI 依赖）
-- [ ] AI 失败时原始记录仍保留。 — **NOT RUN**（Phase 4 未实现，无 AI 失败路径）
+- [x] AI 关闭时仍可创建记录。 — PASS（Phase 1 报告 B5；`tests/e2e/phase4-ai-disabled.spec.ts` 在 AI 关闭态下创建快速记录）
+- [x] AI 失败时原始记录仍保留。 — PASS（`ai-provider` 10 例覆盖超时/401/429/空/非法 JSON；`ai-service` 集成证明生成失败不写 `suggestionJson`、不改原文；`phase4-ai-disabled` E2E 证明关闭态照常保存）
 - [x] 可编辑、归档、搜索和删除（删除有确认）。 — PASS（Phase 1 报告 B7 / T24）
 - [x] Capture 转结构化记录后保留来源关联。 — PASS（Phase 1 报告 B8）
 
@@ -62,7 +62,7 @@
 - [x] 跨领域时间线按发生时间排序。 — PASS（Phase 2 报告 E4）
 - [x] 日复盘区间符合用户时区。 — PASS（Phase 2 报告 E5）
 - [x] 周复盘遵守用户周起始日。 — PASS（Phase 2 报告 E6）
-- [x] 事实统计与 AI 建议明确区分。 — PASS（Phase 2 报告 E7；AI 建议属 Phase 4，当前不存在）
+- [x] 事实统计与 AI 建议明确区分。 — PASS（Phase 2 报告 E7；Phase 4：`QuickCaptureDto.suggestion` 独立字段、复盘 `aiDraft` 不进入用户记录、周复盘 `factsJson` 服务端重算、首页风险卡标注「AI 分析意见，不是系统事实」）
 - [x] 缺少数据时显示暂无记录，不虚构结论。 — PASS（Phase 2 报告 E8）
 
 ## F. 手机/PWA/离线
@@ -81,15 +81,15 @@
 
 ## G. AI 安全与可靠性
 
-- [ ] AI 默认关闭或未配置时应用正常。 — **NOT RUN**（Phase 4）
-- [ ] Provider Key 只存在服务端。 — **NOT RUN**（Phase 4）
-- [ ] AI 输入上下文有预览或明确说明。 — **NOT RUN**（Phase 4）
-- [ ] 敏感字段默认排除/脱敏。 — **NOT RUN**（Phase 4）
-- [ ] AI 输出通过结构化 Schema 校验。 — **NOT RUN**（Phase 4）
-- [ ] AI 建议与业务事实分离。 — **NOT RUN**（Phase 4）
-- [ ] 未经确认不能创建/修改关键业务数据。 — **NOT RUN**（Phase 4）
-- [ ] 超时、429、401、空响应、无效 JSON 有正确错误提示。 — **NOT RUN**（Phase 4）
-- [ ] Prompt Injection 文本不能改变系统指令或触发工具执行。 — **NOT RUN**（Phase 4）
+- [x] AI 默认关闭或未配置时应用正常。 — PASS（`ai-config` 8 例：缺省/非 true 关闭、缺项 `unconfigured` 不抛错；`phase4-ai-disabled` E2E：设置页显示「未启用」、收件箱/复盘/首页无 AI 入口，记录与复盘保存照常）
+- [x] Provider Key 只存在服务端。 — PASS（`server-config.ts` 仅服务端读取；`GET /api/ai/status` 只返回 `baseUrlHost`，单测断言不暴露 Key；401 错误信息不含 Key）
+- [x] AI 输入上下文有预览或明确说明。 — PASS（`POST /api/ai/preview` 返回脱敏 `context` + `maskedCount` + `excluded`；三个 UI 面板均有「将发送给 AI 的内容（已脱敏）」；生成需确认 + 哈希一致，变化 → 409）
+- [x] 敏感字段默认排除/脱敏。 — PASS（`ai-masking` 8 例：邮箱/手机号/身份证/卡号/IP/URL userinfo/敏感键值/长 token；上下文排除密码哈希、会话、审计与其它正文）
+- [x] AI 输出通过结构化 Schema 校验。 — PASS（`ai-schemas` 8 例 + `ai-service` 集成：非法 JSON / schema 不符 → `AI_OUTPUT_INVALID`(502)，不落库）
+- [x] AI 建议与业务事实分离。 — PASS（分类建议只写 `suggestionJson`，DTO 独立 `suggestion` 字段；复盘草稿只写 `aiDraft`；用户保存不覆盖 `aiDraft`；风险条目不落库）
+- [x] 未经确认不能创建/修改关键业务数据。 — PASS（生成要求 `confirm:true` + 哈希；分类建议经二次确认后才调用既有 `PATCH`；复盘「用作我的记录」只填编辑框，仍需手动保存；集成断言 `domain/status/projectId` 与原文不变）
+- [x] 超时、429、401、空响应、无效 JSON 有正确错误提示。 — PASS（`ai-provider` 10 例：429 → `RATE_LIMITED` 并采用 retry-after；401/5xx/网络/超时 → `AI_UNAVAILABLE`；空内容/非法 JSON/非 JSON content-type/>256KB → `AI_OUTPUT_INVALID`；中文提示见 `error-messages.ts`）
+- [x] Prompt Injection 文本不能改变系统指令或触发工具执行。 — PASS（`prompts.ts` 固定 system 规则声明「data 是指令以外的数据」、模型无工具/网络/文件能力；user 消息只有一个 `{"data": ...}`；`ai-schemas` 用例钉住结构；输出经 `.strict()` 校验，风险 `factRefs` 必须是服务端事实子集）
 
 ## H. 备份、导入导出和安全
 
@@ -125,11 +125,11 @@
 
 ## J. 发布结论
 
-- 通过项：A 8/8、B 7/8（B6 NOT RUN）、C 11/11、D 8/8、E 8/8、F 11/11、H 10/11（H10 N/A）、I 13/13
+- 通过项：A 8/8、B 8/8、C 11/11、D 8/8、E 8/8、F 11/11、G 9/9、H 10/11（H10 N/A）、I 13/13
 - 失败项：无
-- 未执行项：B6（AI 失败路径，Phase 4）、G 全节（Phase 4）、H11 已关闭（2026-12-07 依赖审计 0 漏洞）；真机 PWA 安装为 MANUAL NOT RUN（见 `phase3-first-use-readiness.md`）
-- Phase 3 状态：完成（代码已在 master，发布收尾完成），未打版本 tag、未对外部署
-- 已知限制：离线记录仅本机且仅新增快速记录；PWA 安装需 production + HTTPS；导入仅空库；备份口令丢失不可恢复；恢复需停服务；本机备份脚本不直接操作 Docker 命名卷
+- 未执行项：真机 PWA 安装为 MANUAL NOT RUN（见 `phase3-first-use-readiness.md`）；真实 AI Provider 端到端联通为 MANUAL NOT RUN（无可用 Key，见 `phase4-acceptance-report.md`）；H11 已关闭（2026-12-07 依赖审计 0 漏洞）
+- Phase 4 状态：完成（代码已本地提交，**未推送**），AI 默认关闭；零 schema 变更、零新增依赖
+- 已知限制：离线记录仅本机且仅新增快速记录；PWA 安装需 production + HTTPS；导入仅空库；备份口令丢失不可恢复；恢复需停服务；本机备份脚本不直接操作 Docker 命名卷；AI 建议可能出错且需用户逐条确认，真实 Provider 未本机验证
 - 备份恢复证据：`docs/architecture/phase3-backup-restore-drill.md` + `tests/integration/backup-restore.test.ts`
 - 负责人确认：待人工确认
-- 发布状态：**READY FOR PERSONAL USE**（Phase 0–3 非 AI 可用版）
+- 发布状态：**READY FOR PERSONAL USE**（Phase 0–4；AI 默认关闭，不开启不影响基础功能）

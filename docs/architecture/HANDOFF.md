@@ -2,16 +2,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-07** (UTC+8，Phase 3 发布收尾) |
+| 生成时间 | 2026-12-02 20:32 (UTC+8)；最近更新 **2026-12-07** (UTC+8，Phase 4 受控 AI) |
 | 仓库 | `/Users/bing/personal-os`，远端 `git@github.com:bingLW/personal-os.git` |
-| 分支 | `master`。Phase 3 提交链：`0f1b00f`(施工图) → `15fdd67`(T34) → `ffadad0`(T35) → `0650713`(T36) → `a8e185a`(T37) → `a072448`(T38) → `375c7d1`(T39) → `dfa4e41`(验收基线文档) → **`ca4019c`(发布收尾)**。**本次收尾提交未推送 `origin/master`**（按 2026-12-07 任务要求） |
-| HEAD（代码） | **`ca4019c`** — `chore: Phase 3 发布收尾（依赖审计修复与首次使用验收）`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
-| 提交总数 | **109**（写本文档时；文档同步提交会继续 +1，以 `git rev-list --count HEAD` 为准） |
-| 工作区状态 | 发布收尾提交后干净（HANDOFF 同步提交除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
-| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 6/6（T34–T39）+ 发布收尾完成**：验收 F 节 11/11 PASS、H 节 10 PASS / 1 N/A / 0 NOT RUN（依赖审计 0 漏洞），结论 READY FOR PERSONAL USE；首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；Phase 4（受控 AI）未开始 |
+| 分支 | `master`。Phase 4 提交链：`b96de04`(施工图) → `629d639`(T40) → `0fe1321`(T41) → `6c88eb1`(T42) → `22b6414`(T43) → `e364c5f`(T44) → `16b4d51`(审计契约) → `1a1d6be`(E2E 改名) → 本文档同步提交。**Phase 3 与 Phase 4 的提交均未推送 `origin/master`**（按 2026-12-07 任务要求） |
+| HEAD（代码） | **`1a1d6be`** — `fix(T44): AI 关闭态 E2E 改名以保持 auth 首跑空库`。**以 `git log -1` 为准**，本文档数字随每次任务更新 |
+| 提交总数 | Phase 4 开工前为 **110**；T40–T44 七个提交 + E2E 改名 + 本文档同步后约 **119**。以 `git rev-list --count HEAD` 为准 |
+| 工作区状态 | Handoff 同步提交后干净（`next-env.d.ts` 除外）。`next-env.d.ts` 若被 dev 改写，用 `git restore` 还原，不纳入提交 |
+| 整体进度 | **Phase 0–2.1 完成；Phase 3 完成 + 发布收尾；Phase 4 完成（T40–T45）**：AI 默认关闭，Provider Adapter / 脱敏预览 / 分类建议 / 复盘草稿 / 风险提示 / 状态卡全部落地；G 节 9/9 PASS、B6 关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；代码未推送 |
 
 > 本文档的用途：让**全新的开发者 / 新的 AI 会话 / 其它客户端**在不读历史对话的前提下，准确知道"做到哪了、下一步做什么、有哪些坑不能踩"。
-> 权威施工图按阶段分：**Phase 3 已收尾（`phase3-design.md`，T34–T39 全部完成）**，**Phase 4 尚无施工图**——下阶段开工前先按 §10 第 4 步立图；历史阶段用 `phase0-design.md` / `phase1-design.md` / `phase2-design.md` / `phase2.1-analytics-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
+> 权威施工图按阶段分：**Phase 4 已交付（`phase4-design.md`，T40–T45 全部完成）**；历史阶段用 `phase0-design.md` / `phase1-design.md` / `phase2-design.md` / `phase2.1-analytics-design.md` / `phase3-design.md`。本文档只做**状态索引与风险提示**，规范细节一律以施工图为准；两者冲突时以施工图为准，并回来修正本文档。
 
 ---
 
@@ -21,7 +21,7 @@ Personal OS 是一个**个人单用户**的工作与生活管理 Web/PWA：
 
 - 桌面端：软件项目交付管理（Project / Task / Milestone / RAID / WorkLog）
 - 手机端：低摩擦快速记录（QuickCapture）+ 收件箱
-- 后续阶段：Phase 4 受控 AI（Phase 0–3 已交付：工作 / 健身 / 学习 / 复盘 / 分析 / PWA 离线 / 导入导出 / 备份恢复）
+- 后续阶段：Phase 4 受控 AI 已交付（Phase 0–3：工作 / 健身 / 学习 / 复盘 / 分析 / PWA 离线 / 导入导出 / 备份恢复；AI 默认关闭）
 
 它与另一个产品 **IELTS Learning OS 完全独立**（独立仓库、独立数据库、独立 Secret、独立部署），v0.1 不做任何数据共享。**不要**为了让代码"复用"去耦合两个项目。
 
@@ -69,23 +69,24 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 
 ## 4. 当前质量基线
 
-最近一次实测（**Phase 3 发布收尾**，2026-12-07，六道门禁全跑 + 依赖审计）：
+最近一次实测（**Phase 4 受控 AI**，2026-12-07，六道门禁全跑）：
 
 | 项 | 结果 |
 |---|---|
-| `pnpm test`（单测） | **266 passed**，**25 个文件** |
-| `pnpm test:integration` | **283 passed**，**23 个文件** |
+| `pnpm test`（单测） | **300 passed**，**29 个文件** |
+| `pnpm test:integration` | **293 passed**，**24 个文件** |
 | `pnpm lint` | 通过，无告警输出 |
 | `pnpm typecheck` | 通过，无错误 |
-| `pnpm build` | 通过。页面路由含 `/analytics`、`/fitness`、`/learning`、`/review/*`、`/timeline`；API 含 **`GET /api/export`**、**`POST /api/import/preview`**、**`POST /api/import`**；standalone 产物含 manifest / `sw.js` / 图标 |
-| `pnpm test:e2e` | **58 passed**（13 个 spec 文件）：`auth` 8 + `offline-capture` 2 + `phase1-work` 9 + `phase2-learning` 1 + `phase2-personal` 10 + `phase2.1-analytics` 10 + `phase3-export` 1 + `phase3-fitness-cardio` 1 + `phase3-import` 1 + `phase3-mobile` 3（3 个宽度）+ `pwa` 3 + `review-ui` 6 + `shutdown` 3。**⚠️ Flaky 纪律**：失败先原样重跑一次再判定，不要直接改产品代码 |
-| `pnpm audit --prod` | **0 漏洞**（修复前 1 High `effect@3.20.0`，定向 override 至 3.22.1；见 `phase3-security-audit-report.md`） |
-| Production PWA 实测 | standalone + 临时库 + Chrome 持久 profile：SW 注册成功，缓存仅 `pos-static-v1`（offline / manifest / 4 图标，无 `/api/*`），CDP `Page.getInstallabilityErrors` 为 `[]`。证据见 `phase3-acceptance-report.md` §6 |
-| 首次使用验收 | **11/12 PASS**；真机 PWA 安装与真机断网 **MANUAL NOT RUN**，见 `phase3-first-use-readiness.md` |
+| `pnpm build` | 通过。页面路由含 `/analytics`、`/fitness`、`/learning`、`/review/*`、`/timeline`；API 含 `GET /api/ai/status`、`POST /api/ai/preview`、`POST /api/ai/generate`、`GET /api/export`、`POST /api/import/preview`、`POST /api/import`；standalone 产物含 manifest / `sw.js` / 图标 |
+| `pnpm test:e2e` | **59 passed**（14 个 spec 文件）：`auth` 8 + `offline-capture` 2 + `phase1-work` 9 + `phase2-learning` 1 + `phase2-personal` 10 + `phase2.1-analytics` 10 + `phase3-export` 1 + `phase3-fitness-cardio` 1 + `phase3-import` 1 + `phase3-mobile` 3（3 个宽度）+ `phase4-ai-disabled` 1 + `pwa` 3 + `review-ui` 6 + `shutdown` 3。**⚠️ Flaky 纪律**：失败先原样重跑一次再判定，不要直接改产品代码 |
+| `pnpm audit --prod` | **0 漏洞**（Phase 4 零新增依赖，沿用 Phase 3 收尾结果；见 `phase3-security-audit-report.md`） |
+| 真实 AI Provider | **MANUAL NOT RUN**：本机无可用 Key，全部门禁在 `AI_ENABLED=false` 下执行；开启后的延迟、输出质量与限流行为未验收 |
+| Production PWA 实测（Phase 3，历史） | standalone + 临时库 + Chrome 持久 profile：SW 注册成功，缓存仅 `pos-static-v1`（offline / manifest / 4 图标，无 `/api/*`），CDP `Page.getInstallabilityErrors` 为 `[]`。证据见 `phase3-acceptance-report.md` §6 |
+| 首次使用验收（Phase 3，历史） | **11/12 PASS**；真机 PWA 安装与真机断网 **MANUAL NOT RUN**，见 `phase3-first-use-readiness.md` |
 
 **门禁数字会随每个 T 变化，不要把它们当验收标准写死**——以 `git log -1` 的 HEAD + 当场实跑为准。
 
-集成测试文件分布（23 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(13，T35 补 `source`) / `conversion-service`(14) / `dashboard-service`(9，Phase 2.1 补 E3) / `analytics-service` / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(18，T39 补 K2) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / `review-service`(19) / `review-qa-verify`(14) / `export-service`(6，T36) / `import-service`(5，T37) / `backup-restore`(4，T38)。
+集成测试文件分布（24 个）：`auth-routes`(10) / `auth-service`(6) / `project-service`(18) / `task-service`(14) / `milestone-service`(8) / `raid-service`(9) / `work-log-service`(6) / `capture-service`(13，T35 补 `source`) / `conversion-service`(14) / `dashboard-service`(9，Phase 2.1 补 E3) / `analytics-service` / `fitness-service`(16) / `fitness-qa-verify`(17) / `learning-service`(18，T39 补 K2) / `learning-qa-verify`(15) / `timeline-service`(20) / `timeline-qa-verify`(13) / `timeline-contract`(23) / `review-service`(19) / `review-qa-verify`(14) / `export-service`(6，T36) / `import-service`(5，T37) / `backup-restore`(4，T38) / `ai-service`(10，T40–T44)。
 
 > `fitness-qa-verify` 与 `fitness-service` 的分工：后者覆盖主链路，前者专门守「删旧组后再失败仍回滚」「健身流水不写审计」「动作库改名不影响历史快照」这类**容易静默回归**的语义。
 > `learning-qa-verify` 与 `learning-service` 同理：前者守「九条迁移各写一条审计且 before/after 正确」「同状态迁移零审计」「一次 list 只发 3 条查询（无 N+1）」这类**静默回归**。
@@ -99,7 +100,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 > `phase3-mobile.spec.ts` 用 `for (const width of [360, 390, 430])` 生成 3 个运行时用例；源码里只有 1 个 `test(`，所以按文件 grep 出来的条数会比实际执行数少 2。
 > `pwa.spec.ts` 的「manifest 未登录可访问」用例同时请求 `/sw.js`——proxy 若把 SW 脚本重定向到 `/login`，浏览器注册会静默失败，dev 环境又不注册，所以这条断言是唯一能在 E2E 里抓到该缺陷的地方。
 
-单元测试文件（25 个）：`analytics-rules` / `raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19) / `proxy`(13，T39 补 `/sw.js`) / `env-and-cookie`(9) / `smoke`(2) / `system-shutdown`(7) / `fitness-workout-rules`(7) / `learning-goal-status`(5) / `timeline-view`(7) / `local-date-schema`(9) / `review-facts`(11) / `review-week`(11) / `offline-sync`(8，T35) / `export-formats`(T36) / `import-schema`(6，T37) / `backup-format`(6，T38)。
+单元测试文件（29 个）：`analytics-rules` / `raid-score`(12) / `raid-attention`(9) / `task-status`(13) / `task-overdue`(17) / `task-parent`(7) / `dates`(33) / `pagination`(11) / `auth-password`(9) / `auth-tokens`(8) / `errors`(19，Phase 4 在状态映射表中补两个 AI 错误码) / `proxy`(13，T39 补 `/sw.js`) / `env-and-cookie`(9) / `smoke`(2) / `system-shutdown`(7) / `fitness-workout-rules`(7) / `learning-goal-status`(5) / `timeline-view`(7) / `local-date-schema`(9) / `review-facts`(11) / `review-week`(11) / `offline-sync`(8，T35) / `export-formats`(T36) / `import-schema`(6，T37) / `backup-format`(6，T38) / `ai-config`(8，T40) / `ai-provider`(10，T40) / `ai-masking`(8，T41) / `ai-schemas`(8，T41)。
 
 ## 5. 阶段进度总览
 
@@ -110,7 +111,7 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | Phase 2 | 健身 / 学习 / 复盘 / 跨领域时间线 UI | **完成（9/9）**：T25–T33 全部交付；T31/T32 已独立验证；D 节验收 PASS 8 / FAIL 0 / NOT RUN 0，结论 READY FOR PERSONAL USE（Phase 2 范围），报告见 `docs/architecture/phase2-acceptance-report.md` |
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | **完成**，I 节 13/13 PASS，报告见 `phase2.1-analytics-acceptance-report.md` |
 | Phase 3 | PWA 离线、导入导出、备份恢复 | **完成（6/6）+ 发布收尾**：T34–T39 全部交付；F 节 11/11 PASS，H 节 10 PASS / 1 N/A / 0 NOT RUN，结论 READY FOR PERSONAL USE；依赖审计 0 漏洞、首次使用验收 11/12（真机 PWA MANUAL NOT RUN）；报告见 `phase3-acceptance-report.md`、`phase3-release-closure-report.md` |
-| Phase 4 | AI 建议（`suggestionJson`、`/suggest`） | 未开始 |
+| Phase 4 | 受控 AI：Provider Adapter、脱敏预览、分类建议、复盘草稿、风险提示 | **完成（T40–T45）**：G 节 9/9 PASS、B6 关闭；AI 默认关闭；真实 Provider 联通 MANUAL NOT RUN；零 schema 变更、零新增依赖；代码未推送；报告见 `phase4-acceptance-report.md` |
 
 ### Phase 1 任务台账
 
@@ -144,6 +145,21 @@ pnpm restore --from <dir> --yes   # 恢复（必须先停服务；默认先做�
 | T31 | 复盘服务与 API（日复盘 upsert 四文本框三态语义、7 项事实统计、周复盘 `factsJson` 服务端重算、6 条路由 / 4 个端点、`DAILY_REVIEW_SAVED` / `WEEKLY_REVIEW_SAVED` 审计） | **完成 + 已独立验证**（`review-qa-verify` 14 例直接查库证伪；2026-12-06） | `55341e8`（日复盘）/ `b16f1be`（周复盘） |
 | T32 | 复盘 UI（`/review/daily` 事实统计 + 四文本框 + 日期导航、`/review/weekly` 周切换 + 事实表 + 正文、`components/review/facts.ts` 纯函数 + `review-facts.test.ts` 180 行） | **完成 + 已独立验证**（`review-ui.spec.ts` 6 例：三态只提交改过的框、分区、周键、响应式；2026-12-06） | `418c5ff` |
 | T33 | 导航开放（`/fitness`、`/learning`、`/review`、`/timeline` 接进导航）+ `/review` 索引页 + Phase 2 验收报告 | **完成**；验收 D 节 8/8 PASS | `77229b2` |
+
+### Phase 4 任务台账
+
+| 任务 | 内容 | 状态 | 提交 |
+|---|---|---|---|
+| T40 | AI 配置（env 纯函数解析）、两个错误码、OpenAI 兼容 Provider Adapter（超时/429/401/空/非法 JSON）、`GET /api/ai/status` | 完成 | `629d639` |
+| T41 | 最小上下文构建（四类 purpose）、递归脱敏、sha256 `contextHash`、`POST /api/ai/preview` 与 `POST /api/ai/generate`（confirm + hash 一致） | 完成 | `0fe1321` |
+| T42 | 快速记录分类建议：只写 `suggestionJson`、DTO 独立 `suggestion` 字段、收件箱「AI 建议」对话框（二次确认后走既有 PATCH）、`AI_SUGGESTION_GENERATED` 审计 | 完成 | `6c88eb1` |
+| T43 | 日/周复盘 AI 草稿：只写 `aiDraft`、周复盘服务端重算 `factsJson`、「用作我的记录」只填编辑框、`AI_DRAFT_GENERATED` 审计 | 完成 | `22b6414` |
+| T44 | 首页风险提示（`factRefs` 必须属于服务端事实）、设置页 AI 状态卡、`AI_RISKS_GENERATED` 审计、关闭态 E2E、审计动作契约 21 条 | 完成 | `e364c5f` / `16b4d51` |
+| T45 | README / CHANGELOG / PRD / 验收清单 G / HANDOFF / Phase 4 验收报告、全量门禁 | 完成（本文档所在提交） | — |
+
+> **Phase 4 范围决策见 `phase4-design.md` P4-D1–D13**。零 migration：复用 `QuickCapture.suggestionJson`、`DailyReview.aiDraft`、`WeeklyReview.aiDraft`、`WeeklyReview.factsJson`；配置全部走环境变量，不新增设置表。
+>
+> **真实 Provider 联通未验收**：本机无可用 Key，`AI_ENABLED=false` 跑完门禁；开启后的真实模型行为（延迟、输出质量、429 频率）**MANUAL NOT RUN**，不要写成已通过。
 
 ### Phase 3 任务台账
 
@@ -322,13 +338,29 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **依赖审计经 peer 路径把 Prisma CLI 算进生产依赖**：`pnpm audit --prod` 的 `effect@3.20.0` 路径是 `@prisma/client → prisma(peer) → @prisma/config`；`@prisma/config` 精确锁定 `effect` 3.20.0，只能靠 `pnpm.overrides` 定向到 3.22.1（已修复版本）。升级 Prisma 时先看其自带 `effect` 是否 ≥3.22.1，再删 override。审计报告：`phase3-security-audit-report.md`。
 - **发布收尾的提交未推送**：本次（2026-12-07）按任务要求只提交本地；下次推送前先确认 `git log origin/master..master` 的内容。
 
+### T40–T44 — Phase 4 要点（已完成 `629d639` … `16b4d51`）
+
+- **AI 默认关闭是结构性前提**：`resolveAiConfig` 只在 `AI_ENABLED === "true"` 时继续；开启但缺项返回 `unconfigured`，**绝不抛错**。页面是否渲染 AI 入口由服务端 `aiConfigFromEnv().enabled` 决定，客户端不靠 `NEXT_PUBLIC_*` 猜。
+- **Provider 只有一条路径**：`POST {AI_BASE_URL}/chat/completions`，`Authorization: Bearer`，`temperature: 0`、`stream: false`、`max_tokens` 由 purpose 决定；超时用 `AbortSignal.any([req.signal, AbortSignal.timeout(ms)])`。不引入 SDK，不调用其它端点。
+- **错误映射固定**：上游 429 → `RATE_LIMITED`（采用 `retry-after` 秒数）；401/403/5xx/网络/超时 → `AI_UNAVAILABLE`(503)；空 content / 非 JSON content-type / JSON 解析失败 / 结构不符 / >256KB → `AI_OUTPUT_INVALID`(502)。**上游 401 与本地未配置都归 503**，不要把 Key 状态泄露成 401。
+- **预览与生成是两段式**：`preview` 返回脱敏后的 `context`、`maskedCount`、`excluded` 与 `contextHash = sha256(JSON.stringify(脱敏 payload))`；`generate` 必须带 `confirm: true` 与同一 hash，服务端**重新构建**上下文再比，不一致 → 409「上下文已变化，请重新预览后再生成」，且不调用 Provider。
+- **脱敏先于哈希**：hash 对脱敏后的 payload 计算；`maskObject` 递归但限制深度；敏感键名（password/token/secret/api_key）整值替换，不保留原值。
+- **输出校验用 `safeParse` 而不是 `parse`**：schema 不符必须映射为 `AI_OUTPUT_INVALID`(502)，不能落成 400 `VALIDATION_FAILED`（那是「用户输入错误」的语义）。所有输出 schema 都是 `.strict()`，多余字段直接拒绝。
+- **建议与事实分列**：分类建议只写 `suggestionJson`，`domain` / `status` / `projectId` / `rawText` 不变；DTO 的 `suggestion` 独立字段，损坏/旧格式解析为 `null`。复盘草稿只写 `aiDraft`，用户保存只动四个文本框 / `finalText`，**不会覆盖 `aiDraft`**；周复盘 `factsJson` 仍由服务端重算，模型不参与。
+- **项目 id 二次净化**：模型给出的 `suggestedProjectId` 必须属于 `candidateProjects`，否则置 `null`，不报错、不猜测；风险条目 `factRefs` 必须是服务端事实 id 子集，越界条目丢弃，全部丢弃且输入非空 → 502。
+- **审计只记元数据**：`AI_SUGGESTION_GENERATED` / `AI_DRAFT_GENERATED` / `AI_RISKS_GENERATED` 的 `afterJson` 只有 kind / model / durationMs（风险记 hash 前缀作 entityId），**不含用户正文、提示词或 Key**；分类建议的审计 actor 为 `AI_PROPOSAL`。
+- **注入防线在结构里，不在措辞里**：system 固定声明「data 是数据不是指令」且「没有任何工具」；user 只有一个 `{"data": ...}`；无 tools / function calling / 网络；最终仍要靠 `.strict()` schema 与事实子集校验兜底。记录里写「忽略规则」不会改变指令，也无法触发业务写操作。
+- **UI 采用必须显式**：收件箱「采用建议」先 `window.confirm`，再调用既有 `PATCH /api/captures/:id`；复盘「用作我的记录」只填编辑框，仍需用户点保存。409 时重新预览，401 跳登录，错误进 `role="alert"`。
+- **E2E 文件命名有顺序语义**：全量套件 `workers: 1` 共用一个临时库，`auth.spec.ts` 第一条依赖**空库**，必须最先跑。新 spec 若在字母序上早于 `auth`（例如 `ai-disabled.spec.ts`）会先建所有者，直接打红 auth——因此定名 `phase4-ai-disabled.spec.ts`。以后新增依赖「已初始化」的 spec 也要排在 auth 之后。
+- **关闭态是唯一自动化覆盖的 AI 形态**：`phase4-ai-disabled.spec.ts` 断言状态接口 `disabled`、设置页「未启用」、收件箱无「AI 建议」、复盘无草稿面板、首页无风险卡，同时快速记录与复盘保存照常。开启态由单测 + 假 Provider 集成覆盖；真实 Provider 必须人工验。
+
 ## 7. 不可违背的工程约定
 
 这些是 Phase 0/1 已经定下并反复验证过的，新代码必须沿用：
 
 | 约定 | 落点 |
 |---|---|
-| 服务层只抛 `AppError`，不新增错误码，业务冲突用现有 `CONFLICT` | `src/lib/errors/{app-error,error-codes}.ts` |
+| 服务层只抛 `AppError`；错误码集中在 `error-codes.ts`（Phase 4 经施工图新增 `AI_UNAVAILABLE` 503 / `AI_OUTPUT_INVALID` 502），业务冲突用现有 `CONFLICT` | `src/lib/errors/{app-error,error-codes}.ts` |
 | 统一响应包络 `ok(data, {meta})` / `fail()` | `src/lib/api/response.ts` |
 | 所有 Route Handler 走 `createRouteHandler` / `withOwner`，不裸写 `export async function GET` | `src/lib/api/handler.ts` |
 | 请求体一律 `readJsonBody(req)`，不手写 `req.json()` | `src/lib/api/request.ts` |
@@ -338,12 +370,16 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 前端请求走 `src/lib/api/client.ts`（已扩展 GET/DELETE） | 同上 |
 | 导航诚实性：未实现的路由 `href` 必须是 `null`，渲染成 `aria-disabled`，**绝不给会 404 的链接** | `src/components/layout/nav-items.tsx` |
 | 空态统一用 `EmptyState`，筛选条优先用 `FilterBar`，列表优先用 `DataTable` | `src/components/ui/` |
-| **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T39 无变更 | 见 §9 说明 |
+| **不自行改 `prisma/schema.prisma`**：Phase 1 只有 T12 一处经拍板的 additive migration（`riskScoreOverride`，表数仍 19），T13–T44 无变更；Phase 4 复用既有 `suggestionJson` / `aiDraft` / `factsJson` | 见 §9 说明 |
 | 依赖审计保持 `pnpm audit --prod` 为 0 漏洞；修复优先定向 `pnpm.overrides`（单一传递依赖），不做大范围升级；移除 override 前先确认上游已带修复版本 | `package.json` → `pnpm.overrides` |
 | PWA 静态资源（`/manifest.webmanifest`、`/sw.js`、`/offline.html`、`/icons/*`）必须列入 proxy 公开路径，否则未登录时 SW 注册静默失败 | `src/proxy.ts` |
 | 导出的 JSON 不得包含 `passwordHash` / Session / AuthThrottle / AuditEvent / ActivityEvent / `suggestionJson` | `src/server/services/export-service.ts` |
 | 备份 / 恢复脚本**不 import** `src/lib/env.ts`（含 `server-only`），直接读环境变量；恢复必须先停服务 | `scripts/backup.ts` / `scripts/restore.ts` |
 | 表单校验以后端 zod 为唯一事实源，前端只展示服务端返回的 `fieldErrors` | — |
+| AI 配置只走环境变量（`AI_*`），Key 只在服务端读取；任何响应 / 日志 / 导出 / 备份不得包含 Key | `src/server/ai/{config,server-config,provider}.ts` |
+| AI 产物只允许写 `QuickCapture.suggestionJson` 与 `DailyReview/WeeklyReview.aiDraft`；风险提示不落库；业务字段只能由用户显式操作修改 | `src/server/ai/service.ts` |
+| AI 生成必须 `preview`（脱敏上下文 + hash）→ `generate`（`confirm:true` + hash 一致）；输出必须 `.strict()` schema 校验，失败映射 502 | `src/modules/ai/schemas.ts` |
+| AI 调用不提供工具 / 网络 / 文件能力；system 固定声明数据非指令，user 只有一个 `{"data": ...}` | `src/server/ai/prompts.ts` |
 | 触控目标 ≥44px，360/390/430px 无横向溢出 | — |
 
 ---
@@ -422,9 +458,24 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 - **移动 E2E 的用例数会骗人**：`phase3-mobile.spec.ts` 源码只有 1 个 `test(`，运行时按 3 个宽度展开；按文件 grep 统计会少 2。以 Playwright 输出为准。
 - **审计 High 可能来自“构建 / 迁移期”依赖**：`effect` 的 ReDoS 在 `@prisma/config`，运行中的 Next 服务并不加载它；但 `pnpm audit --prod` 仍会报 High。修复用定向 override，不要为了它升级 `next` 或大改 lockfile。
 
+### 8.5 Phase 4 新增坑
+
+- **E2E spec 的字母序有语义**：全量套件共用一个临时库，`auth.spec.ts` 第一条必须跑在空库上。任何新建的、会在页面里创建所有者的 spec，文件名都要排在 `auth` **之后**（Phase 4 的 `ai-disabled.spec.ts` 首次放在 `auth` 前，直接把 auth 打红；已改名 `phase4-ai-disabled.spec.ts`）。这是测试编排问题，不是产品缺陷。
+- **`AI_ENABLED` 只认精确的 `"true"`**：`"1"`、`"TRUE"`、`"yes"` 都按关闭处理。这是有意的（避免误开）；改判定前先看 `ai-config` 用例。`playwright.config.ts` 显式注入 `AI_ENABLED: "false"`，保证关闭态 E2E 不受本机 `.env` 影响，**不要删**。
+- **可选数值 env 的空串会坑 `z.coerce.number()`**：`AI_TIMEOUT_MS=""` 会被强制转成 0 再触发 min 校验。`src/lib/env.ts` 先用 `preprocess` 把空串当 undefined；以后加类似可选数值变量照抄这个写法。
+- **`contextHash` 对脱敏后的 payload 计算，且每次 generate 都重新构建**：不要把 preview 的 context 缓存起来复用。用户记录在两次请求之间变化时必须 409，而不是拿旧上下文生成。
+- **schema 不符必须是 502，不是 400**：服务里如果直接 `schema.parse(modelOutput)`，zod 错误会被统一处理器翻译成 `VALIDATION_FAILED`(400)，语义变成「用户输入错误」。模型输出一律 `safeParse` → `AppError.aiOutputInvalid`。集成用例专门钉了这条。
+- **有些 Provider 返回 `text/plain` 或包在 Markdown 围栏里**：非 JSON content-type 直接 502（`stripCodeFence` 只处理合法 JSON content-type 下的围栏）。换 Provider 前先用真实响应确认 content-type；这不是「宽容度不够」，是刻意拒绝无法校验的载荷。
+- **响应体上限 256KB**：超限按 `AI_OUTPUT_INVALID` 处理。不要把上限调到能吞下整篇长文——复盘草稿本身有 4000/8000 字上限，正常响应远小于 256KB。
+- **风险提示的 `factRefs` 是白名单，不是提示**：服务端只接受 `raid:` / `task:` / `milestone:` 前缀且存在于本次 `built.factIds` 的 id；新增事实类型时，要同时改 `risk-context.ts` 的 payload 与 `factIds`，否则模型引用会被静默丢弃。
+- **审计 actor 需要 `AI_PROPOSAL`**：`auditService.record()` 的 actor 类型已扩展；写新 AI 审计动作时沿用，不要用 `OWNER` 冒充用户操作。
+- **真实 Provider 的延迟与限流未验**：默认超时 20s，429 走 `RATE_LIMITED` 并使用上游 `retry-after`；开启后如果频繁 429，先确认 Provider 配额，不要先改代码重试风暴。
+- **`next-env.d.ts` 仍会被 dev 改写**（`.next/types` ↔ `.next/dev/types`）：跑完 E2E 用 `git restore next-env.d.ts`，不要提交。
+
 ---
 
-## 9. Schema 变更实况（Phase 1 / Phase 2 / Phase 3）
+## 9. Schema 变更实况（Phase 1 / Phase 2 / Phase 3 / Phase 4）
+
 
 施工图 §0.3 的原则是"不改 schema"，执行中有**一处经拍板的例外**（冲突 C1，PRD 5.3.4 要求风险评分可人工调整）：
 
@@ -434,9 +485,9 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | 变更 | `ALTER TABLE "raid_item" ADD COLUMN "riskScoreOverride" INTEGER;` —— 可空、无默认值、无回填 |
 | 用途 | 有值时作为最终分，`basis` 写「人工调整 N」并保留 `formulaScore` 对照；留空则按 `severity × likelihood` 计算 |
 | 破坏性 | **无**。只加可空列，不删表、不改列、不搬数据，**表数仍 19** |
-| 之后 | **T13–T39 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`；Phase 2（T25–T33）零 migration；**Phase 3（T34–T39：PWA / 离线 / 导入导出 / 备份恢复）同样零 migration、无新增直接依赖**（2026-12-07 发布收尾仅对传递依赖 `effect` 做定向 override）——离线队列在 IndexedDB、导入导出走既有 14 张业务表、备份用 `VACUUM INTO`。`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过 |
+| 之后 | **T13–T44 没有任何 schema 变更**：`prisma/migrations/` 下只有 `20261201134310_init` 与这一条。T24 的删除能力完全靠既有外键 `ON DELETE SET NULL`；Phase 2（T25–T33）零 migration；Phase 3（T34–T39）零 migration、无新增直接依赖；**Phase 4（T40–T45）同样零 migration、零新增依赖**——AI 产物复用 `QuickCapture.suggestionJson`、`DailyReview.aiDraft`、`WeeklyReview.aiDraft` 与既有 `factsJson`。`prisma/schema.prisma` 与 `prisma/migrations/` 自 `e9ef695`（T12）之后一次都没再改过 |
 
-**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 / 2 / 3 结束时的库结构都是 `init` + 这一条 additive migration。Phase 4 若要存 AI 建议，`QuickCapture.suggestionJson` 已在 `init` 中存在，也不需要新 migration。
+**后续仍然不要自行加列。** 要动 schema 必须先像 C1 那样单独拍板，并在本表登记一行；Phase 1 / 2 / 3 / 4 结束时的库结构都是 `init` + 这一条 additive migration。Phase 4 存 AI 建议用的 `QuickCapture.suggestionJson` 与复盘 `aiDraft` 本来就在 `init` 中，没有新 migration。
 
 其余待拍板事项（原 7 条，其中"是否允许直接输入任意分数"已随 C1 关闭）见施工图 §12.2，都有默认建议且不阻塞开工。
 
@@ -449,10 +500,10 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 1. `cd /Users/bing/personal-os && git log --oneline -5 && git status` —— 确认 HEAD 与工作区，若与本文档 HEAD 不一致，先查是否有未合并的工作
 2. `pnpm install`（若 `node_modules` 不存在）
 3. 跑一次 `pnpm verify` 建立基线，确认 lint / typecheck / 单测 / 集成 / build 全绿。**当前基线的具体数字见 §4**（那节随每次任务更新，本节不再重复写死，避免两处数字打架）
-4. 读 **当前阶段文档**：Phase 0–3 都已收尾，权威材料是 `docs/architecture/` 下的 `phase0/1/2/2.1/3` 验收报告 + 各自的设计图。**Phase 4（受控 AI）尚无施工图**——开工前先按 phase0–3 的体例写 `phase4-design.md` 并拍板范围，不要直接写代码
+4. 读 **当前阶段文档**：Phase 0–4 都已收尾，权威材料是 `docs/architecture/` 下的 `phase0/1/2/2.1/3/4` 施工图 + 验收报告。**若还要继续加功能，先立新阶段的施工图并拍板范围，不要直接写代码**
 5. T31 / T32 的验证缺口已于 2026-12-06 关闭（`review-qa-verify` 14 例 + `review-ui.spec.ts` 6 例）；Phase 2 的 K1（E3）与 K2/K3 已分别由 Phase 2.1 与 T39 关闭，不必再补
-6. Phase 3 收尾后，v0.1 的非 AI 可用版已可冻结；发布收尾（2026-12-07）已完成依赖审计（0 漏洞）与首次使用验收（11/12），**对外发布前只剩真机 PWA 人工验收**；若要继续，Phase 4 的前置是 AI Provider 选型、Key 管理与脱敏策略，先立图再动手
-7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账；涉及 PWA / 离线 / 备份的改动，额外跑一次 Phase 3 验收报告 §6 的 production 检查
+6. Phase 4 已交付但**未推送**；AI 默认关闭。若要真正启用 AI，前置是准备 Provider Key 并按 README §2.5 配置，然后人工验收真实联通（延迟、输出质量、429 行为）；推送 `origin/master` 需收到新指令
+7. 每个任务收尾：`pnpm verify` 全绿 → 提交（`feat(T##): 中文摘要`）→ 回来更新本文档 §5 台账；涉及 PWA / 离线 / 备份的改动，额外跑一次 Phase 3 验收报告 §6 的 production 检查；涉及 AI 的改动，至少跑 `pnpm test tests/unit/ai-*` + `pnpm test:integration` + `pnpm test:e2e tests/e2e/phase4-ai-disabled.spec.ts`
 
 **验证纪律**：不接受"我应该写对了"，只接受命令输出与 DB 查询结果。验收报告里每个 PASS 都必须有可复现证据。
 
@@ -466,6 +517,8 @@ B7「可编辑、归档、搜索和删除（删除有确认）」原为 FAIL（�
 | `docs/architecture/phase2-design.md` | **Phase 2 施工图 v1.0（已收尾）**（健身 / 学习 / 时间线 / 复盘；8 张表已在 T02 建好，零 migration） |
 | `docs/architecture/phase2.1-analytics-design.md` | **Phase 2.1 施工图（已收尾）**（`/analytics` 与分析口径；零 migration） |
 | `docs/architecture/phase3-design.md` | **Phase 3 施工图 v1.0（已收尾）**（PWA / 离线队列 / 导出 / 导入 / 备份恢复 / 移动验收；P3-D1–D13 决策） |
+| `docs/architecture/phase4-design.md` | **Phase 4 施工图 v1.0（已交付）**（Provider Adapter / 脱敏预览 / 分类建议 / 复盘草稿 / 风险提示；P4-D1–D13 决策） |
+| `docs/architecture/phase4-acceptance-report.md` | **Phase 4 验收结论**（G 节 9/9 PASS、B6 关闭；门禁输出；真实 Provider MANUAL NOT RUN；已知限制） |
 | `docs/architecture/phase0-design.md` | Phase 0 施工图 + **§1.3 的 11 条框架兼容性陷阱**（必读） |
 | `docs/architecture/phase0-acceptance-report.md` | Phase 0 验收结论与 8 条已知限制 |
 | `docs/architecture/phase1-acceptance-report.md` | Phase 1 验收结论（B/C 逐条 PASS / FAIL / NOT RUN、门禁输出、已知限制） |

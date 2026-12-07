@@ -4,6 +4,54 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 4（受控 AI）
+
+### Added（T40 Provider Adapter 与状态）
+
+- `src/server/ai/config.ts`：纯函数解析 `AI_ENABLED` / `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` / `AI_TIMEOUT_MS`；默认关闭，开启但缺项返回 `unconfigured`（不抛错），非法 URL / 超时返回 `invalid`；`http://` 仅放行 localhost
+- `src/server/ai/provider.ts`：OpenAI 兼容 `/chat/completions` 适配器（零新增依赖）；`temperature=0`、`stream=false`、超时中止；429 → `RATE_LIMITED`、401/403/5xx/网络/超时 → `AI_UNAVAILABLE`、空内容 / 非 JSON / 非 JSON content-type / >256KB → `AI_OUTPUT_INVALID`
+- 新错误码 `AI_UNAVAILABLE`(503) / `AI_OUTPUT_INVALID`(502) 与中文提示；`GET /api/ai/status` 只返回开关、模型、Base URL host、超时，**永不返回 Key**
+- `.env.example` 补 AI 变量说明；AI 未配置不影响启动与既有功能
+
+### Added（T41 上下文、脱敏与预览/生成）
+
+- `POST /api/ai/preview`：按 purpose（快速记录 / 日复盘 / 周复盘 / 风险）构建**最小上下文**，递归脱敏后返回 `context` + `maskedCount` + `excluded` + sha256 `contextHash`
+- `POST /api/ai/generate`：必须 `confirm: true` 且 `contextHash` 与重新构建的上下文一致（不一致 → 409）；输出一律经 `.strict()` Schema 校验
+- 脱敏规则：URL userinfo、`password/token/secret/api_key` 键值、邮箱、18 位身份证、手机号、16–19 位卡号、IPv4、32 位以上长 token → `[已脱敏]`；owner 的密码哈希 / 会话 / 审计、其它记录正文等默认排除
+- 风险上下文由确定性查询生成（未关闭 RAID ≤20、逾期任务 ≤20、30 天内到期/已逾期里程碑 ≤10），事实 id 带 `raid:` / `task:` / `milestone:` 前缀
+
+### Added（T42 快速记录分类建议）
+
+- 生成后只写 `QuickCapture.suggestionJson`，`domain` / `status` / `projectId` / `rawText` 不变；候选项目之外的 id 由服务端置 `null`
+- `QuickCaptureDto` 新增独立字段 `suggestion`（与事实字段分离；`suggestionJson` 缺失/损坏时为 `null`）
+- 收件箱「AI 建议」对话框：脱敏上下文预览 → 生成 → 二次确认后经既有 `PATCH` 采用；领域标签复用工作枚举
+- 审计 `AI_SUGGESTION_GENERATED`（actor `AI_PROPOSAL`，只记 kind / model / durationMs）
+
+### Added（T43 日/周复盘草稿）
+
+- 日草稿写 `DailyReview.aiDraft`（≤4000 字），周草稿写 `WeeklyReview.aiDraft`（≤8000 字）并在服务端重算 `factsJson`
+- 「AI 草稿（未确认）」面板：草稿不自动进入 `finalText` / 用户记录；「用作我的记录」只填入编辑框，覆盖前二次确认
+- 用户保存复盘不会覆盖 `aiDraft`；输入 Schema 不接受客户端伪造 `aiDraft`
+- 审计 `AI_DRAFT_GENERATED`
+
+### Added（T44 风险提示与状态卡）
+
+- 首页「AI 风险提示（实验）」：最多 5 条，每条 `factRefs` 必须是服务端事实 id 的子集；越界条目丢弃，全部越界 → 502；不落库、不改任何业务数据
+- 设置页「AI（受控）」状态卡：未启用 / 已开启但配置不完整 / 配置不合法 / 可用，列出缺失变量名与 Key「已在服务端配置（不显示）」
+- 审计 `AI_RISKS_GENERATED`（entityId 为上下文哈希前缀，不含正文）
+- `tests/e2e/phase4-ai-disabled.spec.ts`：AI 关闭时状态接口 `disabled`、设置页显示未启用、收件箱/复盘/首页无 AI 入口，且快速记录与复盘保存照常可用
+
+### Tests
+
+- 单测 +34：`ai-config`(8) / `ai-provider`(10) / `ai-masking`(8) / `ai-schemas`(8)，含注入防线（系统指令固定、用户消息只有一个 `data` JSON）与候选项目净化
+- 集成 +10：`ai-service`（hash 稳定与变化 409、建议只写 `suggestionJson`、非法 JSON 502 不写、日/周草稿与 `factsJson`、`factRefs` 过滤、关闭/未配置 503 不调用 Provider）
+
+### Notes
+
+- **零 schema 变更、零新增依赖**：复用 `suggestionJson` / `aiDraft` / `factsJson` 既有列
+- 真实 Provider 端到端联通未验收（MANUAL NOT RUN）；AI 默认关闭
+- Phase 4 提交按当前指令**未推送** `origin/master`
+
 ## [Unreleased] — Phase 3（移动与数据韧性）
 
 ### Added（T34 PWA 外壳）
