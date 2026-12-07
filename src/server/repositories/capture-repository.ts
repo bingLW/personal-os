@@ -7,7 +7,7 @@ import type {
 } from "@/modules/capture/schemas";
 import type { ServiceContext } from "@/server/services/context";
 
-/** QuickCapture 数据访问层：显式列字段，原文逐字写入，不写 suggestionJson。 */
+/** QuickCapture 数据访问层：显式列字段，原文逐字写入；建议只经 AI 流程写 suggestionJson。 */
 export const CAPTURE_SELECT = {
   id: true,
   clientCaptureId: true,
@@ -20,6 +20,7 @@ export const CAPTURE_SELECT = {
   projectId: true,
   confirmedAt: true,
   archivedAt: true,
+  suggestionJson: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.QuickCaptureSelect;

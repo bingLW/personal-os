@@ -1,6 +1,5 @@
 import "server-only";
 import type { z } from "zod";
-import { serverEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors/app-error";
 import {
   CAPTURE_SUGGESTION_KIND,
@@ -18,7 +17,8 @@ import {
 import type { ServiceContext } from "@/server/services/context";
 import { weeklyReviewService } from "@/server/services/weekly-review-service";
 import { buildContext, type BuiltContext } from "./context";
-import { resolveAiConfig, type AiConfig } from "./config";
+import type { AiConfig } from "./config";
+import { aiConfigFromEnv } from "./server-config";
 import {
   createOpenAiCompatibleProvider,
   type AiProvider,
@@ -64,16 +64,6 @@ export type AiGenerateResult =
       factCount: number;
     };
 
-function configFromEnv(): AiConfig {
-  return resolveAiConfig({
-    AI_ENABLED: serverEnv.AI_ENABLED,
-    AI_BASE_URL: serverEnv.AI_BASE_URL,
-    AI_API_KEY: serverEnv.AI_API_KEY,
-    AI_MODEL: serverEnv.AI_MODEL,
-    AI_TIMEOUT_MS: serverEnv.AI_TIMEOUT_MS,
-  });
-}
-
 function assertReady(config: AiConfig): asserts config is Extract<AiConfig, { enabled: true }> {
   if (config.enabled) {
     return;
@@ -116,7 +106,7 @@ function auditAfterJson(kind: AiPurpose, model: string, durationMs: number): str
 
 export function createAiService(deps: AiServiceDeps = {}) {
   function resolveConfig(): AiConfig {
-    return deps.config ?? configFromEnv();
+    return deps.config ?? aiConfigFromEnv();
   }
 
   function resolveProvider(config: Extract<AiConfig, { enabled: true }>): AiProvider {

@@ -1,5 +1,6 @@
 import type { QuickCapture } from "@/generated/prisma/client";
 import { toLocalDate } from "@/lib/dates";
+import { parseCaptureSuggestion, type CaptureSuggestionDto } from "@/modules/ai/schemas";
 import { CAPTURE_DOMAINS, type CaptureDomain } from "@/modules/work/enums";
 import type { CaptureSource, CaptureStatus } from "./schemas";
 
@@ -7,10 +8,10 @@ function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
 }
 
-/** 仓储显式 select 的形状：刻意不取 suggestionJson（冲突 C5）。 */
-export type QuickCaptureRow = Omit<QuickCapture, "suggestionJson">;
+/** 仓储显式 select 的形状（含 Phase 4 的 suggestionJson）。 */
+export type QuickCaptureRow = QuickCapture;
 
-/** QuickCapture DTO（白名单字段；不输出 suggestionJson，见冲突 C5）。 */
+/** QuickCapture DTO（白名单字段；`suggestion` 与事实字段分离，损坏时为 null）。 */
 export type QuickCaptureDto = {
   id: string;
   clientCaptureId: string;
@@ -22,6 +23,7 @@ export type QuickCaptureDto = {
   status: CaptureStatus;
   source: CaptureSource;
   projectId: string | null;
+  suggestion: CaptureSuggestionDto | null;
   confirmedAt: string | null;
   archivedAt: string | null;
   createdAt: string;
@@ -59,6 +61,7 @@ export function toQuickCaptureDto(capture: QuickCaptureRow, timeZone: string): Q
     status: capture.status as CaptureStatus,
     source: capture.source as CaptureSource,
     projectId: capture.projectId,
+    suggestion: parseCaptureSuggestion(capture.suggestionJson),
     confirmedAt: iso(capture.confirmedAt),
     archivedAt: iso(capture.archivedAt),
     createdAt: capture.createdAt.toISOString(),

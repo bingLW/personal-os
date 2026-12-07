@@ -1,3 +1,4 @@
+import { CaptureSuggestionDialog } from "@/components/capture/CaptureSuggestionDialog";
 import { ConvertDialog } from "@/components/capture/ConvertDialog";
 import { DeleteCaptureButton } from "@/components/capture/DeleteCaptureButton";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
@@ -19,6 +20,7 @@ import {
   CAPTURE_DOMAINS,
   type CaptureDomain,
 } from "@/modules/work/enums";
+import { aiConfigFromEnv } from "@/server/ai/server-config";
 import { requireOwner } from "@/server/auth/current-owner";
 import { createOwnerContext } from "@/server/services/context";
 import { captureService } from "@/server/services/capture-service";
@@ -94,6 +96,7 @@ function ConvertAction({
 
 export default async function InboxPage({ searchParams }: PageProps) {
   const owner = await requireOwner();
+  const aiEnabled = aiConfigFromEnv().enabled;
   const ctx = createOwnerContext(owner.timezone);
   const flat = flattenSearchParams(await searchParams);
   const parsed = listCapturesQuerySchema.safeParse(flat);
@@ -178,6 +181,9 @@ export default async function InboxPage({ searchParams }: PageProps) {
             projects={projectOptions}
             timeZone={owner.timezone}
           />
+          {aiEnabled ? (
+            <CaptureSuggestionDialog capture={capture} projects={projectOptions} />
+          ) : null}
           <DeleteCaptureButton capture={{ id: capture.id, rawText: capture.rawText }} />
         </div>
       ),
@@ -244,6 +250,9 @@ export default async function InboxPage({ searchParams }: PageProps) {
                 projects={projectOptions}
                 timeZone={owner.timezone}
               />
+              {aiEnabled ? (
+                <CaptureSuggestionDialog capture={capture} projects={projectOptions} />
+              ) : null}
               <DeleteCaptureButton capture={{ id: capture.id, rawText: capture.rawText }} />
             </div>
           </div>
