@@ -457,3 +457,100 @@ model WeeklyReview {
 
   @@map("weekly_review")
 }
+
+// ---------------------------------------------------------------------------
+// 日记（Phase 5 / PDS）
+//
+// Memos 是日记原文的唯一写入来源；这里只保存只读镜像与分析结果。
+// 所有变更均为 additive migration；不复制 Project/Task/WorkLog 等业务事实表。
+// ---------------------------------------------------------------------------
+
+/// Memos Memo 的本地只读镜像。`memosName`（resource name）是外部唯一 ID。
+model DiaryMemoMirror {
+  id              String    @id @default(cuid())
+  memosName       String    @unique // 例如 memos/abc
+  memosUid        String? // 从 resource name 派生的稳定 UID
+  content         String    @default("") // Markdown 原文；tombstone 后清空
+  contentHash     String // SHA-256，内容与关键元数据规范化后计算
+  creatorName     String? // 例如 users/1
+  visibility      String?
+  parentMemosName String? // 评论/父级关联；同步时排除非空
+  tagsJson        String    @default("[]") // JSON string[]
+  attachmentsJson String? // JSON 附件元数据白名单；不存凭据
+  metadataJson    String? // 白名单 API 元数据
+  createTime      DateTime // Memos createTime（UTC）
+  updateTime      DateTime // Memos updateTime（UTC），仅用于新旧判断
+  displayTime     DateTime? // Memos displayTime（UTC），优先作为发生日期
+  localDate       String // Owner 时区下的 YYYY-MM-DD
+  syncedAt        DateTime
+  deletedAt       DateTime? // Tombstone 时间
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([localDate])
+  @@index([updateTime])
+  @@index([deletedAt])
+  @@index([creatorName])
+  @@map("diary_memo_mirror")
+}
+
+/// 单一 Memos 连接的同步游标、状态与租约。绝不保存 secret。
+model DiarySyncState {
+  id                      String    @id // 固定为 "memos"
+  provider                String    @default("memos")
+  lastIncrementalSyncAt   DateTime?
+  lastFullSyncAt          DateTime?
+  lastSuccessfulFullSyncAt DateTime?
+  lastErrorCode           String?
+  lastErrorAt             DateTime?
+  syncStatus              String    @default("IDLE") // IDLE | RUNNING | ERROR
+  lockToken               String?
+  lockExpiresAt           DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@map("diary_sync_state")
+}
+
+/// Webhook 事件的幂等与处理状态。不保存完整原始 body。
+model DiaryWebhookEvent {
+  id            String    @id @default(cuid())
+  webhookId     String    @unique
+  activityType  String
+  memosName     String?
+  receivedAt    DateTime  @default(now())
+  processedAt   DateTime?
+  status        String    @default("PENDING") // PENDING | PROCESSED | IGNORED | FAILED
+  attemptCount  Int       @default(0)
+  lastErrorCode String?
+
+  @@index([status, receivedAt])
+  @@index([memosName])
+  @@map("diary_webhook_event")
+}
+
+/// AI 日记分析运行记录。只保存结构化结果、计数与来源引用，不保存完整 prompt。
+model DiaryAnalysisRun {
+  id                String   @id @default(cuid())
+  analysisType      String // DAILY | WEEKLY | MONTHLY | CUSTOM | QUESTION
+  periodStart       String // YYYY-MM-DD（Owner 时区）
+  periodEnd         String // YYYY-MM-DD（含）
+  timezone          String
+  status            String   @default("GENERATED") // GENERATED | FAILED | SUPERSEDED
+  model             String
+  promptVersion     String
+  contextHash       String
+  memosCount        Int      @default(0)
+  workFactsCount    Int      @default(0)
+  learningFactsCount Int     @default(0)
+  fitnessFactsCount Int      @default(0)
+  omittedCount      Int      @default(0)
+  wasTruncated      Boolean  @default(false)
+  resultJson        String
+  sourceRefsJson    String
+  createdAt         DateTime @default(now())
+
+  @@index([analysisType, periodStart, periodEnd])
+  @@index([createdAt])
+  @@map("diary_analysis_run")
+}

@@ -4,6 +4,51 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本。
 
+## [Unreleased] — Phase 5（日记系统 v1.0）
+
+### Added（Memos 只读镜像与同步）
+
+- 新增纯增量迁移 `20261212090000_add_diary_models`：`diary_memo_mirror` / `diary_sync_state` / `diary_webhook_event` / `diary_analysis_run`，无 DROP/ALTER
+- `src/server/diary/memos-config.ts`：解析 `MEMOS_SYNC_ENABLED` / `MEMOS_BASE_URL` / `MEMOS_API_BASE_PATH` / `MEMOS_PAT` / `MEMOS_WEBHOOK_SECRET`；仅本地允许 `http`；状态只暴露 host
+- `src/server/diary/memos-client.ts`：`/auth/me`、`/memos` 分页、单条拉取、Bearer PAT
+- `src/server/diary/sync-service.ts`：全量/增量同步、内容 hash 幂等、`updateTime` 乱序保护、扫描完整才做墓碑对账、并发锁、清空镜像
+- `src/server/diary/webhook.ts` + `POST /api/diary/webhook/memos`：Standard Webhooks 验签（`whsec_`、300 秒窗口、多 `v1` 签名）、`webhook-id` 去重、`memo.*` 事件分类（`undeleted` 为恢复）
+- 新增错误码 `DIARY_DISABLED` / `MEMOS_UNCONFIGURED` / `MEMOS_UNAVAILABLE` / `MEMOS_UNAUTHORIZED` / `MEMOS_API_VERSION_UNSUPPORTED` / `WEBHOOK_SIGNATURE_INVALID` / `WEBHOOK_TIMESTAMP_EXPIRED` / `WEBHOOK_REPLAYED` / `SYNC_ALREADY_RUNNING` / `SYNC_INCOMPLETE`
+
+### Added（查询、统计与导出）
+
+- `GET /api/diary/status`、`connection/test`、`POST /sync`、`GET /entries`、`GET /entries/{id}`、`GET /analytics`
+- 条目支持日期/标签/关键词筛选与偏移游标分页；已删除条目不对列表与详情返回
+- 统计按 owner 时区本地日期分桶；标签与领域只来自用户标签，UI 标注来源
+- `GET /api/diary/export?format=jsonl|md`：JSONL 与零依赖 STORE ZIP（CRC32、UTF-8 文件名）
+
+### Added（受控 AI 日记分析）
+
+- `DIARY_AI_ENABLED` 与 `AI_ENABLED` 双开关；未满足时 `DIARY_AI_DISABLED`(503)
+- `PREVIEW /api/diary/analysis/preview`：白名单来源、按优先级预算裁剪、脱敏、SHA-256 `contextHash`、不调用模型
+- `POST /api/diary/analysis/generate`：hash 不一致 `CONTEXT_CHANGED`(409)；`.strict()` Schema；证据 refs 白名单过滤；`coverage` 服务端覆盖；只写 `DiaryAnalysisRun`；审计 `DIARY_ANALYSIS_GENERATED`（actor `AI_PROPOSAL`）
+- 区间校验：日/周（owner 周首日）/自然月/自定义 ≤92 天/结束不晚于今天
+- `GET /api/diary/analysis`、`GET /api/diary/analysis/{id}` 报告列表与详情
+- `POST /api/diary/jobs/run`：仅 Bearer `DIARY_JOB_SECRET`；支持 sync 与日/周/月自动分析；未启用时返回 `skippedReason`
+
+### Added（前端）
+
+- `/diary`：状态卡、90 天热力图、区间概览、标签/领域分布、筛选时间线、同步与导出、最近分析、AI 分析面板
+- `/diary/{id}`：只读正文（纯文本）、附件元数据、Memos 深链
+- `/diary/analysis`、`/diary/analysis/{id}`：历史与报告详情
+- 导航新增「日记洞察」；`/analytics` 增加入口卡片
+
+### Added（测试与文档）
+
+- 单元 29 项（区间/标签/hash/ZIP/验签/分类）、集成 20 项（同步/查询/导出/分析）、E2E 3 项（关闭态/移动端/回归）
+- `docs/diary/`：PRD、实施审计、架构、API 契约、部署手册、验收报告；README / CHANGELOG 同步
+
+### Fixed
+
+- `createServiceContext` 注入临时 Prisma 时审计仍写全局单例：`auditService.record(event, client?)`，上下文绑定同一 client
+- Webhook 分类误判：`memo.undeleted` 曾按删除处理、`user.updated` 曾按 upsert；改为 `memo.` 前缀 + 后缀精确匹配
+- 定时任务 `finishedAt` 改为每个出口取实际完成时间
+
 ## [Unreleased] — Phase 4（受控 AI）
 
 ### Added（T40 Provider Adapter 与状态）

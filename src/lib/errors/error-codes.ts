@@ -16,6 +16,19 @@ export const ERROR_CODES = [
   "SERVICE_UNAVAILABLE",
   "AI_UNAVAILABLE",
   "AI_OUTPUT_INVALID",
+  "DIARY_DISABLED",
+  "MEMOS_UNCONFIGURED",
+  "MEMOS_UNAVAILABLE",
+  "MEMOS_UNAUTHORIZED",
+  "MEMOS_API_VERSION_UNSUPPORTED",
+  "WEBHOOK_SIGNATURE_INVALID",
+  "WEBHOOK_TIMESTAMP_EXPIRED",
+  "WEBHOOK_REPLAYED",
+  "SYNC_ALREADY_RUNNING",
+  "SYNC_INCOMPLETE",
+  "DIARY_AI_DISABLED",
+  "AI_CONTEXT_TOO_LARGE",
+  "CONTEXT_CHANGED",
   "INTERNAL",
 ] as const;
 
@@ -36,6 +49,32 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   AI_UNAVAILABLE: 503,
   /** AI 返回为空、非 JSON 或不符合结构化 schema（Phase 4）。 */
   AI_OUTPUT_INVALID: 502,
+  /** 日记同步未启用（Phase 5）。 */
+  DIARY_DISABLED: 503,
+  /** Memos URL 或 PAT 缺失（Phase 5）。 */
+  MEMOS_UNCONFIGURED: 503,
+  /** Memos 网络不可达或上游 5xx（Phase 5）。 */
+  MEMOS_UNAVAILABLE: 502,
+  /** PAT 无效或已撤销（Phase 5）。 */
+  MEMOS_UNAUTHORIZED: 502,
+  /** API 路径/版本不匹配（Phase 5）。 */
+  MEMOS_API_VERSION_UNSUPPORTED: 502,
+  /** Webhook HMAC 验签失败（Phase 5）。 */
+  WEBHOOK_SIGNATURE_INVALID: 401,
+  /** Webhook 时间戳超出容许窗口（Phase 5）。 */
+  WEBHOOK_TIMESTAMP_EXPIRED: 400,
+  /** 已处理的 webhook-id，幂等忽略；接口本身返回 2xx（Phase 5）。 */
+  WEBHOOK_REPLAYED: 200,
+  /** 同步锁已占用（Phase 5）。 */
+  SYNC_ALREADY_RUNNING: 409,
+  /** 全量扫描不完整，未执行缺失对账（Phase 5）。 */
+  SYNC_INCOMPLETE: 502,
+  /** 日记 AI 未单独授权（Phase 5）。 */
+  DIARY_AI_DISABLED: 503,
+  /** 超出上下文限制且无法安全裁剪（Phase 5）。 */
+  AI_CONTEXT_TOO_LARGE: 413,
+  /** 预览后上下文哈希变化（Phase 5）。 */
+  CONTEXT_CHANGED: 409,
   INTERNAL: 500,
 };
 

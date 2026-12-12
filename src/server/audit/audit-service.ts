@@ -1,4 +1,5 @@
 import "server-only";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/server/db/client";
 
@@ -40,6 +41,10 @@ export const AUDIT_ACTIONS = [
   "AI_SUGGESTION_GENERATED",
   "AI_DRAFT_GENERATED",
   "AI_RISKS_GENERATED",
+  // Phase 5：日记同步与分析
+  "DIARY_SYNC_COMPLETED",
+  "DIARY_MIRROR_CLEARED",
+  "DIARY_ANALYSIS_GENERATED",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -66,9 +71,10 @@ export type AuditEventInput = {
  * 因此这里捕获异常并记日志，不向上抛。
  */
 export const auditService = {
-  async record(event: AuditEventInput): Promise<void> {
+  /** 默认写生产单例；注入 ServiceContext 时传入同一 Prisma，保证测试与主流程同库。 */
+  async record(event: AuditEventInput, client: PrismaClient = prisma): Promise<void> {
     try {
-      await prisma.auditEvent.create({
+      await client.auditEvent.create({
         data: {
           action: event.action,
           entityType: event.entityType,

@@ -299,6 +299,10 @@ describe("projectService — 更新、详情与归档", () => {
       "AI_SUGGESTION_GENERATED",
       "AI_DRAFT_GENERATED",
       "AI_RISKS_GENERATED",
+      // Phase 5：日记同步与分析
+      "DIARY_SYNC_COMPLETED",
+      "DIARY_MIRROR_CLEARED",
+      "DIARY_ANALYSIS_GENERATED",
     ] as const;
     for (const action of expected) {
       expect(AUDIT_ACTIONS).toContain(action);

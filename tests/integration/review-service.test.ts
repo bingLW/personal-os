@@ -579,14 +579,17 @@ describe("复盘审计", () => {
     );
   });
 
-  it("审计动作常量精确 21 条，且含复盘与 AI 动作", () => {
-    // T31 复盘 +2；T42–T44 AI +3（18 → 21），均是 §5 审计表内的预期扩展。
-    expect(AUDIT_ACTIONS).toHaveLength(21);
+  it("审计动作常量精确 24 条，且含复盘与 AI 动作", () => {
+    // T31 复盘 +2；T42–T44 AI +3（18 → 21）；PDS 日记 +3（21 → 24）。
+    expect(AUDIT_ACTIONS).toHaveLength(24);
     expect(AUDIT_ACTIONS).toContain("DAILY_REVIEW_SAVED");
     expect(AUDIT_ACTIONS).toContain("WEEKLY_REVIEW_SAVED");
     expect(AUDIT_ACTIONS).toContain("AI_SUGGESTION_GENERATED");
     expect(AUDIT_ACTIONS).toContain("AI_DRAFT_GENERATED");
     expect(AUDIT_ACTIONS).toContain("AI_RISKS_GENERATED");
+    expect(AUDIT_ACTIONS).toContain("DIARY_SYNC_COMPLETED");
+    expect(AUDIT_ACTIONS).toContain("DIARY_MIRROR_CLEARED");
+    expect(AUDIT_ACTIONS).toContain("DIARY_ANALYSIS_GENERATED");
     expect(new Set(AUDIT_ACTIONS).size).toBe(AUDIT_ACTIONS.length);
   });
 });

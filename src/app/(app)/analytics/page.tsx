@@ -792,6 +792,25 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
           </div>
         </section>
       ) : null}
+
+      <section className="space-y-3" aria-labelledby="analytics-diary">
+        <SectionTitle
+          id="analytics-diary"
+          title="日记洞察"
+          description="日记统计与受控 AI 分析在独立页面，口径与本页分开：日记按 Memos 本地日期计数。"
+        />
+        <Card
+          title="日记活跃度与受控分析"
+          description="查看近 90 天日记活跃度、标签分布，以及需要先预览再确认的 AI 报告。"
+        >
+          <Link
+            href="/diary"
+            className="border-border bg-surface text-ink hover:bg-surface-muted inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium"
+          >
+            打开日记洞察
+          </Link>
+        </Card>
+      </section>
     </div>
   );
 }

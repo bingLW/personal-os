@@ -87,6 +87,16 @@ export class AppError extends Error {
   static aiOutputInvalid(message = "AI 返回内容无法解析，请重试", cause?: unknown): AppError {
     return new AppError("AI_OUTPUT_INVALID", message, undefined, cause);
   }
+
+  /** 上下文超过预算且无法安全裁剪（Phase 5 日记分析）。 */
+  static aiContextTooLarge(message = "所选区间数据过多，请缩短区间或减少纳入来源"): AppError {
+    return new AppError("AI_CONTEXT_TOO_LARGE", message);
+  }
+
+  /** 预览后数据已变化（Phase 5 日记分析 hash 不一致）。 */
+  static contextChanged(message = "上下文已变化，请重新预览后再生成"): AppError {
+    return new AppError("CONTEXT_CHANGED", message);
+  }
 }
 
 export function isAppError(e: unknown): e is AppError {

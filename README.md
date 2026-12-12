@@ -3,11 +3,11 @@
 个人单用户的工作与生活管理 Web 应用（工作交付管理 / 快速记录 / 健身 / 学习 / 复盘）。
 
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
-- 当前阶段：**Phase 4 — 受控 AI，已完成（已推送 `origin/master`）**（Phase 0 / 1 / 2 / 2.1 / 3 已交付；本阶段交付 OpenAI 兼容 Provider Adapter、发送前脱敏预览、快速记录分类建议、日/周复盘草稿、风险提示与 AI 状态卡。AI 默认关闭，零 schema 变更、零新增依赖。见 `docs/architecture/phase4-acceptance-report.md`；真实 Provider 联通为 **MANUAL NOT RUN**）
-- 已实现：今日总览、快速记录与收件箱（可选 AI 分类建议）、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘（可选 AI 草稿）、时间线、风险提示、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
-- 产品与架构文档见 `docs/product/`、`docs/architecture/`
+- 当前阶段：**Phase 5 — 日记系统 v1.0，已完成**（Phase 0 / 1 / 2 / 2.1 / 3 / 4 已交付；本阶段交付 Memos 只读镜像、全量/增量同步、Webhook 验签、日记查询统计与导出、受控 AI 日记分析、`/diary` 页面。日记 AI 与同步默认关闭，零新增依赖。见 `docs/diary/acceptance-report.md`；真实 Memos / Provider 联通为 **MANUAL NOT RUN**）
+- 已实现：今日总览、快速记录与收件箱（可选 AI 分类建议）、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘（可选 AI 草稿）、日记洞察（Memos 只读镜像 + 受控 AI 分析）、时间线、风险提示、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
+- 产品与架构文档见 `docs/product/`、`docs/architecture/`、`docs/diary/`
 
-> Phase 4（受控 AI）已实现，但**默认关闭**（`AI_ENABLED=false`）。不配置、不开启时所有基础功能照常使用；开启后 AI 只产生建议与草稿，采用前不会修改任何业务数据。
+> Phase 5（日记）默认关闭（`MEMOS_SYNC_ENABLED=false`、`DIARY_AI_ENABLED=false`）。不配置时 `/diary` 显示空态，所有既有功能照常使用；Memos 是日记原文的唯一写入来源，AI 只产生报告、不修改任何事实数据。
 
 ---
 
@@ -150,6 +150,27 @@ AI 是可选增强，**不开启不影响任何基础功能**。开启步骤：
 
 > 自动化验收覆盖关闭态、配置解析、脱敏、Schema、错误映射与「建议不落业务字段」；**真实 Provider 联通未在本机验收（MANUAL NOT RUN）**，开启前请自行确认 Base URL 与模型名。
 
+### 2.6 日记洞察（Phase 5，默认关闭）
+
+Memos 是日记原文的**唯一写入来源**；Personal OS 只保存只读镜像，并生成统计与受控 AI 报告。
+
+启用步骤：
+
+1. 在 Memos 创建 PAT，填入 `.env`：`MEMOS_SYNC_ENABLED=true`、`MEMOS_BASE_URL`、`MEMOS_PAT`；
+2. 重启服务，打开 `/diary` →「测试连接」→「全量同步」（首次）或「增量同步」；
+3. 实时同步可再配置 Memos Webhook 指向 `/api/diary/webhook/memos`，并把 `whsec_...` 填入 `MEMOS_WEBHOOK_SECRET`；
+4. 日记 AI 需额外同时开启 `AI_ENABLED=true` 与 `DIARY_AI_ENABLED=true`，并配置 Provider。
+
+页面与边界：
+
+- `/diary`：状态卡、近 90 天活跃度、区间概览、标签/领域分布、筛选时间线、同步与导出、最近分析；
+- `/diary/{id}`：只读正文、附件元数据、Memos 深链；正文以纯文本渲染，不执行 Markdown/HTML；
+- 同步：全量需二次确认；扫描不完整时不做缺失对账（不误删）；Webhook 按 `webhook-id` 幂等；
+- AI：先预览（脱敏 + 上下文 hash）再确认生成；证据引用必须是服务端白名单子集，越界条目丢弃，统计由服务端覆盖；只写 `diary_analysis_run`；
+- 禁用：`MEMOS_SYNC_ENABLED=false` / `DIARY_AI_ENABLED=false` 后入口保持空态，不影响既有功能。
+
+文档：`docs/diary/PRD.md`、`implementation-audit.md`、`architecture.md`、`api-contract.md`、`deployment.md`、`acceptance-report.md`。真实 Memos / Provider 联通与真机验收为 **MANUAL NOT RUN**。
+
 关闭系统：
 
 - 顶栏右侧「关闭」按钮会停掉**本地服务进程**（不是关浏览器标签）；需要二次确认；
@@ -193,14 +214,14 @@ Service Worker 只在 `NODE_ENV=production` 注册，`pnpm dev` 下只有 manife
 |---|---|
 | `pnpm lint` | ESLint（flat config） |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | 单元测试（300 例，29 个文件，纯函数） |
-| `pnpm test:integration` | 集成测试（293 例，24 个文件，临时库 + 真实 migration） |
+| `pnpm test` | 单元测试（329 例，31 个文件，纯函数） |
+| `pnpm test:integration` | 集成测试（313 例，27 个文件，临时库 + 真实 migration） |
 | `pnpm build` | `next build`（Turbopack，产出 `.next/standalone/server.js`） |
 | `pnpm audit --prod` | 生产依赖审计（2026-12-07：0 漏洞；1 个 High 已定向修复，见 `docs/architecture/phase3-security-audit-report.md`） |
 | `pnpm verify` | `lint` + `typecheck` + 单测 + 集成 + `build` 串行执行（不含审计与 E2E），**提交前必须全绿** |
-| `pnpm test:e2e` | Playwright 端到端（59 例，14 个 spec 文件，需系统 Chrome；自带临时库与 dev server） |
+| `pnpm test:e2e` | Playwright 端到端（62 例，15 个 spec 文件，需系统 Chrome；自带临时库与 dev server） |
 
-以上测试数量为 2026-12-07 复测值（Phase 4 受控 AI，`HEAD` 以 `git log -1` 为准）。
+以上测试数量为 2026-12-12 复测值（Phase 5 日记系统，`HEAD` 以 `git log -1` 为准）。
 
 `pnpm test:e2e` 刻意不并入 `verify`：它需要图形化 Chrome 和一个真实端口，在纯命令行/CI 环境里不稳定。单独跑。
 
@@ -450,6 +471,7 @@ tests/              # unit / integration / e2e
 | Phase 2.1 | 数据分析中心 `/analytics`、首页今日健身与学习摘要（关闭 E3） | ✅ 已交付 |
 | Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付（发布收尾完成；未打 tag） |
 | Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ✅ 已交付并推送（真实 Provider 联通 MANUAL NOT RUN） |
+| Phase 5 | 日记系统 v1.0（Memos 只读镜像、同步/Webhook、统计导出、受控 AI 分析、`/diary`） | ✅ 已交付（真实 Memos / Provider / 真机 MANUAL NOT RUN） |
 
 ## 11. 版本升级策略
 

@@ -32,12 +32,14 @@ export type ServiceContext = {
 
 /** 生产默认上下文。 */
 export function createServiceContext(overrides: Partial<ServiceContext> = {}): ServiceContext {
+  const client = overrides.prisma ?? prisma;
   return {
-    prisma: overrides.prisma ?? prisma,
+    prisma: client,
     timeZone: overrides.timeZone ?? "UTC",
     actor: overrides.actor ?? "OWNER",
     now: overrides.now ?? new Date(),
-    recordAudit: overrides.recordAudit ?? auditService.record,
+    // 审计必须落在同一库上；注入临时库时不能写回生产单例。
+    recordAudit: overrides.recordAudit ?? ((event) => auditService.record(event, client)),
   };
 }
 

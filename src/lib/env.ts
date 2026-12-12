@@ -60,6 +60,29 @@ const serverEnvSchema = z
         .max(120000, "AI_TIMEOUT_MS 不能大于 120000")
         .default(20000),
     ),
+    // Phase 5 日记：默认全部关闭；空字符串等价于未配置。
+    MEMOS_SYNC_ENABLED: z.enum(["true", "false"]).default("false"),
+    MEMOS_BASE_URL: z.string().default(""),
+    MEMOS_API_BASE_PATH: z
+      .string()
+      .default("/api")
+      .refine((value) => value === "/" || /^\/[^\s]*[^/\s]$/.test(value), {
+        message: "MEMOS_API_BASE_PATH 必须以 / 开头且不能以 / 结尾",
+      }),
+    MEMOS_PAT: z.string().default(""),
+    MEMOS_WEBHOOK_SECRET: z.string().default(""),
+    DIARY_AI_ENABLED: z.enum(["true", "false"]).default("false"),
+    DIARY_AI_CONTEXT_MAX_CHARS: z.preprocess(
+      (value) => (value === "" || value === undefined ? undefined : value),
+      z.coerce
+        .number()
+        .int("DIARY_AI_CONTEXT_MAX_CHARS 必须是整数")
+        .min(2000, "DIARY_AI_CONTEXT_MAX_CHARS 不能小于 2000")
+        .max(200000, "DIARY_AI_CONTEXT_MAX_CHARS 不能大于 200000")
+        .default(60000),
+    ),
+    DIARY_AUTO_ANALYSIS_ENABLED: z.enum(["true", "false"]).default("false"),
+    DIARY_JOB_SECRET: z.string().default(""),
   })
   .superRefine((value, ctx) => {
     const message = productionAppUrlError(value.NODE_ENV, value.APP_URL);
