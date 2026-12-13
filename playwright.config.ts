@@ -51,7 +51,7 @@ export default defineConfig({
 
   webServer: {
     // 先建库再起服务：migrate deploy 对空库是幂等的
-    command: `pnpm db:deploy && pnpm dev --port ${E2E_PORT}`,
+    command: `pnpm db:deploy && pnpm exec next dev -p ${E2E_PORT}`,
     url: `${E2E_BASE_URL}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,

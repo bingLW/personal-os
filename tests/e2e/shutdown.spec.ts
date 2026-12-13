@@ -73,7 +73,7 @@ test("顶栏打开确认框：说清后果与重启方式，取消不发请求",
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "关闭 Personal OS？" })).toBeVisible();
   await expect(dialog.getByText(/本地服务会退出/)).toBeVisible();
-  await expect(dialog.getByText("pnpm dev:3001")).toBeVisible();
+  await expect(dialog.getByText("pnpm dev", { exact: true })).toBeVisible();
   await expect(dialog.getByText(/docker compose stop/)).toBeVisible();
 
   await dialog.getByRole("button", { name: "取消" }).click();

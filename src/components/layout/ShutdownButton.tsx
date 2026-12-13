@@ -113,7 +113,7 @@ export function ShutdownButton() {
                 <p className="text-ink-muted">
                   在项目目录运行：
                   <code className="bg-surface border-border ml-1 rounded border px-1.5 py-0.5 text-xs">
-                    pnpm dev:3001
+                    pnpm dev
                   </code>
                 </p>
                 <p className="text-ink-subtle text-xs leading-relaxed">
@@ -146,7 +146,7 @@ export function ShutdownButton() {
                 <li>
                   重新启动：在项目目录运行
                   <code className="bg-surface-muted border-border mx-1 rounded border px-1.5 py-0.5 text-xs">
-                    pnpm dev:3001
+                    pnpm dev
                   </code>
                 </li>
                 <li>

@@ -44,11 +44,10 @@ pnpm db:generate
 pnpm db:migrate
 
 # 6) 启动
-pnpm dev            # http://localhost:3000
-# 若 3000 已被占用：pnpm dev:3001，并把 .env 的 APP_URL 改为 http://localhost:3001
+pnpm dev            # http://localhost:3001
 ```
 
-> `APP_URL` 必须与浏览器地址**完全一致**（含端口）。本机 `.env` 当前指向 `http://localhost:3001`，因此日常启动用 `pnpm dev:3001`。
+> `APP_URL` 必须与浏览器地址**完全一致**（含端口）。本机 `.env` 指向 `http://localhost:3001`，`pnpm dev` 已固定使用 3001 端口。
 
 > **如果第 1 步 `pnpm install` 报 `ERR_PNPM_EIO No such file or directory (os error 2)`**
 >
@@ -176,7 +175,7 @@ Memos 是日记原文的**唯一写入来源**；Personal OS 只保存只读镜�
 - 顶栏右侧「关闭」按钮会停掉**本地服务进程**（不是关浏览器标签）；需要二次确认；
   取消 / Esc / 点遮罩都不会发请求；
 - 确认后接口返回 202，服务约 1 秒内退出；SQLite 文件保留在磁盘，重启后数据仍在；
-- 重新启动：在项目目录运行 `pnpm dev:3001`（端口与 `APP_URL` 一致）；
+- 重新启动：在项目目录运行 `pnpm dev`（固定 3001 端口，与 `APP_URL` 一致）；
 - Docker 部署若使用 `restart: unless-stopped`，进程退出后容器会被自动拉起，请改用
   宿主机上的 `docker compose stop`。
 
@@ -351,7 +350,7 @@ pnpm backup
 ### 7.2 恢复（本机）
 
 ```bash
-# 1) 先停服务：pnpm dev:3001 进程 / node server.js / docker compose stop
+# 1) 先停服务：pnpm dev 进程 / node server.js / docker compose stop
 # 2) 恢复
 pnpm restore --from storage/backups/personal-os-20261206-225141 --yes
 
@@ -453,7 +452,7 @@ tests/              # unit / integration / e2e
 11. **数据分析不做跨领域时间占比**：`WorkLog` 没有耗时字段，工作只能按“记录条数”呈现；训练、学习、工作日志的量纲不合并，也不生成效率分/健康分/综合得分。
 12. **分析页没有独立 HTTP API**：`/analytics` 是服务端组件，直接调用 `analyticsService`，不额外绕一层内部 HTTP；需要外部消费时再补 `/api/analytics`。
 13. **图表使用原生 SVG**：不引入图表库，也不提供悬浮 Tooltip；数值通过图下方的可展开数据表核对，避免“只有 hover 才能看到数字”。
-14. **「关闭」按钮对 Docker 自动重启无效**：`compose.yaml` 使用 `restart: unless-stopped`，进程退出后容器会被重新拉起；容器部署请用 `docker compose stop`。按钮只用于停掉本机由 `pnpm dev:3001` / `node server.js` 启动的进程。
+14. **「关闭」按钮对 Docker 自动重启无效**：`compose.yaml` 使用 `restart: unless-stopped`，进程退出后容器会被重新拉起；容器部署请用 `docker compose stop`。按钮只用于停掉本机由 `pnpm dev` / `node server.js` 启动的进程。
 15. **离线记录只在本机浏览器**：未同步前不在服务端、不进备份、其它设备不可见；清理浏览器数据会丢失未同步记录。离线只支持新增快速记录，不支持离线修改其它业务数据。
 16. **PWA 安装需要 production 构建**：Service Worker 只在 `NODE_ENV=production` 注册；`pnpm dev` 下 manifest 可访问但不能安装。公网安装需要 HTTPS。
 17. **导入不是合并/同步**：只允许导入到空业务库；库非空返回 409。导入保留原 ID 与关系，owner 不导入、不覆盖。

@@ -53,7 +53,7 @@ pnpm install
 pnpm db:generate
 pnpm db:deploy          # 只应用增量迁移，幂等
 pnpm build
-pnpm start              # 或 pm2/systemd 托管；本机日常用 pnpm dev:3001
+pnpm start              # 或 pm2/systemd 托管；本机日常用 pnpm dev（3001 端口）
 ```
 
 迁移仅创建 `diary_memo_mirror`、`diary_sync_state`、`diary_webhook_event`、`diary_analysis_run`，不修改既有表。升级前仍建议备份：
