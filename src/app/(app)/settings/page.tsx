@@ -2,6 +2,7 @@ import { AiStatusCard } from "@/components/settings/AiStatusCard";
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
 import { ExportPanel } from "@/components/settings/ExportPanel";
 import { ImportPanel } from "@/components/settings/ImportPanel";
+import { McpTokensCard } from "@/components/settings/mcp/McpTokensCard";
 import { Card } from "@/components/ui/Card";
 import { ensureTimeZoneOption, formatInTimeZone, listTimeZones } from "@/lib/dates";
 import { requireOwner } from "@/server/auth/current-owner";
@@ -66,6 +67,13 @@ export default async function SettingsPage() {
         description="可选增强，默认关闭。开启后 AI 只给出建议与草稿，不会自行修改业务数据。"
       >
         <AiStatusCard />
+      </Card>
+
+      <Card
+        title="Agent / MCP 接入"
+        description="为外部 MCP 客户端（WorkBuddy、OpenClaw 等）签发只读 Token。MCP 服务默认关闭。"
+      >
+        <McpTokensCard />
       </Card>
 
       <Card
