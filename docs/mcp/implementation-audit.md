@@ -3,7 +3,7 @@
 > 审计日期：2026-12-14  
 > 审计基线：`master` @ `4cfe711`（规格文档已落位；代码基线为 `901e0d7`）  
 > 审计人：mcp-engineer  
-> 状态：Phase A 完成，等待批准进入 Phase B  
+> 状态：Phase A 完成并通过验收；D1–D11 裁定已由 team-lead 落定（见 §⑦「裁定」栏）  
 > 纪律：本阶段未修改 `src/`、未装依赖、未跑 migration
 
 ---
@@ -124,22 +124,22 @@ model McpAuditLog {
 
 结论：**PRD 的 SDK 认知基本准确，无阻塞差异**；差异集中在"应导出的 HTTP 方法集合"（收敛为 POST 为主）与 authInfo 工厂参数这条额外通路。
 
-## ⑦ PRD 差异与阻塞项清单
+## ⑦ PRD 差异与阻塞项清单（含 team-lead 裁定）
 
-| # | 差异内容 | 影响阶段 | 建议处理 |
-|---|---|---|---|
-| D1 | **`APP_TIME_ZONE` 不存在**。仓库时区体系 = `DEFAULT_TIMEZONE`（env，仅首次初始化默认值）+ `OwnerAccount.timezone`（DB，运行时权威，经 `settingsService.getPreferences`/`createOwnerContext`）。PRD §7.4/§14 的 `APP_TIME_ZONE` 会引入第二权威 | Phase C/D | **不新增 `APP_TIME_ZONE`**；MCP `timeZone` 默认取 owner DB 偏好（覆盖 PRD"默认 APP_TIME_ZONE or UTC"）。其余 MCP_* 环境变量按 PRD 增补进 `serverEnvSchema` + `.env.example` |
-| D2 | **WorkLog 有 `durationMinutes Int?`**（PRD 假设无时长字段）；Task 另有 `estimateMinutes/actualMinutes` | Phase D | `get_work_summary` 可输出"记录了时长的日志合计分钟（n/总条数覆盖）"，null 不计入且在 `dataLimitations` 声明部分覆盖；禁止条数推算时长的红线不变 |
-| D3 | **工作域无目标模型**（仅 `LearningGoal`） | Phase D | `get_goal_progress` v1 仅返回学习目标；工具描述与 `dataLimitations` 明示"工作目标模型不存在"；不造虚拟目标（P0 允许≥6 个工具，此工具可缩范围或暂缓） |
-| D4 | **时间线区间上限 92 天**（`TIMELINE_MAX_RANGE_DAYS`）vs PRD 默认最大 365 天 | Phase D | MCP 工具把 `MCP_MAX_DATE_RANGE_DAYS` 对 timeline 钳制到 92（复用现有常量，不放宽 service）；`dataLimitations` 说明 |
-| D5 | **复盘服务无 list 方法**（daily/weekly 均为按键单条 `get`） | Phase D | 在 review service 补最小只读 `list`（分页 + 区间），走既有 Repository 模式 |
-| D6 | **概览无任意区间方法**（dashboard 仅"今天"；analytics 有区间但无模块启用态/数据新鲜度聚合） | Phase D | `get_personal_overview` 组合 `analyticsService.get` + `diaryQueryService.getStatus` + env 开关，适配层按 scope 裁剪；或补一个只读 `overview` service 方法（Phase D 决策，倾向组合不新增） |
-| D7 | **分页风格冲突**：仓库普遍 page/pageSize 偏移分页（diary 为 offset cursor；timeline 为"天页"）；PRD 要求 opaque cursor | Phase D | 适配层做确定性映射（diary offset cursor 可直接复用，其排序键稳定；其他工具先支持 `page` 语义 + `hasMore`，`nextCursor` 编码 `{page}` 并绑定过滤参数；PRD 允许"记录 snapshot/排序规则"方案） |
-| D8 | **diary 搜索能力差**：`q` ≤100 字符（PRD 2–200）、单 tag（PRD ≤10）、无命中片段（仅 180 字符固定摘要）、内存扫描 ≤20,000 行 | Phase D | MCP 层：query 2–200 校验后**钳到 100 传入**（或 Phase D 顺带放宽 `diaryEntriesQuerySchema` 上限至 200，属低风险 additive）；多 tag 在适配层对已过滤结果二次过滤；snippet 在 MCP DTO 层新增纯函数截取 |
-| D9 | **Web 错误码是封闭清单**，无 MCP_* 码；`assertSameOrigin` 强制同源+Cookie，不适用 MCP 端点 | Phase C | MCP 错误码独立模块定义，不碰 `ERROR_CODES`；MCP 端点绕过 `withOwner`/`assertSameOrigin`（见 ③） |
-| D10 | **无限流通用机制**（仅登录 DB 限速）；**无审计保留期清理 job** | Phase F | 新增进程内每 Token 限流（文档声明单实例限制）；审计清理随 Phase F |
-| D11 | SDK 新增间接依赖 `@opentelemetry/api`；`structuredContent` 自动文本块行为 | Phase C/报告 | 固定 `@modelcontextprotocol/server@2.5.0` 精确版本；实施报告记录间接依赖与 content 行为 |
+| # | 差异内容 | 影响阶段 | 建议处理 | 裁定（team-lead 已裁定） |
+|---|---|---|---|---|
+| D1 | **`APP_TIME_ZONE` 不存在**。仓库时区体系 = `DEFAULT_TIMEZONE`（env，仅首次初始化默认值）+ `OwnerAccount.timezone`（DB，运行时权威，经 `settingsService.getPreferences`/`createOwnerContext`）。PRD §7.4/§14 的 `APP_TIME_ZONE` 会引入第二权威 | Phase C/D | **不新增 `APP_TIME_ZONE`**；MCP `timeZone` 默认取 owner DB 偏好（覆盖 PRD"默认 APP_TIME_ZONE or UTC"）。其余 MCP_* 环境变量按 PRD 增补进 `serverEnvSchema` + `.env.example` | ✅ 不新增该环境变量。MCP 的 `timeZone` 默认取 `OwnerAccount.timezone`（owner 偏好），参数可显式覆盖。与"时区只认 owner"铁律一致 |
+| D2 | **WorkLog 有可空 `durationMinutes`**（PRD 假设无时长字段）；Task 另有 `estimateMinutes/actualMinutes` | Phase D | `get_work_summary` 可输出"记录了时长的日志合计分钟（n/总条数覆盖）"，null 不计入且在 `dataLimitations` 声明部分覆盖；禁止条数推算时长的红线不变 | ✅ 可输出真实总时长，但**只统计非空值**，`dataQuality` 写"N 条中 M 条有时长字段"；空值不得当 0 |
+| D3 | **工作域无目标模型**（仅 `LearningGoal`） | Phase D | `get_goal_progress` v1 仅返回学习目标；工具描述与 `dataLimitations` 明示"工作目标模型不存在"；不造虚拟目标（P0 允许≥6 个工具，此工具可缩范围或暂缓） | ✅ v1 仅 learning，工具描述里写明 |
+| D4 | **时间线区间上限 92 天**（`TIMELINE_MAX_RANGE_DAYS`）vs PRD 默认最大 365 天 | Phase D | MCP 工具把 `MCP_MAX_DATE_RANGE_DAYS` 对 timeline 钳制到 92（复用现有常量，不放宽 service）；`dataLimitations` 说明 | ✅ 沿用领域自己的 92 天上限，超出返回 `RANGE_TOO_LARGE`，错误信息写明"时间线单次最多 92 天"；不为 MCP 放宽领域规则 |
+| D5 | **复盘服务无 list 方法**（daily/weekly 均为按键单条 `get`） | Phase D | 在 review service 补最小只读 `list`（分页 + 区间），走既有 Repository 模式 | ✅ 批准补只读 list 方法（Phase D 做，走 Repository，不动现有表） |
+| D6 | **diary 搜索能力差**：`q` ≤100 字符（PRD 2–200）、单 tag（PRD ≤10）、无命中片段（仅 180 字符固定摘要）、内存扫描 ≤20,000 行 | Phase D | MCP 层：query 2–200 校验后**钳到 100 传入**（或 Phase D 顺带放宽 `diaryEntriesQuerySchema` 上限至 200，属低风险 additive）；多 tag 在适配层对已过滤结果二次过滤；snippet 在 MCP DTO 层新增纯函数截取 | ✅ MCP 入参镜像现有服务真实能力（q 2–100、可选**单个** tag），差异写进 tool-catalog；不为此扩 diary 服务；摘要 180 字符沿用 |
+| D7 | **分页风格冲突**：仓库普遍 page/pageSize 偏移分页（diary 为 offset cursor；timeline 为"天页"）；PRD 要求 opaque cursor | Phase D | 适配层做确定性映射（diary offset cursor 可直接复用，其排序键稳定；其他工具先支持 `page` 语义 + `hasMore`，`nextCursor` 编码 `{page}` 并绑定过滤参数；PRD 允许"记录 snapshot/排序规则"方案） | ✅ 适配层把 `{page, filters}` 编码成不透明 cursor（base64url），服务端解码后走 offset；cursor 解码失败一律当第一页并记录 warning；文档写明分页稳定性口径 |
+| D8 | **概览无任意区间方法**（dashboard 仅"今天"；analytics 有区间但无模块启用态/数据新鲜度聚合） | Phase D | `get_personal_overview` 组合 `analyticsService.get` + `diaryQueryService.getStatus` + env 开关，适配层按 scope 裁剪；或补一个只读 `overview` service 方法（Phase D 决策，倾向组合不新增） | ✅ 按审计建议执行（适配层组合，按 scope 裁剪） |
+| D9 | **Web 错误码是封闭清单**，无 MCP_* 码；`assertSameOrigin` 强制同源+Cookie，不适用 MCP 端点 | Phase C | MCP 错误码独立模块定义，不碰 `ERROR_CODES`；MCP 端点绕过 `withOwner`/`assertSameOrigin`（见 ③） | ✅ MCP 错误码独立模块 `src/modules/mcp/error-codes.ts`，不动 `ERROR_CODES`（它有契约测试守着） |
+| D10 | **无限流通用机制**（仅登录 DB 限速）；**无审计保留期清理 job** | Phase F | 新增进程内每 Token 限流（文档声明单实例限制）；审计清理随 Phase F | ✅ 按建议执行（Phase F） |
+| D11 | SDK 新增间接依赖 `@opentelemetry/api`；`structuredContent` 自动文本块行为 | Phase C/报告 | 固定 `@modelcontextprotocol/server@2.5.0` 精确版本；实施报告记录间接依赖与 content 行为 | ✅ 工具只返回 structuredContent，SDK 自动补文本，不手写第二份 |
 
 **无阻塞项**：SDK 2.5.0 可用、认证复用路径清晰、迁移可开、Settings 插入点明确。最大工作量在 Phase D 的 DTO 裁剪/组合逻辑与 D5/D6 的两个只读方法补齐。
 
-**建议 Phase B 起手顺序**：`McpApiToken`/`McpAuditLog` 迁移 → `mcp-token-service`（生成/Hash/校验/撤销）→ Scope 校验模块 → Settings 卡片与管理 API（`withOwner`）→ 不暴露任何工具。
+**Phase B 起手顺序（已按裁定确认）**：`McpApiToken`/`McpAuditLog` 迁移 → `mcp-token-service`（生成/Hash/校验/撤销）→ Scope 校验模块 → Settings 卡片与管理 API（`withOwner`）。不暴露任何工具。

@@ -190,7 +190,9 @@ model RaidItem {
   severity           String?
   // likelihood: LOW | MEDIUM | HIGH
   likelihood         String?
-  /** 人工评分覆盖：PRD §5.3.4 允许在依据评分之外手动调整（Phase 1 T12 additive）。 */
+  /**
+   * 人工评分覆盖：PRD §5.3.4 允许在依据评分之外手动调整（Phase 1 T12 additive）。
+   */
   riskScoreOverride  Int?
   ownerLabel         String?
   // status: OPEN | IN_PROGRESS | WAITING_EXTERNAL | MITIGATED | CLOSED | ACCEPTED
@@ -262,7 +264,7 @@ model QuickCapture {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  derivedTasks     Task[]    @relation("TaskSourceCapture")
+  derivedTasks     Task[]     @relation("TaskSourceCapture")
   derivedRaidItems RaidItem[] @relation("RaidSourceCapture")
   derivedWorkLogs  WorkLog[]  @relation("WorkLogSourceCapture")
 
@@ -316,15 +318,15 @@ model AuditEvent {
 // ---------------------------------------------------------------------------
 
 model WorkoutSession {
-  id              String    @id @default(cuid())
+  id              String   @id @default(cuid())
   // workoutType: STRENGTH | CARDIO | CYCLING | CUSTOM
-  workoutType     String    @default("STRENGTH")
+  workoutType     String   @default("STRENGTH")
   occurredAt      DateTime
   durationMinutes Int?
   perceivedEffort Int? // 1-10
   notes           String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   sets ExerciseSet[]
 
@@ -496,18 +498,18 @@ model DiaryMemoMirror {
 
 /// 单一 Memos 连接的同步游标、状态与租约。绝不保存 secret。
 model DiarySyncState {
-  id                      String    @id // 固定为 "memos"
-  provider                String    @default("memos")
-  lastIncrementalSyncAt   DateTime?
-  lastFullSyncAt          DateTime?
+  id                       String    @id // 固定为 "memos"
+  provider                 String    @default("memos")
+  lastIncrementalSyncAt    DateTime?
+  lastFullSyncAt           DateTime?
   lastSuccessfulFullSyncAt DateTime?
-  lastErrorCode           String?
-  lastErrorAt             DateTime?
-  syncStatus              String    @default("IDLE") // IDLE | RUNNING | ERROR
-  lockToken               String?
-  lockExpiresAt           DateTime?
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
+  lastErrorCode            String?
+  lastErrorAt              DateTime?
+  syncStatus               String    @default("IDLE") // IDLE | RUNNING | ERROR
+  lockToken                String?
+  lockExpiresAt            DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   @@map("diary_sync_state")
 }
@@ -531,26 +533,68 @@ model DiaryWebhookEvent {
 
 /// AI 日记分析运行记录。只保存结构化结果、计数与来源引用，不保存完整 prompt。
 model DiaryAnalysisRun {
-  id                String   @id @default(cuid())
-  analysisType      String // DAILY | WEEKLY | MONTHLY | CUSTOM | QUESTION
-  periodStart       String // YYYY-MM-DD（Owner 时区）
-  periodEnd         String // YYYY-MM-DD（含）
-  timezone          String
-  status            String   @default("GENERATED") // GENERATED | FAILED | SUPERSEDED
-  model             String
-  promptVersion     String
-  contextHash       String
-  memosCount        Int      @default(0)
-  workFactsCount    Int      @default(0)
-  learningFactsCount Int     @default(0)
-  fitnessFactsCount Int      @default(0)
-  omittedCount      Int      @default(0)
-  wasTruncated      Boolean  @default(false)
-  resultJson        String
-  sourceRefsJson    String
-  createdAt         DateTime @default(now())
+  id                 String   @id @default(cuid())
+  analysisType       String // DAILY | WEEKLY | MONTHLY | CUSTOM | QUESTION
+  periodStart        String // YYYY-MM-DD（Owner 时区）
+  periodEnd          String // YYYY-MM-DD（含）
+  timezone           String
+  status             String   @default("GENERATED") // GENERATED | FAILED | SUPERSEDED
+  model              String
+  promptVersion      String
+  contextHash        String
+  memosCount         Int      @default(0)
+  workFactsCount     Int      @default(0)
+  learningFactsCount Int      @default(0)
+  fitnessFactsCount  Int      @default(0)
+  omittedCount       Int      @default(0)
+  wasTruncated       Boolean  @default(false)
+  resultJson         String
+  sourceRefsJson     String
+  createdAt          DateTime @default(now())
 
   @@index([analysisType, periodStart, periodEnd])
   @@index([createdAt])
   @@map("diary_analysis_run")
+}
+
+// ---------------------------------------------------------------------------
+// MCP Server（Phase B）
+//
+// MCP Bearer Token 与调用审计。Token 只保存 HMAC-SHA256 摘要，绝不存明文；
+// scopesJson 是 JSON string[]，运行时由 @/modules/mcp/scopes 校验。
+// McpAuditLog.tokenId 不建外键：Token 撤销/清理后审计仍要可追溯。
+// ---------------------------------------------------------------------------
+
+/// MCP Agent Token（每客户端一个，可独立撤销）。明文只在创建响应中出现一次。
+model McpApiToken {
+  id          String    @id @default(cuid())
+  name        String
+  tokenPrefix String // 展示用前缀（如 pos_mcp_AbCd），不含完整 Token
+  tokenHash   String    @unique // HMAC-SHA256(AUTH_SECRET, token) hex
+  scopesJson  String // JSON string[]，见 @/modules/mcp/scopes
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  expiresAt   DateTime? // 可选过期时间
+  revokedAt   DateTime? // 软撤销：置位后下一次 authenticate 即失败
+
+  @@index([revokedAt])
+  @@map("mcp_api_token")
+}
+
+/// MCP 工具调用审计。不记录 Token 原文、完整正文、完整查询参数或 Prompt 原文。
+model McpAuditLog {
+  id          String   @id @default(cuid())
+  tokenId     String? // Token 撤销/清理后仍保留，故不建外键
+  clientName  String? // MCP Client 声明的名称，仅作非可信元数据
+  toolName    String
+  status      String // success | error | denied
+  errorCode   String? // 稳定错误码，不保存堆栈
+  durationMs  Int
+  resultCount Int?
+  requestId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([tokenId, createdAt])
+  @@index([createdAt])
+  @@map("mcp_audit_log")
 }
