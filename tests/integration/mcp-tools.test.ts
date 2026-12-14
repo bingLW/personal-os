@@ -18,6 +18,28 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  */
 
 const APP_ORIGIN = "http://localhost:3000";
+
+/**
+ * 动态查询区间（beforeAll 里赋值）——**禁止写死日期**。
+ *
+ * 种子数据（occurredAt / localDate）用运行期真实时钟生成，而查询参数若写死
+ * "2026-12-14" 这类字面量，跨零点后种子就会落到区间外，整套用例假红
+ * （2026-12-15 实际爆过：6 例因 from/to 过期全数失败）。from = 今天-4、
+ * to = 明天（[from,to) 含今天全天），保证 yesterday 种子恒在区间内。
+ * RANGE_TOO_LONG_FROM = 400 天前，恒超出 timeline 92 天与工具 365 天上限。
+ */
+let RANGE_FROM = "";
+let RANGE_TO = "";
+let RANGE_TOO_LONG_FROM = "";
+
+/** UTC 日历日转 YYYY-MM-DD（种子与断言共用同一转换，避免时区口径分叉）。 */
+function toDateStr(date: Date): string {
+  const yyyy = String(date.getUTCFullYear()).padStart(4, "0");
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(date.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+const dayMs = 86_400_000;
 const OWNER_EMAIL = "owner@example.com";
 const OWNER_PASSWORD = "a-very-long-password-1";
 
@@ -125,6 +147,12 @@ beforeAll(async () => {
 
   // 种子数据（直接走 prisma；断言对象是服务输出而非种子途径）
   const today = new Date();
+  // 查询区间相对运行期日期计算——**不要写死日期**：种子 occurredAt 用真实时钟，
+  // 写死的 from/to 过了零点就会把种子甩出区间（2026-12-15 爆过一次，6 例假红）。
+  // from = 今天-4（覆盖 yesterday 种子）、to = 明天（[from,to) 含今天全天）。
+  RANGE_FROM = toDateStr(new Date(today.getTime() - 4 * dayMs));
+  RANGE_TO = toDateStr(new Date(today.getTime() + 1 * dayMs));
+  RANGE_TOO_LONG_FROM = toDateStr(new Date(today.getTime() - 400 * dayMs));
   await prisma.project.createMany({
     data: [{ name: "项目 Alpha", status: "ON_TRACK", phase: "DEPLOYMENT" }],
   });
@@ -168,11 +196,11 @@ beforeAll(async () => {
     ],
   });
   await prisma.dailyReview.create({
-    data: { localDate: "2026-12-13", timezone: "Asia/Shanghai", finalText: "平稳的一天" },
+    data: { localDate: RANGE_FROM, timezone: "Asia/Shanghai", finalText: "平稳的一天" }  // 相对日期，见 RANGE_FROM 注释,
   });
   await prisma.weeklyReview.create({
     data: {
-      weekStartLocalDate: "2026-12-07",
+      weekStartLocalDate: RANGE_FROM,  // 相对日期
       timezone: "Asia/Shanghai",
       factsJson: "{}",
       finalText: "周复盘",
@@ -186,7 +214,7 @@ beforeAll(async () => {
         content: `第 ${i} 条日记：提到倦怠与训练感受`,
         contentHash: `hash-${i}`,
         tagsJson: JSON.stringify(i === 0 ? ["work"] : ["life"]),
-        localDate: "2026-12-1" + String(i),
+        localDate: toDateStr(new Date(new Date(RANGE_FROM + "T00:00:00Z").getTime() + i * dayMs)),
         createTime: today,
         updateTime: today,
         syncedAt: today,
@@ -240,14 +268,14 @@ afterAll(() => {
 describe("MCP Phase D：领域只读工具", () => {
   it("① get_personal_overview：全 scope 输出各领域计数 + sources 元数据", async () => {
     const response = await mcpPost(
-      callTool("get_personal_overview", { from: "2026-12-10", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("get_personal_overview", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     expect(response.status).toBe(200);
     const payload = await readRpc(response);
     expect(payload.result?.isError).toBeFalsy();
     const sc = payload.result?.structuredContent ?? {};
     expect(sc["schemaVersion"]).toBe("1.0");
-    expect(sc["period"]).toMatchObject({ semantics: "[from,to)", from: "2026-12-10" });
+    expect(sc["period"]).toMatchObject({ semantics: "[from,to)", from: RANGE_FROM });
     const domains = sc["domains"] as Record<string, unknown>;
     expect(domains["work"]).toBeDefined();
     expect(domains["fitness"]).toMatchObject({ workoutCount: 2, workoutMinutes: 75 });
@@ -267,7 +295,7 @@ describe("MCP Phase D：领域只读工具", () => {
     );
 
     const response = await mcpPost(
-      callTool("get_personal_overview", { from: "2026-12-10", to: "2026-12-14" }, partial.secret, nextId()),
+      callTool("get_personal_overview", { from: RANGE_FROM, to: RANGE_TO }, partial.secret, nextId()),
     );
     expect(response.status).toBe(200);
     const payload = await readRpc(response);
@@ -285,7 +313,7 @@ describe("MCP Phase D：领域只读工具", () => {
 
   it("③ get_work_summary：D2 时长只统计非空 + warnings", async () => {
     const response = await mcpPost(
-      callTool("get_work_summary", { from: "2026-12-10", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("get_work_summary", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     expect(response.status).toBe(200);
     const payload = await readRpc(response);
@@ -305,7 +333,7 @@ describe("MCP Phase D：领域只读工具", () => {
 
   it("④ get_fitness_summary：训练分钟 + 体重趋势 + HealthKit 限制声明", async () => {
     const response = await mcpPost(
-      callTool("get_fitness_summary", { from: "2026-12-10", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("get_fitness_summary", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     expect(response.status).toBe(200);
     const payload = await readRpc(response);
@@ -322,7 +350,7 @@ describe("MCP Phase D：领域只读工具", () => {
 
   it("⑤ get_learning_summary：真实求和 + 目标累计分钟", async () => {
     const response = await mcpPost(
-      callTool("get_learning_summary", { from: "2026-12-10", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("get_learning_summary", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     expect(response.status).toBe(200);
     const payload = await readRpc(response);
@@ -337,7 +365,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const response = await mcpPost(
       callTool(
         "search_diary",
-        { query: "倦怠", from: "2026-12-01", to: "2026-12-14", limit: 20 },
+        { query: "倦怠", from: RANGE_FROM, to: RANGE_TO, limit: 20 },
         allScopesSecret,
         nextId(),
       ),
@@ -360,7 +388,7 @@ describe("MCP Phase D：领域只读工具", () => {
       where: { toolName: "search_diary", status: "denied" },
     });
     const response = await mcpPost(
-      callTool("search_diary", { from: "2026-12-01", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("search_diary", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     expect(response.status).toBe(200); // JSON-RPC 层 tool error
     const payload = await readRpc(response);
@@ -402,7 +430,7 @@ describe("MCP Phase D：领域只读工具", () => {
 
   it("⑨ get_goal_progress：仅 learning + 区间分钟", async () => {
     const response = await mcpPost(
-      callTool("get_goal_progress", { from: "2026-12-10", to: "2026-12-14" }, allScopesSecret, nextId()),
+      callTool("get_goal_progress", { from: RANGE_FROM, to: RANGE_TO }, allScopesSecret, nextId()),
     );
     const payload = await readRpc(response);
     const sc = payload.result?.structuredContent ?? {};
@@ -418,7 +446,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const response = await mcpPost(
       callTool(
         "get_review_history",
-        { from: "2026-12-01", to: "2026-12-14", kind: "both" },
+        { from: RANGE_FROM, to: RANGE_TO, kind: "both" },
         allScopesSecret,
         nextId(),
       ),
@@ -435,7 +463,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const withContent = await mcpPost(
       callTool(
         "get_review_history",
-        { from: "2026-12-01", to: "2026-12-14", kind: "daily", includeContent: true },
+        { from: RANGE_FROM, to: RANGE_TO, kind: "daily", includeContent: true },
         allScopesSecret,
         nextId(),
       ),
@@ -450,7 +478,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const response = await mcpPost(
       callTool(
         "get_cross_domain_analytics",
-        { domains: ["work", "fitness"], from: "2026-12-10", to: "2026-12-14" },
+        { domains: ["work", "fitness"], from: RANGE_FROM, to: RANGE_TO },
         allScopesSecret,
         nextId(),
       ),
@@ -486,7 +514,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const ok = await mcpPost(
       callTool(
         "get_personal_timeline",
-        { from: "2026-12-01", to: "2026-12-14", types: ["TASK", "WORKOUT"] },
+        { from: RANGE_FROM, to: RANGE_TO, types: ["TASK", "WORKOUT"] },
         allScopesSecret,
         nextId(),
       ),
@@ -500,7 +528,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const tooLong = await mcpPost(
       callTool(
         "get_personal_timeline",
-        { from: "2026-09-01", to: "2026-12-03", types: ["TASK"] },
+        { from: RANGE_TOO_LONG_FROM, to: RANGE_TO, types: ["TASK"] },
         allScopesSecret,
         nextId(),
       ),
@@ -515,7 +543,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const page1 = await mcpPost(
       callTool(
         "get_review_history",
-        { from: "2026-12-01", to: "2026-12-14", kind: "daily", limit: 1 },
+        { from: RANGE_FROM, to: RANGE_TO, kind: "daily", limit: 1 },
         allScopesSecret,
         nextId(),
       ),
@@ -529,7 +557,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const weekly = await mcpPost(
       callTool(
         "get_review_history",
-        { from: "2026-12-01", to: "2026-12-14", kind: "weekly", limit: 1 },
+        { from: RANGE_FROM, to: RANGE_TO, kind: "weekly", limit: 1 },
         allScopesSecret,
         nextId(),
       ),
@@ -589,7 +617,7 @@ describe("MCP Phase D：领域只读工具", () => {
     const response = await mcpPost(
       callTool(
         "get_work_summary",
-        { from: "2025-01-01", to: "2026-12-14" },
+        { from: RANGE_TOO_LONG_FROM, to: RANGE_TO },
         allScopesSecret,
         nextId(),
       ),
