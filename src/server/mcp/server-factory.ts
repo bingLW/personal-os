@@ -10,16 +10,13 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { extractMcpClientName, writeMcpAudit } from "@/server/mcp/audit";
 import { McpToolError, type McpToolContext } from "./tools/shared";
 import type { McpToolDefinition, McpToolResult } from "./tools/definition";
-import { getPersonalOverviewTool } from "./tools/overview";
-import { getWorkSummaryTool } from "./tools/work-summary";
-import { getFitnessSummaryTool } from "./tools/fitness-summary";
-import { getLearningSummaryTool } from "./tools/learning-summary";
-import { searchDiaryTool } from "./tools/search-diary";
-import { getDiaryEntryTool } from "./tools/diary-entry";
-import { getGoalProgressTool } from "./tools/goal-progress";
-import { getReviewHistoryTool } from "./tools/review-history";
-import { getCrossDomainAnalyticsTool } from "./tools/cross-domain-analytics";
-import { getPersonalTimelineTool } from "./tools/personal-timeline";
+import { DOMAIN_TOOLS, MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./tools-registry";
+import {
+  renderCapabilities,
+  renderDataDictionary,
+  renderSecurityModel,
+} from "./resources/render";
+import { MCP_PROMPTS } from "./prompts/templates";
 
 /**
  * MCP Server 工厂（Phase D：10 个领域只读工具 + health 探针）。
@@ -36,25 +33,10 @@ import { getPersonalTimelineTool } from "./tools/personal-timeline";
  * - 审计三态：success / error / denied；写入失败不阻断响应。
  */
 
-export const MCP_SERVER_NAME = "personal-os-mcp";
-export const MCP_SERVER_VERSION = "1.0.0";
+export { MCP_SERVER_NAME, MCP_SERVER_VERSION };
 
 /** principal 在 authInfo.extra 里携带的元数据（route.ts 构造时写入）。 */
 export const AUTH_EXTRA_TOKEN_NAME = "tokenName";
-
-/** 全部领域工具（注册顺序即 tools/list 顺序）。 */
-const DOMAIN_TOOLS: readonly McpToolDefinition[] = [
-  getPersonalOverviewTool,
-  getWorkSummaryTool,
-  getFitnessSummaryTool,
-  getLearningSummaryTool,
-  searchDiaryTool,
-  getDiaryEntryTool,
-  getGoalProgressTool,
-  getReviewHistoryTool,
-  getCrossDomainAnalyticsTool,
-  getPersonalTimelineTool,
-];
 
 export function createAuditedMcpHandler(hooks: {
   prisma: PrismaClient;
@@ -130,8 +112,158 @@ export function createAuditedMcpHandler(hooks: {
       }
     }
 
+    // ---- Resources（Phase E）：3 个只读资源；内容层按 scope 裁剪 ----
+    // resources/list 不做注册过滤（3 个 URI 对所有 token 可见）；
+    // capabilities 的**内容**按 principal scopes 裁剪（与 tools/list 口径一致）。
+    registerMcpResources(server, { prisma, principal, clientName, requestId });
+
+    // ---- Prompts（Phase E）：4 个纯文本模板（不调 LLM、无业务逻辑）----
+    registerMcpPrompts(server, { prisma, principal, clientName, requestId });
+
     return server;
   });
+}
+
+/** Resource / Prompt 注册共用的审计与 principal 依赖。 */
+type McpSurfaceDeps = {
+  prisma: PrismaClient;
+  principal: { tokenId: string; name: string; scopes: McpScope[] } | null;
+  clientName: string | null;
+  requestId: string | null;
+};
+
+/** 读回调包装：审计（toolName = resource URI）+ 渲染。 */
+function withResourceAudit(
+  uri: string,
+  deps: McpSurfaceDeps,
+  render: () => string,
+): (uri: URL) => Promise<{ contents: Array<{ uri: string; mimeType: string; text: string }> }> {
+  return async () => {
+    const startedAt = Date.now();
+    try {
+      const text = render();
+      await writeMcpAudit(
+        {
+          tokenId: deps.principal?.tokenId ?? null,
+          clientName: deps.clientName,
+          toolName: `resource:${uri}`,
+          status: "success",
+          durationMs: Date.now() - startedAt,
+          resultCount: 1,
+          requestId: deps.requestId ?? undefined,
+        },
+        deps.prisma,
+      );
+      return { contents: [{ uri, mimeType: "text/markdown", text }] };
+    } catch (error) {
+      await writeMcpAudit(
+        {
+          tokenId: deps.principal?.tokenId ?? null,
+          clientName: deps.clientName,
+          toolName: `resource:${uri}`,
+          status: "error",
+          errorCode: "INTERNAL_ERROR",
+          durationMs: Date.now() - startedAt,
+          requestId: deps.requestId ?? undefined,
+        },
+        deps.prisma,
+      );
+      throw error;
+    }
+  };
+}
+
+/** 注册 3 个 Resource。 */
+function registerMcpResources(server: McpServer, deps: McpSurfaceDeps): void {
+  const appVersion = process.env["npm_package_version"] ?? "0.1.0";
+
+  server.registerResource(
+    "capabilities",
+    "personal-os://capabilities",
+    {
+      description:
+        "实例版本、协议版本与当前 Token 可用的工具域清单（按 scope 裁剪，与 tools/list 一致）。",
+      mimeType: "text/markdown",
+    },
+    withResourceAudit(
+      "personal-os://capabilities",
+      deps,
+      () => renderCapabilities(appVersion, deps.principal),
+    ),
+  );
+
+  server.registerResource(
+    "data-dictionary",
+    "personal-os://data-dictionary",
+    {
+      description:
+        "各领域指标的数据口径表：名称、单位、统计定义、数据来源与已知限制（口径不按 scope 裁剪）。",
+      mimeType: "text/markdown",
+    },
+    withResourceAudit(
+      "personal-os://data-dictionary",
+      deps,
+      () => renderDataDictionary(deps.principal),
+    ),
+  );
+
+  server.registerResource(
+    "security-model",
+    "personal-os://security-model",
+    {
+      description: "只读边界、Token 生命周期、scope 语义、不可信数据声明与 Origin 策略。",
+      mimeType: "text/markdown",
+    },
+    withResourceAudit("personal-os://security-model", deps, () => renderSecurityModel()),
+  );
+}
+
+/** 注册 4 个 Prompt。 */
+function registerMcpPrompts(server: McpServer, deps: McpSurfaceDeps): void {
+  for (const prompt of MCP_PROMPTS) {
+    server.registerPrompt(
+      prompt.name,
+      {
+        description: prompt.description,
+        argsSchema: prompt.argsSchema as Record<string, never>,
+      },
+      async (args: unknown) => {
+        const startedAt = Date.now();
+        try {
+          const text = (prompt as { render: (args: unknown) => string }).render(args ?? {});
+          await writeMcpAudit(
+            {
+              tokenId: deps.principal?.tokenId ?? null,
+              clientName: deps.clientName,
+              toolName: `prompt:${prompt.name}`,
+              status: "success",
+              durationMs: Date.now() - startedAt,
+              resultCount: 1,
+              requestId: deps.requestId ?? undefined,
+            },
+            deps.prisma,
+          );
+          return {
+            messages: [{ role: "user", content: { type: "text", text } }],
+          };
+        } catch (error) {
+          await writeMcpAudit(
+            {
+              tokenId: deps.principal?.tokenId ?? null,
+              clientName: deps.clientName,
+              toolName: `prompt:${prompt.name}`,
+              status: "error",
+              errorCode: "INTERNAL_ERROR",
+              durationMs: Date.now() - startedAt,
+              requestId: deps.requestId ?? undefined,
+            },
+            deps.prisma,
+          );
+          throw error;
+        }
+      },
+    );
+  }
 }
 
 /** 注册单个领域工具（Zod 校验 + 执行时 scope 二次校验 + 三态审计 + 错误映射）。 */
