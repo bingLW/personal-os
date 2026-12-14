@@ -5,9 +5,11 @@
 - 技术栈：Next.js 16（App Router）+ React 19 + TypeScript 5.9 + Tailwind CSS v4 + Prisma 7 + SQLite
 - 当前阶段：**Phase 5 — 日记系统 v1.0，已完成**（Phase 0 / 1 / 2 / 2.1 / 3 / 4 已交付；本阶段交付 Memos 只读镜像、全量/增量同步、Webhook 验签、日记查询统计与导出、受控 AI 日记分析、`/diary` 页面。日记 AI 与同步默认关闭，零新增依赖。见 `docs/diary/acceptance-report.md`；真实 Memos / Provider 联通为 **MANUAL NOT RUN**）
 - 已实现：今日总览、快速记录与收件箱（可选 AI 分类建议）、工作（项目 / 任务 / 里程碑 / RAID / 工作日志）、健身（训练与身体指标）、学习（目标与记录）、数据分析、日/周复盘（可选 AI 草稿）、日记洞察（Memos 只读镜像 + 受控 AI 分析）、时间线、风险提示、设置、单用户认证、PWA 安装、离线暂存与幂等同步、数据导入导出、数据库备份恢复
-- 产品与架构文档见 `docs/product/`、`docs/architecture/`、`docs/diary/`
+- 产品与架构文档见 `docs/product/`、`docs/architecture/`、`docs/diary/`、`docs/mcp/`
 
 > Phase 5（日记）默认关闭（`MEMOS_SYNC_ENABLED=false`、`DIARY_AI_ENABLED=false`）。不配置时 `/diary` 显示空态，所有既有功能照常使用；Memos 是日记原文的唯一写入来源，AI 只产生报告、不修改任何事实数据。
+
+> **MCP Server（默认关闭）**：`MCP_SERVER_ENABLED=true` 后，外部 Agent（WorkBuddy / OpenClaw 等）可通过 `POST /api/mcp` 只读查询工作 / 健身 / 学习 / 日记 / 复盘 / 分析数据。Token 在 `/settings` 的「Agent / MCP 接入」卡片创建（明文只显示一次），每个客户端独立 Token + 只读 scope，撤销立即生效。工具目录见 `docs/mcp/tool-catalog.md`，部署见 `docs/mcp/deployment.md`，客户端兼容性见 `docs/mcp/client-compatibility.md`。日记与自由文本是不可信数据；限流为进程内滑动窗口（单实例口径）。
 
 ---
 
@@ -471,6 +473,7 @@ tests/              # unit / integration / e2e
 | Phase 3 | PWA、离线快速记录与幂等同步、导入导出、备份恢复、移动端验收 | ✅ 已交付（发布收尾完成；未打 tag） |
 | Phase 4 | 受控 AI（Provider Adapter、分类建议、复盘草稿、风险提示、脱敏） | ✅ 已交付并推送（真实 Provider 联通 MANUAL NOT RUN） |
 | Phase 5 | 日记系统 v1.0（Memos 只读镜像、同步/Webhook、统计导出、受控 AI 分析、`/diary`） | ✅ 已交付（真实 Memos / Provider / 真机 MANUAL NOT RUN） |
+| MCP v1.0 | 只读 MCP Server：`/api/mcp`（Streamable HTTP）、10 个只读工具 + 3 Resources + 4 Prompts、Bearer Token + 8 只读 scope、限流/超时/审计 | ✅ 已交付（默认关闭；HTTP 联调 ✅，MCP Inspector 与真实 Agent Host 待补） |
 
 ## 11. 版本升级策略
 
