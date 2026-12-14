@@ -17,6 +17,8 @@ import {
   renderSecurityModel,
 } from "./resources/render";
 import { MCP_PROMPTS } from "./prompts/templates";
+import { checkRateLimit, HEAVY_TOOLS } from "./rate-limit";
+import { McpTimeoutError, withMcpTimeout } from "./timeout";
 
 /**
  * MCP Server 工厂（Phase D：10 个领域只读工具 + health 探针）。
@@ -71,6 +73,26 @@ export function createAuditedMcpHandler(hooks: {
           toolName: "mcp_health_check",
           requestId: requestId ?? undefined,
         };
+        // Phase F：health 也计入全量限流档（探测同样是请求）。
+        if (principal !== null) {
+          const rate = checkRateLimit(principal.tokenId, false);
+          if (!rate.allowed) {
+            const retryAfterSeconds = Math.max(1, Math.ceil(rate.retryAfterMs / 1000));
+            await writeMcpAudit(
+              {
+                ...auditBase,
+                status: "denied",
+                errorCode: "RATE_LIMITED",
+                durationMs: Date.now() - startedAt,
+              },
+              prisma,
+            );
+            return toToolErrorResult(
+              "RATE_LIMITED",
+              `请求过于频繁，请 ${retryAfterSeconds} 秒后重试`,
+            );
+          }
+        }
         try {
           const result = {
             status: "ok" as const,
@@ -132,7 +154,7 @@ type McpSurfaceDeps = {
   requestId: string | null;
 };
 
-/** 读回调包装：审计（toolName = resource URI）+ 渲染。 */
+/** 读回调包装：限流（全量档）+ 审计（toolName = resource URI）+ 渲染。 */
 function withResourceAudit(
   uri: string,
   deps: McpSurfaceDeps,
@@ -140,6 +162,25 @@ function withResourceAudit(
 ): (uri: URL) => Promise<{ contents: Array<{ uri: string; mimeType: string; text: string }> }> {
   return async () => {
     const startedAt = Date.now();
+    // Phase F：resources 读取计入全量限流档（heavy=false）。
+    const principalId = deps.principal?.tokenId ?? "anonymous";
+    const rate = checkRateLimit(principalId, false);
+    if (!rate.allowed) {
+      const retryAfterSeconds = Math.max(1, Math.ceil(rate.retryAfterMs / 1000));
+      await writeMcpAudit(
+        {
+          tokenId: deps.principal?.tokenId ?? null,
+          clientName: deps.clientName,
+          toolName: `resource:${uri}`,
+          status: "denied",
+          errorCode: "RATE_LIMITED",
+          durationMs: Date.now() - startedAt,
+          requestId: deps.requestId ?? undefined,
+        },
+        deps.prisma,
+      );
+      throw new RateLimitedError(retryAfterSeconds);
+    }
     try {
       const text = render();
       await writeMcpAudit(
@@ -171,6 +212,14 @@ function withResourceAudit(
       throw error;
     }
   };
+}
+
+/** 限流拒绝错误（resource/prompt 回调抛出，SDK 映射为协议错误）。 */
+class RateLimitedError extends Error {
+  constructor(retryAfterSeconds: number) {
+    super(`请求过于频繁，请 ${retryAfterSeconds} 秒后重试`);
+    this.name = "RateLimitedError";
+  }
 }
 
 /** 注册 3 个 Resource。 */
@@ -229,6 +278,25 @@ function registerMcpPrompts(server: McpServer, deps: McpSurfaceDeps): void {
       },
       async (args: unknown) => {
         const startedAt = Date.now();
+        // Phase F：prompts 读取计入全量限流档。
+        const principalId = deps.principal?.tokenId ?? "anonymous";
+        const rate = checkRateLimit(principalId, false);
+        if (!rate.allowed) {
+          const retryAfterSeconds = Math.max(1, Math.ceil(rate.retryAfterMs / 1000));
+          await writeMcpAudit(
+            {
+              tokenId: deps.principal?.tokenId ?? null,
+              clientName: deps.clientName,
+              toolName: `prompt:${prompt.name}`,
+              status: "denied",
+              errorCode: "RATE_LIMITED",
+              durationMs: Date.now() - startedAt,
+              requestId: deps.requestId ?? undefined,
+            },
+            deps.prisma,
+          );
+          throw new RateLimitedError(retryAfterSeconds);
+        }
         try {
           const text = (prompt as { render: (args: unknown) => string }).render(args ?? {});
           await writeMcpAudit(
@@ -302,6 +370,28 @@ function registerDomainTool(
         requestId: deps.requestId ?? undefined,
       };
 
+      // ⓪ 限流（Phase F）：每 Token 滑动窗口；重型工具另设低档。
+      // RATE_LIMITED 是 HTTP 语义但在工具层表达（调用已进入 JSON-RPC），
+      // denied 审计照落；Retry-After 秒数写进错误信息。
+      const heavy = HEAVY_TOOLS.has(tool.name);
+      const rate = checkRateLimit(deps.principal.tokenId, heavy);
+      if (!rate.allowed) {
+        const retryAfterSeconds = Math.max(1, Math.ceil(rate.retryAfterMs / 1000));
+        await writeMcpAudit(
+          {
+            ...auditBase,
+            status: "denied",
+            errorCode: "RATE_LIMITED",
+            durationMs: Date.now() - startedAt,
+          },
+          deps.prisma,
+        );
+        return toToolErrorResult(
+          "RATE_LIMITED",
+          `请求过于频繁（${heavy ? "重型工具" : "全量"}窗口已达上限），请 ${retryAfterSeconds} 秒后重试`,
+        );
+      }
+
       // ① Zod 入参校验（strict schema）
       const parsed = tool.inputSchema.safeParse(rawArgs ?? {});
       if (!parsed.success) {
@@ -355,8 +445,12 @@ function registerDomainTool(
       };
 
       // ④ 执行（McpToolError → 稳定错误码；其它 → INTERNAL_ERROR 不漏堆栈）
+      //    外层套 Phase F 超时：超时后放弃等待（底层查询不会被取消——
+      //    service 层不支持 AbortSignal，见 timeout.ts 注释）。
       try {
-        const result: McpToolResult = await tool.handler(parsed.data, toolCtx);
+        const result: McpToolResult = await withMcpTimeout(() =>
+          tool.handler(parsed.data, toolCtx),
+        );
         await writeMcpAudit(
           {
             ...auditBase,
@@ -368,9 +462,16 @@ function registerDomainTool(
         );
         return { structuredContent: result.structuredContent, content: [] };
       } catch (error) {
+        // Phase F 超时：TOOL_TIMEOUT 是 error（不是 denied——执行已开始），
+        // durationMs 记实际竞态耗时。
+        const isTimeout = error instanceof McpTimeoutError;
         const isToolError = error instanceof McpToolError;
-        const code = isToolError ? error.mcpCode : "INTERNAL_ERROR";
-        const message = isToolError ? error.message : "服务器内部错误";
+        const code = isTimeout ? "TOOL_TIMEOUT" : isToolError ? error.mcpCode : "INTERNAL_ERROR";
+        const message = isTimeout
+          ? error.message
+          : isToolError
+            ? error.message
+            : "服务器内部错误";
         await writeMcpAudit(
           {
             ...auditBase,

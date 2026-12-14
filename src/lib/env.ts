@@ -86,6 +86,31 @@ const serverEnvSchema = z
     // Phase C MCP：协议端点默认关闭；Origin allowlist 为空 = 拒绝所有跨源浏览器请求。
     MCP_SERVER_ENABLED: z.enum(["true", "false"]).default("false"),
     MCP_ALLOWED_ORIGINS: z.string().default(""),
+    // Phase F 加固：限流 / 超时 / 审计保留期（带默认值，未配置不影响功能）。
+    MCP_RATE_LIMIT_PER_MINUTE: z.coerce
+      .number()
+      .int("MCP_RATE_LIMIT_PER_MINUTE 必须是整数")
+      .min(1, "MCP_RATE_LIMIT_PER_MINUTE 不能小于 1")
+      .max(10_000, "MCP_RATE_LIMIT_PER_MINUTE 不能大于 10000")
+      .default(60),
+    MCP_HEAVY_TOOL_RATE_LIMIT_PER_MINUTE: z.coerce
+      .number()
+      .int("MCP_HEAVY_TOOL_RATE_LIMIT_PER_MINUTE 必须是整数")
+      .min(1, "MCP_HEAVY_TOOL_RATE_LIMIT_PER_MINUTE 不能小于 1")
+      .max(10_000, "MCP_HEAVY_TOOL_RATE_LIMIT_PER_MINUTE 不能大于 10000")
+      .default(20),
+    MCP_TOOL_TIMEOUT_MS: z.coerce
+      .number()
+      .int("MCP_TOOL_TIMEOUT_MS 必须是整数")
+      .min(100, "MCP_TOOL_TIMEOUT_MS 不能小于 100")
+      .max(300_000, "MCP_TOOL_TIMEOUT_MS 不能大于 300000")
+      .default(15_000),
+    MCP_AUDIT_RETENTION_DAYS: z.coerce
+      .number()
+      .int("MCP_AUDIT_RETENTION_DAYS 必须是整数")
+      .min(1, "MCP_AUDIT_RETENTION_DAYS 不能小于 1")
+      .max(3650, "MCP_AUDIT_RETENTION_DAYS 不能大于 3650")
+      .default(90),
   })
   .superRefine((value, ctx) => {
     const message = productionAppUrlError(value.NODE_ENV, value.APP_URL);
