@@ -83,6 +83,9 @@ const serverEnvSchema = z
     ),
     DIARY_AUTO_ANALYSIS_ENABLED: z.enum(["true", "false"]).default("false"),
     DIARY_JOB_SECRET: z.string().default(""),
+    // Phase C MCP：协议端点默认关闭；Origin allowlist 为空 = 拒绝所有跨源浏览器请求。
+    MCP_SERVER_ENABLED: z.enum(["true", "false"]).default("false"),
+    MCP_ALLOWED_ORIGINS: z.string().default(""),
   })
   .superRefine((value, ctx) => {
     const message = productionAppUrlError(value.NODE_ENV, value.APP_URL);

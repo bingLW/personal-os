@@ -23,7 +23,7 @@
 | 环境校验 | `src/lib/env.ts`：`serverEnvSchema` fail-fast；现有 `DEFAULT_TIMEZONE`（默认 Asia/Shanghai）、`APP_URL`、`AI_*`、`MEMOS_*` | PRD 新增 `APP_TIME_ZONE` 等 | ⚠️ 见 ⑦-D1 |
 | 迁移 | `prisma/migrations/` 3 个迁移（init / raid override / diary models）；`pnpm db:migrate` = `prisma migrate dev && generate` | — | ✅ |
 
-Prisma 现有 **24 个 model**，命名风格：PascalCase model + `@@map("snake_case")`（如 `owner_account`、`diary_memo_mirror`）；`cuid()` 主键；枚举以 String 存储由 Zod 校验；`DateTime` 存 UTC。
+Prisma 现有 **23 个 model**（Phase B 前基线；Phase B 后 25 个），命名风格：PascalCase model + `@@map("snake_case")`（如 `owner_account`、`diary_memo_mirror`）；`cuid()` 主键；枚举以 String 存储由 Zod 校验；`DateTime` 存 UTC。
 
 ## ② 工具-服务映射表
 
@@ -61,7 +61,7 @@ Prisma 现有 **24 个 model**，命名风格：PascalCase model + `@@map("snake
 
 ## ④ 迁移需求（本工程唯一 schema 变更）
 
-新增 2 个 model（24 → 26），沿用现有风格：
+新增 2 个 model（23 → 25），沿用现有风格：
 
 ```prisma
 model McpApiToken {
