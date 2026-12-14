@@ -165,6 +165,53 @@ export const weeklyReviewService = {
   },
 
   /**
+   * 只读分页列表（MCP Phase D / D5 裁定补齐）。
+   *
+   * - `from`/`to` 是周首日 `YYYY-MM-DD` **闭区间**（字符串比较）；
+   * - 排序 `weekStartLocalDate desc`；只做查询，不改既有方法行为。
+   */
+  async list(
+    input: {
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    },
+    ctx: ServiceContext = createServiceContext(),
+  ): Promise<{ items: WeeklyReviewDto[]; meta: { page: number; pageSize: number; total: number; totalPages: number } }> {
+    const page = Math.max(1, Math.floor(input.page ?? 1));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(input.pageSize ?? 25)));
+    const where = {
+      ...(input.from === undefined && input.to === undefined
+        ? {}
+        : {
+            weekStartLocalDate: {
+              ...(input.from === undefined ? {} : { gte: input.from }),
+              ...(input.to === undefined ? {} : { lte: input.to }),
+            },
+          }),
+    };
+    const [rows, total] = await Promise.all([
+      ctx.prisma.weeklyReview.findMany({
+        where,
+        orderBy: [{ weekStartLocalDate: "desc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      ctx.prisma.weeklyReview.count({ where }),
+    ]);
+    return {
+      items: rows.map((row) => toWeeklyReviewDto(row)),
+      meta: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      },
+    };
+  },
+
+  /**
    * 保存周复盘：**先重算事实**，再把重算结果写进 `factsJson`。
    *
    * `input.factsJson` 只做对照，从头到尾不参与写库（§8 D4）。

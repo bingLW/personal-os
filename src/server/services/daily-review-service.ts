@@ -76,6 +76,55 @@ export const dailyReviewService = {
   },
 
   /**
+   * 只读分页列表（MCP Phase D / D5 裁定补齐）。
+   *
+   * - `from`/`to` 是 `YYYY-MM-DD` **闭区间**（localDate 字符串比较，不走时区换算
+   *   ——daily_review.localDate 本来就是 owner 时区下的日期字符串）；
+   * - 排序 `localDate desc`（确定性，id 次序兜底）；
+   * - 只做查询，不改任何既有方法行为。
+   */
+  async list(
+    input: {
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    },
+    ctx: ServiceContext = createServiceContext(),
+  ): Promise<{ items: DailyReviewDto[]; meta: { page: number; pageSize: number; total: number; totalPages: number } }> {
+    const page = Math.max(1, Math.floor(input.page ?? 1));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(input.pageSize ?? 25)));
+    const where = {
+      ...(input.from === undefined && input.to === undefined
+        ? {}
+        : {
+            localDate: {
+              ...(input.from === undefined ? {} : { gte: input.from }),
+              ...(input.to === undefined ? {} : { lte: input.to }),
+            },
+          }),
+    };
+    const [rows, total] = await Promise.all([
+      ctx.prisma.dailyReview.findMany({
+        where,
+        orderBy: [{ localDate: "desc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      ctx.prisma.dailyReview.count({ where }),
+    ]);
+    return {
+      items: rows.map((row) => toDailyReviewDto(row)),
+      meta: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      },
+    };
+  },
+
+  /**
    * 事实统计（只数数）。
    *
    * 逾期口径：**到该日结束时**仍未完成、且截止时刻已过。当日还没结束时
